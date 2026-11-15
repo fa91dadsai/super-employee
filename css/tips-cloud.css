@@ -1,0 +1,223 @@
+/* foh-opening/css/tips-cloud.css — Adaptive Mobile & Floor Cloud Tips Shell (Dual Theme + RTL) */
+.tips-cloud-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: calc(var(--tab-bar-height, 68px) + env(safe-area-inset-bottom, 16px));
+}
+
+.tips-cloud-tabs,
+.tips-chip-row,
+.tips-week-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tips-provenance-bar,
+.tips-floor-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tips-provenance-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface2, rgba(255, 255, 255, 0.05));
+}
+
+.tips-provenance-pill.live {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.tips-provenance-pill.cached {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.tips-week-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.tips-wallet-hero,
+.tips-floor-week-banner {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tips-floor-week-banner {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tips-wallet-hero-top,
+.tips-floor-actions,
+.tips-emp-top,
+.tips-emp-actions,
+.tips-adv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tips-wallet-emp-name,
+.tips-floor-week-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.tips-wallet-net-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface2, rgba(255, 255, 255, 0.04));
+  text-align: center;
+}
+
+.tips-wallet-net-val {
+  font-size: 1.55rem;
+  font-weight: 800;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tips-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tips-kpi-tile {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tips-kpi-tile.highlight {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.tips-kpi-tile.warn {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.tips-kpi-lbl {
+  font-size: 0.78rem;
+  color: var(--ink2);
+}
+
+.tips-kpi-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.tips-kpi-sub,
+.tips-emp-pos,
+.tips-adv-sub,
+.tips-desktop-note {
+  font-size: 0.76rem;
+}
+
+.tips-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+}
+
+.tips-blocker-banner,
+.tips-cloud-err,
+.tips-modal-warn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.tips-cloud-err {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.tips-staff-list,
+.tips-advances-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tips-section-hdr {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+}
+
+.tips-emp-card,
+.tips-adv-row,
+.tips-cloud-empty,
+.tips-cloud-loading {
+  padding: 12px;
+}
+
+.tips-emp-ident {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tips-pos-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.tips-emp-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tips-deficit {
+  color: #ef4444;
+}
+
+.tips-cloud-modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(92vw, 390px);
+}
+
+.tips-amt-chip,
+.tips-type-btn,
+.tips-submit-btn {
+  min-height: 44px;
+}
+

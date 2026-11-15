@@ -88,6 +88,15 @@
     });
     const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
     const isMgr = !!(sess && sess.isManager);
+    if ($('stHealthName')) {
+      $('stHealthName').value = (p && p.healthCertName) || (p && p.healthCertNo ? 'شهادة صحية / Health Certificate' : '');
+      $('stHealthName').disabled = !isMgr;
+    }
+    if ($('stLocker')) {
+      $('stLocker').value = (p && p.lockerNumber) || '';
+      $('stLocker').disabled = !isMgr;
+    }
+    if ($('stPickLockerBtn')) $('stPickLockerBtn').disabled = !isMgr;
     if ($('stHealthNo')) {
       $('stHealthNo').value = (p && p.healthCertNo) || '';
       $('stHealthNo').disabled = !isMgr;
@@ -104,11 +113,55 @@
     $('staffSheet').showModal();
   }
 
+  function normalizeLocker(val) {
+    return String(val || '').trim().toUpperCase();
+  }
+
+  function findLockerConflict(lockerCode, excludeId) {
+    const clean = normalizeLocker(lockerCode);
+    if (!clean) return null;
+    return (S.tpl.staff || []).find((m) => m.id !== excludeId && normalizeLocker(m.lockerNumber) === clean) || null;
+  }
+
+  function pickLockerModal() {
+    if (!FOH.modalPicker || !FOH.modalPicker.open || !$('stLocker')) return;
+    const ar = isAr();
+    const currentLocker = normalizeLocker($('stLocker').value);
+    const items = [{ value: '', label: ar ? '— بدون لوكر —' : '— No Locker —' }];
+    for (let i = 0; i < 24; i++) {
+      const code = `L-${101 + i}`;
+      const owner = findLockerConflict(code, editing);
+      items.push({
+        value: code,
+        label: owner ? `${code} (${ar ? 'مشغولة: ' : 'Taken: '}${owner.name})` : `${code} (${ar ? 'متاحة' : 'Free'})`,
+      });
+    }
+    FOH.modalPicker.open({
+      title: ar ? 'اختر رقم الخزانة (Locker)' : 'Select Staff Locker #',
+      subtitle: ar ? 'خزائن الموظفين (L-101 إلى L-124)' : 'Available staff cabinet lockers',
+      icon: '🔐',
+      current: currentLocker,
+      items,
+      onSelect: (val) => {
+        if ($('stLocker')) $('stLocker').value = val;
+      },
+    });
+  }
+
   function save() {
     const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
     const isMgr = !!(sess && sess.isManager);
     const name = $('stName').value.trim().slice(0, 60);
     if (!name) return;
+    const existing = byId(editing);
+    const lockerNumber = isMgr ? normalizeLocker($('stLocker') ? $('stLocker').value : (existing && existing.lockerNumber)) : ((existing && existing.lockerNumber) || '');
+    const conflict = findLockerConflict(lockerNumber, editing);
+    if (conflict) {
+      if (FOH.edit && FOH.edit.toast) {
+        FOH.edit.toast(isAr() ? `⚠️ اللوكر ${lockerNumber} مخصص للموظف ${conflict.name}` : `⚠️ Locker ${lockerNumber} is already assigned to ${conflict.name}`);
+      }
+      return;
+    }
     const nickname = $('stNickname') ? $('stNickname').value.trim().slice(0, 30) : '';
     const phone = $('stPhone') ? $('stPhone').value.trim().slice(0, 30) : '';
     const email = $('stEmail') ? $('stEmail').value.trim().slice(0, 80) : '';
@@ -124,11 +177,12 @@
       inv: $('stInv').checked,
       active: $('stActive').checked,
       canEditChecklist: $('stCanEdit') ? $('stCanEdit').checked : false,
-      healthCertNo: isMgr ? ($('stHealthNo') ? $('stHealthNo').value.trim().slice(0, 60) : '') : ((byId(editing) && byId(editing).healthCertNo) || ''),
-      healthCertExpiry: isMgr ? ($('stHealthExp') ? $('stHealthExp').value : '') : ((byId(editing) && byId(editing).healthCertExpiry) || ''),
+      healthCertName: isMgr ? ($('stHealthName') ? $('stHealthName').value.trim().slice(0, 80) : '') : ((existing && existing.healthCertName) || ''),
+      lockerNumber,
+      healthCertNo: isMgr ? ($('stHealthNo') ? $('stHealthNo').value.trim().slice(0, 60) : '') : ((existing && existing.healthCertNo) || ''),
+      healthCertExpiry: isMgr ? ($('stHealthExp') ? $('stHealthExp').value : '') : ((existing && existing.healthCertExpiry) || ''),
     };
-    const p = byId(editing);
-    if (p) Object.assign(p, data);
+    if (existing) Object.assign(existing, data);
     else S.tpl.staff.push({ id: FOH.store.uid(), ...data });
     FOH.edit.commit(t('saved'));
   }
@@ -161,6 +215,20 @@
         }
       });
     }
+    if ($('stPickLockerBtn')) {
+      $('stPickLockerBtn').addEventListener('click', pickLockerModal);
+    }
+    $('staffForm').addEventListener('submit', (e) => {
+      if (e.submitter && e.submitter.value === 'cancel') return;
+      const conflict = findLockerConflict($('stLocker') ? $('stLocker').value : '', editing);
+      if (conflict) {
+        e.preventDefault();
+        if (FOH.edit && FOH.edit.toast) {
+          FOH.edit.toast(isAr() ? `⚠️ هذا اللوكر مخصص مسبقاً لـ ${conflict.name}` : `⚠️ Locker already assigned to ${conflict.name}`);
+        }
+        if ($('stLocker')) $('stLocker').focus();
+      }
+    });
     $('staffForm').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && e.preventDefault());
     sheet.addEventListener('click', (e) => e.target === sheet && sheet.close('cancel'));
     sheet.addEventListener('close', () => sheet.returnValue === 'save' && save());
@@ -171,5 +239,5 @@
     });
   }
 
-  FOH.staff = { init, card, chooseMe, syncMe, label, byId };
+  FOH.staff = { init, card, open, chooseMe, syncMe, label, byId };
 })(window.FOH = window.FOH || {});

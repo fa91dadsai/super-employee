@@ -1,25 +1,18 @@
-# Cloud & Realtime Domain (js/domains/cloud)
+# Cloud & Outbox Domain (js/domains/cloud)
 
 ## Overview
-Supabase cloud synchronization and WebSocket realtime pub/sub relay. Provides live cross-device sync for task ticks, shift claims, day-off requests, and restaurant operations announcements (e.g. Last Order and Restaurant Closed).
+Supabase Edge Function API client, persistent offline outbox queue for operational checklists/inventory, realtime cross-client broadcast relays, and today-roster synchronization.
 
-## Interface
-- `FOH.cloudSync.apiCall`: Authenticated HTTP fetch client against Supabase REST endpoints `[cloud-sync.js:apiCall]`
-- `FOH.cloudSync.syncFromCloud`: Reconciles remote cloud state with local checklist runs and claims `[cloud-sync.js:syncFromCloud]`
-- `FOH.realtime.connect`: Establishes WebSocket connection to Supabase Realtime channel `oasis_ceen_shift_live` `[realtime-broadcast.js:connect]`
-- `FOH.realtime.broadcast`: Dispatches operational events (`TASK_ASSIGNED`, `TASK_TICKED`, `LAST_ORDER_TRIGGERED`) to team devices `[realtime-broadcast.js:broadcast]`
-- `FOH.realtime.isConnected`: Reports active WebSocket connection status `[realtime-broadcast.js:isConnected]`
+## Interfaces
+- `[cloud-sync.js:FOH.cloudSync]`: Authenticated API client (`apiRequest`, `apiCall`), session roster cache reset (`clearSessionCache`), and roster synchronization (`syncFromCloud`, `getTodayRoster`, `getMyScheduleEntry`, `findEmployeeEntry`, `getEmployeeOffKind`, `applyTodayRosterToRun`).
+- `[cloud-outbox.js:FOH.cloudOutbox]`: Persistent operational offline queue (`enqueue`, `flushOutbox`, `getPendingCount`, `updateOutboxBadge`, `clearOutbox`) passing persistent `item.opId` as `Idempotency-Key`.
+- `[realtime-broadcast.js:FOH.realtime]`: Supabase Realtime operational change broadcast relay (`initRealtime`, `broadcastChange`, `flush`).
 
 ## Invariants
-- HTTP requests to cloud APIs require active session token, tenant ID, and branch ID `[cloud-sync.js:apiCall]`
-- Incoming task broadcasts ignore self-generated events (`data.originUser === curUser`) `[realtime-handlers.js:handleIncomingBroadcast]`
-- Live connection indicator updates visual status (`#cloudRealtimeIndicator`) based on WebSocket heartbeat `[realtime-broadcast.js:updateRealtimeIndicator]`
+- `apiRequest` returns a structured `{ ok, status, data, error }` envelope and preserves explicit `Idempotency-Key` headers across retries; financial mutations pass `{ enqueueIfOffline: false }` so stale `409` or cross-user ops never silently replay.
+- `apiCall` maintains backward compatibility for operational callers, delegating to `apiRequest` and queuing only `>= 500` or network errors when `enqueueIfOffline` is enabled.
+- `clearSessionCache()` wipes in-memory `cachedTodayRoster` upon sign-out.
 
 ## Side Effects
-- Opens persistent WebSocket connection to `wss://jncnbwwhjmouxptqfjaz.supabase.co/realtime/v1/websocket` `[realtime-broadcast.js:REALTIME_WS_URL]`
-- Performs authenticated network HTTP requests against Supabase backend `[cloud-sync.js:apiCall]`
-- Dispatches lock screen / push notifications via browser Notification API `[realtime-handlers.js:fireNativeLockScreenNotification]`
-
-## Verification
-- Run: `node --test tests/*.test.mjs`
-
+- Performs HTTP requests against `${SUPABASE_URL}/functions/v1/api/*` with `apikey`, `Authorization: Bearer`, `x-tenant-id`, `x-branch-id`, and `Idempotency-Key` headers.
+- Persists queued operational offline actions in `localStorage` (`foh-opening.outbox.v1`).

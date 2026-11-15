@@ -19,6 +19,7 @@
   }
 
   let selectedTipsUser = '';
+  let managerHat = 'team';
 
   function createManagerEmployeeSelector(opts) {
     const { entries, activeKey, ar, onSelectUser } = opts;
@@ -88,7 +89,6 @@
   function renderTipsKpiCards(opts) {
     const { emp, vis, isMgr, calc, tipsDB, ar } = opts;
     const kpiGrid = el('div', 'tips-kpi-grid');
-
     if (isMgr || vis.showPoints) {
       kpiGrid.append(createKpiPill(ar ? '⭐ نقاط التبس وحصتي' : '⭐ My Tip Points', emp.points + ' pts (' + (emp.points / 100).toFixed(2) + 'x)'));
     }
@@ -107,7 +107,9 @@
       kpiGrid.append(createKpiPill(label, val, calc.isDeficit ? 'warn' : 'net'));
     }
     if (isMgr || vis.showTotalPool) {
-      kpiGrid.append(createKpiPill(ar ? '🏦 إجمالي صندوق التبس' : '🏦 Total Weekly Pool', Number(tipsDB.totalPoolJOD).toFixed(3) + ' JOD'));
+      const hasDaily = (Number(tipsDB.totalCashJOD) || 0) > 0 || (Number(tipsDB.totalVisaJOD) || 0) > 0;
+      const poolSub = hasDaily ? `💵 ${Number(tipsDB.totalCashJOD || 0).toFixed(2)} · 💳 ${Number(tipsDB.totalVisaJOD || 0).toFixed(2)}` : '';
+      kpiGrid.append(createKpiPill(ar ? '🏦 إجمالي صندوق التبس' : '🏦 Total Weekly Pool', Number(tipsDB.totalPoolJOD).toFixed(3) + ' JOD' + (poolSub ? ` (${poolSub})` : '')));
     }
     return kpiGrid;
   }
@@ -135,7 +137,7 @@
       const worked = emp.workedDays.includes(code);
       const pill = el('button', 'tips-day-pill' + (worked ? ' worked' : ''));
       pill.type = 'button';
-      pill.innerHTML = '<b>' + label + '</b><span>' + (worked ? (ar ? '✓ عمل' : '✓ Worked') : (ar ? '— عطلة' : '— Off')) + '</span>';
+      pill.append(el('b', '', label), el('span', '', worked ? (ar ? '✓ عمل' : '✓ Worked') : (ar ? '— عطلة' : '— Off')));
       if (isMgr) {
         pill.title = ar ? 'اضغط لتبديل حالة يوم العمل' : 'Click to toggle worked day';
         pill.addEventListener('click', () => {
@@ -155,91 +157,6 @@
       daysCard.append(hint);
     }
     return daysCard;
-  }
-
-  function createWithdrawalRow(opts) {
-    const { w, emp, isMgr, activeKey, onRefresh, ar } = opts;
-    const row = el('div', 'dayoff-item');
-    row.style.marginTop = '8px';
-    row.style.display = 'flex';
-    row.style.justifyContent = 'space-between';
-    row.style.alignItems = 'center';
-
-    const left = el('div', '');
-    left.innerHTML = '<b>💸 ' + Number(w.amountJOD).toFixed(3) + ' JOD</b><small style="display:block;color:var(--ink2);">' +
-      w.date + ' ' + (w.timeHM || '') + ' · ' + (w.note || (ar ? 'سلفة نقدية' : 'Advance')) + '</small>';
-
-    const actions = el('div', '');
-    actions.style.display = 'flex';
-    actions.style.gap = '6px';
-
-    const shareBtn = el('button', 'snooze-btn', '🧾 ' + (ar ? 'سند' : 'Receipt'));
-    shareBtn.type = 'button';
-    shareBtn.title = ar ? 'مشاركة سند السلفة' : 'Share receipt voucher';
-    shareBtn.addEventListener('click', () => {
-      FOH.tipsModal.shareVoucherWhatsApp({
-        emp,
-        amountJOD: w.amountJOD,
-        note: w.note,
-        recordedBy: w.recordedBy,
-        date: w.date,
-        timeHM: w.timeHM,
-      });
-    });
-    actions.append(shareBtn);
-
-    if (isMgr) {
-      const delB = el('button', 'gov-btn', '✕');
-      delB.type = 'button';
-      delB.title = ar ? 'حذف السلفة' : 'Delete advance';
-      delB.addEventListener('click', () => {
-        if (confirm(ar ? 'هل أنت متأكد من حذف هذه السلفة؟' : 'Delete this advance?')) {
-          FOH.tipsStore.deleteAdvance({ staffKey: activeKey, advanceId: w.id });
-          onRefresh();
-        }
-      });
-      actions.append(delB);
-    }
-    row.append(left, actions);
-    return row;
-  }
-
-  function renderWithdrawalsCard(opts) {
-    const { emp, isMgr, activeKey, onRefresh, ar } = opts;
-    const wCard = el('section', 'card');
-    wCard.style.padding = '14px 16px';
-
-    const wHead = el('div', '');
-    wHead.style.display = 'flex';
-    wHead.style.justifyContent = 'space-between';
-    wHead.style.alignItems = 'center';
-    wHead.style.flexWrap = 'wrap';
-    wHead.style.gap = '8px';
-    wHead.append(el('h3', '', ar ? '🧾 سجل السحوبات وسندات السلف النقدية' : '🧾 Tip Advances & Vouchers Ledger'));
-
-    if (isMgr) {
-      const addWBtn = el('button', 'gov-btn primary', ar ? '+ تسجيل سلفة نقدية' : '+ Record Cash Advance');
-      addWBtn.type = 'button';
-      addWBtn.addEventListener('click', () => {
-        FOH.tipsModal.openTipAdvanceModal({
-          emp,
-          staffKey: activeKey,
-          onSaved: () => onRefresh(),
-        });
-      });
-      wHead.append(addWBtn);
-    }
-    wCard.append(wHead);
-
-    const withdrawals = emp.withdrawals || [];
-    if (!withdrawals.length) {
-      wCard.append(el('p', 'empty', ar ? 'لا توجد أي سحوبات من التبس هذا الأسبوع ✓' : 'No advances recorded this week ✓'));
-    } else {
-      withdrawals.forEach((w) => {
-        wCard.append(createWithdrawalRow({ w, emp, isMgr, activeKey, onRefresh, ar }));
-      });
-    }
-    return wCard;
   }
 
   function renderManagerControlsCard(opts) {
@@ -279,12 +196,29 @@
     return mgrCard;
   }
 
+  function openPersonalActions() {
+    return {
+      onOpenProfile: () => FOH.profileDialog && FOH.profileDialog.open && FOH.profileDialog.open(),
+      onOpenSchedule: () => { S.view = 'schedule'; if (FOH.app && FOH.app.render) FOH.app.render(); },
+    };
+  }
+
   function renderTipsView(root) {
     if (!root) return;
     root.replaceChildren();
     const ar = isAr();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
+    if (!sess) {
+      const box = el('div', 'card tips-cloud-empty');
+      box.append(el('h3', '', ar ? '🔒 تسجيل الدخول مطلوب' : '🔒 Sign-in Required'), el('p', 'muted', ar ? 'يرجى تسجيل الدخول بحسابك لعرض صفحة التبس.' : 'Please sign in to access tip information.'));
+      root.append(box);
+      return;
+    }
+    if (sess.cloudConnected && FOH.tipsCloudView && FOH.tipsCloudView.renderCloudTips) {
+      FOH.tipsCloudView.renderCloudTips(root);
+      return;
+    }
+    const isMgr = !!sess.isManager;
     const gov = loadGov();
     const vis = gov.tipsVisibility || {};
     const tipsDB = FOH.tipsStore.loadTipsData();
@@ -297,34 +231,49 @@
     }
 
     const myKey = (sess && sess.username ? sess.username.toLowerCase() : 'fadi');
-    const activeKey = isMgr && selectedTipsUser && tipsDB.staff[selectedTipsUser] ? selectedTipsUser : (tipsDB.staff[myKey] ? myKey : 'fadi');
+    const myPersonalKey = tipsDB.staff[myKey] ? myKey : 'fadi';
+    const isPersonalHat = isMgr && managerHat === 'personal';
+    const activeKey = isPersonalHat ? myPersonalKey : (isMgr && selectedTipsUser && tipsDB.staff[selectedTipsUser] ? selectedTipsUser : myPersonalKey);
     const emp = tipsDB.staff[activeKey];
+    if (myKey && !isMgr) FOH.tipsStore.syncAttendanceFromRuns(myKey);
 
-    // Auto-sync attendance only for active logged-in employee (not arbitrary user selected by manager)
-    if (myKey && !isMgr) {
-      FOH.tipsStore.syncAttendanceFromRuns(myKey);
-    }
-
-    // Pure Hamilton / Largest-Remainder calculation
     const split = FOH.tipsCalc.calculateStaffShares({ totalPoolJOD: tipsDB.totalPoolJOD, staff: tipsDB.staff });
     const calc = split.results[activeKey] || { grossJOD: '0.000', withdrawnJOD: '0.000', netJOD: '0.000', isDeficit: false };
-
     const onRefresh = () => renderTipsView(root);
     const onSelectUser = (userKey) => { selectedTipsUser = userKey; renderTipsView(root); };
-
     const entries = Object.entries(tipsDB.staff);
-    root.append(renderTipsHero({ emp, tipsDB, activeKey, entries, isMgr, ar, onSelectUser }));
-    root.append(renderTipsKpiCards({ emp, vis, isMgr, calc, tipsDB, ar }));
 
-    if (isMgr || vis.showWorkedDays) {
-      root.append(renderWorkedDaysCard({ emp, isMgr, activeKey, onRefresh, ar }));
+    if (isMgr && FOH.tipsAdvanceUi && FOH.tipsAdvanceUi.renderHatTabs) {
+      root.append(FOH.tipsAdvanceUi.renderHatTabs({ activeHat: managerHat, ar, onChange: (h) => { managerHat = h; renderTipsView(root); } }));
     }
-    if (isMgr || vis.showWithdrawals) {
-      root.append(renderWithdrawalsCard({ emp, isMgr, activeKey, onRefresh, ar }));
+    if ((isPersonalHat || !isMgr) && FOH.personalEmployeeCard && FOH.personalEmployeeCard.render) {
+      root.append(FOH.personalEmployeeCard.render({ sess, ar, ...openPersonalActions() }));
     }
-    if (isMgr) {
-      root.append(renderManagerControlsCard({ emp, tipsDB, activeKey, onRefresh, ar }));
+    if (!isPersonalHat) {
+      root.append(renderTipsHero({ emp, tipsDB, activeKey, entries, isMgr, ar, onSelectUser }));
+      if (isMgr && FOH.tipsModal && FOH.tipsModal.renderQuickActionsBar) {
+        root.append(FOH.tipsModal.renderQuickActionsBar({ ar, onRefresh }));
+      }
+      if (isMgr && FOH.tipsAdvanceUi && FOH.tipsAdvanceUi.renderTeamBalancesCard) {
+        root.append(FOH.tipsAdvanceUi.renderTeamBalancesCard({
+          entries,
+          results: split.results,
+          ar,
+          onSelect: onSelectUser,
+          onAdvance: (key, staffEmp) => FOH.tipsModal.openTipAdvanceModal({ emp: staffEmp, staffKey: key, onSaved: onRefresh }),
+        }));
+      }
     }
+    root.append(renderTipsKpiCards({ emp, vis, isMgr, calc, tipsDB, ar }));
+    if ((isMgr || vis.showPoints) && FOH.pointsMeritEngine && FOH.pointsMeritEngine.renderMeritStarBanner) {
+      root.append(FOH.pointsMeritEngine.renderMeritStarBanner({ tipsDB, activeKey, isMgr, ar }));
+    }
+    const canEditSelected = isMgr && !isPersonalHat;
+    if (isMgr || vis.showWorkedDays) root.append(renderWorkedDaysCard({ emp, isMgr: canEditSelected, activeKey, onRefresh, ar }));
+    if ((isMgr || vis.showWithdrawals) && FOH.tipsAdvanceUi && FOH.tipsAdvanceUi.renderWithdrawalsCard) {
+      root.append(FOH.tipsAdvanceUi.renderWithdrawalsCard({ emp, isMgr: canEditSelected, activeKey, onRefresh, ar }));
+    }
+    if (canEditSelected) root.append(renderManagerControlsCard({ emp, tipsDB, activeKey, onRefresh, ar }));
   }
 
   FOH.tipsView = {

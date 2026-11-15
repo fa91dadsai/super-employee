@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE = 'super-employee-v68-inventory-pro-ui';
-// Rollback cache version: super-employee-v67-tab-bar-fix
+const CACHE = 'super-employee-v81-dual-hat-tips-ux';
+// Rollback cache version: super-employee-v76-matrix-tactile-ux
 const PRECACHE = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const PRECACHE = [
   './css/orders-ceen.css',
   './css/inventory-pro.css',
   './css/inventory-items.css',
+  './css/tips-cloud.css',
+  './css/schedule-matrix-ux.css',
   // JS Core & Checklist Engine
   './js/core/security.js',
   './js/core/i18n.js',
@@ -58,6 +60,7 @@ const PRECACHE = [
   './js/domains/auth/session-auth.js',
   './js/domains/auth/profile-dialog-settings.js',
   './js/domains/auth/profile-dialog-tabs.js',
+  './js/domains/auth/profile-personal-card.js',
   './js/domains/auth/profile-dialog.js',
   './js/domains/inventory/batch-tally.js',
   // JS Domain Modules: Shifts & Cloud
@@ -72,6 +75,15 @@ const PRECACHE = [
   './js/domains/cloud/realtime-handlers.js',
   './js/domains/cloud/realtime-broadcast.js',
   // JS Domain Modules: Tasks & Orders
+  './js/domains/tasks/schedule-matrix-store.js',
+  './js/domains/tasks/schedule-proxy-wizard.js',
+  './js/domains/tasks/points-merit-engine.js',
+  './js/domains/tasks/employee-system-guide.js',
+  './js/domains/tasks/schedule-swap-modal.js',
+  './js/domains/tasks/schedule-employee-view.js',
+  './js/domains/tasks/schedule-manager-mobile.js',
+  './js/domains/tasks/live-today-attendance.js',
+  './js/domains/tasks/live-today-attendance-view.js',
   './js/domains/tasks/day-off.js',
   './js/domains/tasks/task-inbox-notif.js',
   './js/domains/tasks/task-assignment-state.js',
@@ -99,6 +111,7 @@ const PRECACHE = [
   './js/domains/governance/checklist-item-notes.js',
   './js/domains/governance/suggestion-modal.js',
   './js/domains/governance/suggestions.js',
+  './js/domains/governance/employees-manager-view.js',
   './js/domains/shifts/role-identity.js',
   // JS Domain Modules: Operations & Lifecycle
   './js/domains/operations/ops-config-store.js',
@@ -107,9 +120,17 @@ const PRECACHE = [
   './js/domains/operations/ops-lifecycle-bar.js',
   './js/domains/operations/delegation-settings.js',
   './js/domains/operations/hours-settings.js',
+  // CSS Modules: Cloud Tips
+  './css/tips-cloud.css',
   // JS Domain Modules: Tips, Dashboard, Settings, Profile & Academy
   './js/domains/tips/tips-calc.js',
+  './js/domains/tips/tips-advance-ui.js',
   './js/domains/tips/tips-store.js',
+  './js/domains/tips/tips-cloud-store.js',
+  './js/domains/tips/tips-cloud-modals.js',
+  './js/domains/tips/tips-wallet-view.js',
+  './js/domains/tips/tips-floor-view.js',
+  './js/domains/tips/tips-cloud-view.js',
   './js/domains/tips/tips-modal.js',
   './js/domains/tips/tips-view.js',
   './js/domains/dashboard/dashboard-view.js',

@@ -40,18 +40,10 @@
   function renderSectionModalHeader(dlg, isNew, ar) {
     const grab = el('div', 'grab');
     const headerRow = el('div', '');
-    headerRow.style.display = 'flex';
-    headerRow.style.justifyContent = 'space-between';
-    headerRow.style.alignItems = 'center';
-    headerRow.style.marginBottom = '6px';
+    Object.assign(headerRow.style, { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' });
 
     const hTitle = el('h2', '');
-    hTitle.style.margin = '0';
-    hTitle.style.fontSize = '1.14rem';
-    hTitle.style.fontWeight = '800';
-    hTitle.style.display = 'flex';
-    hTitle.style.alignItems = 'center';
-    hTitle.style.gap = '8px';
+    Object.assign(hTitle.style, { margin: '0', fontSize: '1.14rem', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '8px' });
     hTitle.innerHTML = '<span>⚙️</span><span>' +
       (isNew
         ? (ar ? 'إضافة قسم تشغيلي جديد للـ Checklist' : 'Add New Checklist Section')
@@ -61,21 +53,13 @@
     const closeBtn = el('button', '');
     closeBtn.type = 'button';
     closeBtn.textContent = '✕';
-    closeBtn.style.background = 'none';
-    closeBtn.style.border = 'none';
-    closeBtn.style.fontSize = '1.25rem';
-    closeBtn.style.cursor = 'pointer';
-    closeBtn.style.color = 'var(--muted)';
-    closeBtn.style.padding = '4px 8px';
+    Object.assign(closeBtn.style, { background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: 'var(--muted)', padding: '4px 8px' });
     closeBtn.addEventListener('click', () => dlg.close());
 
     headerRow.append(hTitle, closeBtn);
 
     const descP = el('p', '');
-    descP.style.margin = '0 0 14px';
-    descP.style.fontSize = '0.78rem';
-    descP.style.color = 'var(--ink2)';
-    descP.style.lineHeight = '1.45';
+    Object.assign(descP.style, { margin: '0 0 14px', fontSize: '0.78rem', color: 'var(--ink2)', lineHeight: '1.45' });
     descP.textContent = ar
       ? 'تحكّم باسم القسم، أيقونته، والمنصب أو الموظف المكلّف به (مثل البار للبارتندر، الصالة للويتر، أو الهوست للكابتن):'
       : 'Configure section title, icon, and assigned position or staff member (e.g. Bar, Floor, Back Area, Host):';
@@ -274,20 +258,39 @@
     const staffGroup = el('div', 'task-asg-group');
     staffGroup.style.marginBottom = '14px';
     const staffLbl = el('label', '');
-    staffLbl.style.fontWeight = '700';
-    staffLbl.style.fontSize = '0.82rem';
-    staffLbl.style.display = 'block';
-    staffLbl.style.marginBottom = '4px';
+    Object.assign(staffLbl.style, { fontWeight: '700', fontSize: '0.82rem', display: 'block', marginBottom: '4px' });
     staffLbl.textContent = ar ? '👤 تعيين موظف محدد بالاسم (اختياري):' : '👤 Specific Employee (Optional):';
     const staffSel = el('select', 'in');
     staffSel.style.width = '100%';
+
+    const offMap = new Map();
     staffList.forEach((st) => {
-      const opt = el('option', '', st.label);
+      const offKind = (FOH.cloudSync && FOH.cloudSync.getEmployeeOffKind)
+        ? FOH.cloudSync.getEmployeeOffKind(st.label || st.uname, st.uname)
+        : null;
+      if (offKind) offMap.set(st.uname.toLowerCase(), offKind);
+      const opt = el('option', '', offKind ? `${st.label} · 🌴 ${ar ? 'إجازة اليوم' : 'OFF Today'}` : st.label);
       opt.value = st.uname;
       opt.selected = (sec.assignedUsername || '').toLowerCase() === st.uname.toLowerCase();
+      if (opt.selected) staffSel.value = st.uname;
       staffSel.append(opt);
     });
-    staffGroup.append(staffLbl, staffSel);
+
+    const warnBox = el('div', 'section-staff-off-warning');
+    Object.assign(warnBox.style, { marginTop: '6px', fontSize: '0.76rem', color: '#d97706', fontWeight: '600' });
+    const syncWarn = () => {
+      const offKind = offMap.get((staffSel.value || '').toLowerCase());
+      warnBox.hidden = !offKind;
+      warnBox.textContent = offKind
+        ? (ar
+            ? `⚠️ تنبيه الجدول: هذا الموظف مجدول كـ "${offKind}" اليوم في OpsFlow Schedule.`
+            : `⚠️ Roster warning: this employee is scheduled as "${offKind}" today in OpsFlow Schedule.`)
+        : '';
+    };
+    staffSel.addEventListener('change', syncWarn);
+    syncWarn();
+
+    staffGroup.append(staffLbl, staffSel, warnBox);
     return { staffGroup, staffSel };
   }
 

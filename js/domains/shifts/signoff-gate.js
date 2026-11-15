@@ -156,6 +156,15 @@
           incomplete_count: left,
           override_reason: reason || null,
         });
+        if (FOH.pointsMeritEngine && FOH.pointsMeritEngine.awardChecklistSignoffPoints) {
+          FOH.pointsMeritEngine.awardChecklistSignoffPoints({
+            date: S.date,
+            shift: sheetType,
+            signedBy: signoffs[signKey].by,
+            incompleteCount: left,
+            overrideReason: reason || null,
+          });
+        }
         renderSignoffCard();
       });
       row.append(signBtn);

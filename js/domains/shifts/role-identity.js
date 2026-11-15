@@ -70,6 +70,83 @@
     return false;
   }
 
+  const LIVE_ATTENDANCE_POLICY_KEY = 'opsflow_live_attendance_roles_v1';
+  const LEADERSHIP_ROLES = ['manager', 'assistant_manager', 'supervisor', 'captain', 'supervisor_1', 'supervisor_2'];
+  const DEFAULT_LEADERSHIP_PERMS = {
+    manager: {
+      canApproveSchedule: true, canManageLiveAttendance: true, canExecuteQuickSwitch: true,
+      canApproveChecklist: true, canApproveInventory: true,
+    },
+    assistant_manager: {
+      canApproveSchedule: true, canManageLiveAttendance: true, canExecuteQuickSwitch: true,
+      canApproveChecklist: true, canApproveInventory: true,
+    },
+    supervisor: {
+      canApproveSchedule: true, canManageLiveAttendance: true, canExecuteQuickSwitch: true,
+      canApproveChecklist: true, canApproveInventory: false,
+    },
+    captain: {
+      canApproveSchedule: true, canManageLiveAttendance: false, canExecuteQuickSwitch: false,
+      canApproveChecklist: true, canApproveInventory: false,
+    },
+    supervisor_1: {
+      canApproveSchedule: true, canManageLiveAttendance: true, canExecuteQuickSwitch: true,
+      canApproveChecklist: true, canApproveInventory: false,
+    },
+    supervisor_2: {
+      canApproveSchedule: true, canManageLiveAttendance: true, canExecuteQuickSwitch: true,
+      canApproveChecklist: true, canApproveInventory: false,
+    },
+  };
+
+  function readLiveAttendanceDashboardPolicy() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(LIVE_ATTENDANCE_POLICY_KEY);
+      if (!raw) return null;
+      const parsed = FOH.safeJsonParse ? FOH.safeJsonParse(raw, 'null') : JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (err) {
+      return null; /* Ignore storage access errors in restricted environments */
+    }
+  }
+
+  function getLeadershipRole(sessionOpt) {
+    const sess = sessionOpt || getSession();
+    if (!sess) return null;
+    const cfg = loadOpsConfig();
+    const uname = String(sess.username || '').toLowerCase().trim();
+    if (LEADERSHIP_ROLES.includes(sess.leadershipRole)) return sess.leadershipRole;
+    if (uname && cfg.staffLeadershipRoles && LEADERSHIP_ROLES.includes(cfg.staffLeadershipRoles[uname])) {
+      return cfg.staffLeadershipRoles[uname];
+    }
+    const superRole = (cfg.staffSuperRoles && uname && cfg.staffSuperRoles[uname]) || '';
+    if (sess.isManager || superRole === 'super_manager' || uname === 'fadi') return 'manager';
+    if (sess.isAssistantManager || superRole === 'assistant_manager' || uname === 'assistant') return 'assistant_manager';
+    if (sess.isSupervisor || superRole === 'supervisor' || uname === 'supervisor') return 'supervisor';
+    if (sess.isCaptain || superRole === 'super_captain' || uname === 'ali') return 'captain';
+    return null;
+  }
+
+  function hasLeadershipPerm(permKey, sessionOpt) {
+    const role = getLeadershipRole(sessionOpt);
+    if (!role) return false;
+    const cfg = loadOpsConfig();
+    const custom = cfg.leadershipPermissions && cfg.leadershipPermissions[role];
+    if (custom && typeof custom[permKey] === 'boolean') return custom[permKey];
+    if (permKey === 'canManageLiveAttendance') {
+      const dashPolicy = readLiveAttendanceDashboardPolicy();
+      if (dashPolicy) {
+        if (typeof dashPolicy[role] === 'boolean') return dashPolicy[role];
+        if ((role === 'supervisor_1' || role === 'supervisor_2') && typeof dashPolicy.supervisor === 'boolean') {
+          return dashPolicy.supervisor;
+        }
+      }
+    }
+    const defaults = DEFAULT_LEADERSHIP_PERMS[role] || {};
+    return Boolean(defaults[permKey]);
+  }
+
 
     // ============================================================================
   // 12. SUPER EMPLOYEE v10 UPGRADE:
@@ -88,7 +165,7 @@
       titleAr: '👑 Super Manager · سوبر مانجر',
       subEn: 'Full Restaurant & Bar Management Workspace',
       subAr: 'منصة الإدارة الشاملة للمطعم والبار والتحليلات',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'orders', 'inv', 'academy', 'tips', 'dashboard', 'profile', 'settings'],
+      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'employees', 'orders', 'inv', 'academy', 'tips', 'dashboard', 'profile', 'settings'],
       openingKeywords: null, // all sections
       closingDept: 'all',
     },
@@ -191,8 +268,11 @@
 
   FOH.roleIdentity = {
     ROLE_APP_IDENTITY,
+    LEADERSHIP_ROLES,
     getCurrentSuperRoleKey,
     hasSuperPerm,
+    getLeadershipRole,
+    hasLeadershipPerm,
     canCurrentUserAccessOrders,
     canCurrentUserAssignTasks,
     getAppRoleIdentity,
@@ -212,6 +292,8 @@
   }
 
   FOH.getCurrentSuperRoleKey = getCurrentSuperRoleKey;
+  FOH.getLeadershipRole = getLeadershipRole;
+  FOH.hasLeadershipPerm = hasLeadershipPerm;
   FOH.canCurrentUserAccessOrders = canCurrentUserAccessOrders;
   FOH.canCurrentUserAssignTasks = canCurrentUserAssignTasks;
 })(window.FOH = window.FOH || {});

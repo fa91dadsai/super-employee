@@ -224,6 +224,16 @@
     const c = S.inv.categories.find((x) => x.id === cat);
     if (!c) return;
     const deficits = IS.approve(S.inv, key, c, FOH.time.todayISO() + ' ' + FOH.time.nowHM());
+    const counterId = (w.recounts[cat] && w.recounts[cat].staffId) || (first && first.staffId) || null;
+    if (counterId && FOH.pointsMeritEngine && FOH.pointsMeritEngine.awardInventoryCountPoints) {
+      FOH.pointsMeritEngine.awardInventoryCountPoints({
+        weekKey: key,
+        categoryId: cat,
+        staffId: counterId,
+        deficits,
+        approvedBy: (S.me && S.me.name) || 'Manager',
+      });
+    }
     if (Array.isArray(deficits) && deficits.length && FOH.ordersStore && FOH.ordersStore.addBreakageReplacement) {
       deficits.forEach((d) => {
         const vLabel = IS.variantLabel(d.item, d.variant);

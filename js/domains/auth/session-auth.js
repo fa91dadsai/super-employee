@@ -118,11 +118,13 @@
     S.me = { staffId: person.id, role: sess.roleId, name: person.name };
     FOH.store.saveMe(S.me);
 
-    // Auto-fill Supervisor / Captain from Oasis schedule if blank today
-    if (!S.run.supervisor) S.run.supervisor = 'Fadi Al-Masri';
-    if (!S.run.captain) S.run.captain = 'Ali Hassan';
-    if (!S.run.assistant) S.run.assistant = 'Sara Khoury';
-    FOH.store.saveRun(S.date, S.run);
+    // Auto-fill demo supervisors ONLY in offline demo mode (cloud mode populates from today_roster)
+    if (!session || !session.cloudConnected) {
+      if (!S.run.supervisor) S.run.supervisor = 'Fadi Al-Masri';
+      if (!S.run.captain) S.run.captain = 'Ali Hassan';
+      if (!S.run.assistant) S.run.assistant = 'Sara Khoury';
+      FOH.store.saveRun(S.date, S.run);
+    }
   }
 
   function authenticateDemoAccount(opts) {
@@ -136,6 +138,7 @@
     let profile = null;
     let tenantId = null;
     let branchId = null;
+    let roleCode = null;
     try {
       const [profRes, memRes] = await Promise.all([
         fetch(`${SUPABASE_URL}/functions/v1/api/v1/me/profile`, {
@@ -151,15 +154,28 @@
       }
       if (memRes.ok) {
         const mj = await memRes.json();
-        const list = (mj.data && mj.data.memberships) || mj.memberships || [];
+        const payload = mj.data || mj;
+        const list = Array.isArray(payload) ? payload : (payload.memberships || []);
         const oasis = list.find((m) => m.tenant_slug === TENANT_SLUG) || list[0];
         if (oasis) {
           tenantId = oasis.tenant_id;
-          branchId = (oasis.branches && oasis.branches[0] && oasis.branches[0].id) || oasis.branch_id || null;
+          const firstBranch = (oasis.branches && oasis.branches[0]) || null;
+          branchId = (firstBranch && (firstBranch.branch_id || firstBranch.id)) || oasis.branch_id || null;
+          roleCode = (firstBranch && firstBranch.role_code) || oasis.role_code || null;
         }
       }
     } catch (err) { /* Session parse/storage fallback */ }
-    return { profile, tenantId, branchId };
+    return { profile, tenantId, branchId, roleCode };
+  }
+
+  function resolveCloudRoleMeta(roleCode) {
+    if (roleCode === 'org_owner' || roleCode === 'company_admin' || roleCode === 'branch_manager') {
+      return { isManager: true, roleName: 'Manager', roleAr: 'مدير' };
+    }
+    if (roleCode === 'supervisor') {
+      return { isManager: false, roleName: 'Supervisor', roleAr: 'مشرف' };
+    }
+    return { isManager: false, roleName: 'Staff', roleAr: 'موظف' };
   }
 
   async function authenticateSupabase(opts) {
@@ -177,21 +193,25 @@
       if (res.ok) {
         const authData = await res.json();
         const token = authData.access_token;
-        const { profile, tenantId, branchId } = await fetchCloudProfileAndMemberships(token);
+        const { profile, tenantId, branchId, roleCode } = await fetchCloudProfileAndMemberships(token);
+        const userId = (authData.user && authData.user.id) || (profile && (profile.id || profile.user_id)) || null;
+        const roleMeta = resolveCloudRoleMeta(roleCode);
         const demoMatch = DEMO_ACCOUNTS.find((d) => d.username === cleanUser.split('@')[0]);
         const nextSess = {
+          userId,
           username: cleanUser.split('@')[0],
           email,
           accessToken: token,
           tenantId,
           branchId,
+          roleCode,
           cloudConnected: true,
           firstName: (profile && profile.first_name) || (demoMatch && demoMatch.firstName) || cleanUser.split('@')[0],
           lastName: (profile && profile.last_name) || (demoMatch && demoMatch.lastName) || '',
           displayName: (profile && profile.display_name) || (demoMatch && demoMatch.displayName) || cleanUser.split('@')[0],
-          roleName: (demoMatch && demoMatch.roleName) || 'Staff',
-          roleAr: (demoMatch && demoMatch.roleAr) || 'موظف',
-          isManager: !!(demoMatch && demoMatch.isManager),
+          roleName: roleMeta.roleName,
+          roleAr: roleMeta.roleAr,
+          isManager: roleMeta.isManager,
           shift: (demoMatch && demoMatch.shift) || '12:00 – 02:00',
           locker: (demoMatch && demoMatch.locker) || '#Staff',
           uniform: (demoMatch && demoMatch.uniform) || 'Standard',
@@ -215,11 +235,18 @@
     const pass = String(passwordInput || '');
     if (!cleanUser || !pass) throw new Error(t('loginInvalid'));
 
+    if (cleanUser.includes('@')) {
+      const cloudSess = await authenticateSupabase({ cleanUser, pass, remember });
+      if (cloudSess) return cloudSess;
+    }
+
     const demoSess = authenticateDemoAccount({ cleanUser, pass, remember });
     if (demoSess) return demoSess;
 
-    const cloudSess = await authenticateSupabase({ cleanUser, pass, remember });
-    if (cloudSess) return cloudSess;
+    if (!cleanUser.includes('@')) {
+      const cloudSess = await authenticateSupabase({ cleanUser, pass, remember });
+      if (cloudSess) return cloudSess;
+    }
 
     throw new Error(t('loginInvalid'));
   }
@@ -270,9 +297,20 @@
 
 
 
+  function clearSession() {
+    session = null;
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch { /* Storage cleanup fallback */ }
+    if (FOH.tipsCloudStore && FOH.tipsCloudStore.clearCache) FOH.tipsCloudStore.clearCache();
+    if (FOH.cloudSync && FOH.cloudSync.clearSessionCache) FOH.cloudSync.clearSessionCache();
+  }
+
   FOH.sessionAuth = {
     loadSession,
     saveSession,
+    clearSession,
     loadTheme,
     setTheme,
     bindSessionToStaff,

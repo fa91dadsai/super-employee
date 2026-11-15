@@ -72,6 +72,9 @@
       const sec = FOH.dayOff.buildDayOffSection(false);
       if (sec) $('dayoffView').append(sec);
     }
+    if (S.view === 'employees' && $('employeesView') && FOH.employeesManagerView) {
+      FOH.employeesManagerView.renderEmployeesView($('employeesView'));
+    }
     if (S.view === 'settings' && $('settingsView')) {
       if (FOH.settingsView) FOH.settingsView.renderSettingsView($('settingsView'));
       if (FOH.hoursSettings) FOH.hoursSettings.appendHoursAndSuperRolesSettings($('settingsView'));
@@ -95,8 +98,12 @@
     }
     if ($('sbLogoutBtn')) {
       $('sbLogoutBtn').addEventListener('click', () => {
-        localStorage.removeItem(SESSION_KEY);
-        sessionStorage.removeItem(SESSION_KEY);
+        if (FOH.sessionAuth && FOH.sessionAuth.clearSession) {
+          FOH.sessionAuth.clearSession();
+        } else {
+          localStorage.removeItem(SESSION_KEY);
+          sessionStorage.removeItem(SESSION_KEY);
+        }
         closeSidebar();
         location.reload();
       });

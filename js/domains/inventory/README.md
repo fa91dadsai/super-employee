@@ -20,7 +20,7 @@ Blind inventory counts, glassware/cutlery audit cycles, item attribute variants,
 - Pre-submission blindness masks expected quantities (`🔒`) in Stock and Results for counters with pending unsubmitted counts `[store.js:hasPendingBlindCount]`, `[stock.js:summary]`
 - Double-deduction prevention: unapproved breakage is deducted from reference expectations exactly once and marked `deductedFromExpected` upon manager approval `[store.js:reference]`, `[store.js:approve]`
 - Segregation of duties: sole counting staff cannot approve their own inventory count unless authorized as manager/super `[results.js:handleApprove]`
-- Auto-replenishment on approval: manager count approval and write-off approval automatically route deficit quantities into `ordersStore` drafts with proper group and category `[results.js:handleApprove]`
+- Auto-replenishment on approval: manager count approval and write-off approval automatically route deficit quantities into `ordersStore` drafts and record unified inventory points via `FOH.pointsMeritEngine.awardInventoryCountPoints` `[results.js:handleApprove]`
 - Broken item logs require an item ID, variant, integer quantity, and logging staff name `[breakage.js:save]`
 - Transitioning damaged items into repair or write-off maintains reference quantity totals `[store.js:toRepair]`
 

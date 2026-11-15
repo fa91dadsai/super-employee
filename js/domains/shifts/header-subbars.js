@@ -272,7 +272,12 @@
     switcher.replaceChildren();
     const ar = isAr();
     const sess = getSession();
-    const curUser = (sess && sess.username ? sess.username.toLowerCase() : 'fadi');
+    if (sess && sess.cloudConnected) {
+      switcher.hidden = true;
+      return;
+    }
+    switcher.hidden = false;
+    const curUser = (sess && sess.username ? sess.username.toLowerCase() : '');
 
     const lbl = el('div', 'sb-sec-label', ar ? 'معاينة التطبيق حسب المنصب (تجربة فورية)' : 'SWITCH ROLE VIEW (1-TAP)');
     switcher.append(lbl);

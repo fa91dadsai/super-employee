@@ -112,26 +112,45 @@
     return actions;
   }
 
+  function resolveRosterSubBadge(rosterEntry, isOffToday, ar) {
+    if (isOffToday || (rosterEntry && ['off', 'leave', 'comp_off'].includes(rosterEntry.preset_kind))) {
+      const lbl = rosterEntry && rosterEntry.preset_name ? ' (' + FOH.escapeHtml(rosterEntry.preset_name) + ')' : '';
+      return ar
+        ? '🌴 إجازة / راحة معتمدة لليوم · OpsFlow Schedule' + lbl
+        : '🌴 Approved off / leave today · OpsFlow Schedule' + lbl;
+    }
+    if (rosterEntry && rosterEntry.preset_kind === 'work') {
+      const times = rosterEntry.start_time && rosterEntry.end_time
+        ? FOH.escapeHtml(rosterEntry.start_time + '–' + rosterEntry.end_time)
+        : '';
+      const roleTxt = rosterEntry.position_name ? ' · ' + FOH.escapeHtml(rosterEntry.position_name) : '';
+      return (ar ? '📅 شفت اليوم: ' : '📅 Today shift: ') + (times || FOH.escapeHtml(rosterEntry.preset_name || 'Work')) + roleTxt;
+    }
+    return '';
+  }
+
   function resolveHeroText(opts) {
     const { rKey, dispName, leftCount, pct, myStaffId, ar } = opts;
     const cleanName = (dispName || 'Staff').replace(/\s*\([^)]*\)/g, '').trim();
     const safeDispName = FOH.escapeHtml(cleanName);
     const isOffToday = FOH.dayOff && FOH.dayOff.isStaffOffToday(myStaffId);
+    const rosterEntry = (FOH.cloudSync && FOH.cloudSync.getMyScheduleEntry) ? FOH.cloudSync.getMyScheduleEntry() : null;
+    const rosterBadge = resolveRosterSubBadge(rosterEntry, isOffToday, ar);
     let titleHtml = '';
     let subHtml = '';
 
     if (rKey === 'super_waiter' || rKey === 'staff') {
       titleHtml = '⭐ ' + (ar ? 'أهلاً ' + safeDispName + ' · مساحة الصالة' : 'Welcome ' + safeDispName + ' · Floor Station');
-      subHtml = isOffToday ? (ar ? '🌴 عطلة رسمية معتمدة لليوم (OpsFlow Schedule)' : '🌴 Approved day off today') : (ar ? 'متبقي ' + leftCount + ' مهام في شيك ليست الشفت' : leftCount + ' tasks remaining');
+      subHtml = rosterBadge || (ar ? 'متبقي ' + leftCount + ' مهام في شيك ليست الشفت' : leftCount + ' tasks remaining');
     } else if (rKey === 'super_bartender') {
       titleHtml = '🍸 ' + (ar ? 'أهلاً ' + safeDispName + ' · محطة البار' : 'Welcome ' + safeDispName + ' · Bar Station');
-      subHtml = isOffToday ? (ar ? '🌴 عطلة رسمية معتمدة لليوم (OpsFlow Schedule)' : '🌴 Approved day off today') : (ar ? 'متبقي ' + leftCount + ' مهام لتجهيز البار والطلبيات' : leftCount + ' tasks remaining');
+      subHtml = rosterBadge || (ar ? 'متبقي ' + leftCount + ' مهام لتجهيز البار والطلبيات' : leftCount + ' tasks remaining');
     } else if (rKey === 'super_captain') {
       titleHtml = '🎖️ ' + (ar ? 'قيادة الصالة · الكابتن ' + safeDispName : 'Floor Captain · ' + safeDispName);
-      subHtml = ar ? 'جاهزية الصالة ' + pct + '% · مهام الشفت' : 'Floor readiness ' + pct + '%';
+      subHtml = (ar ? 'جاهزية الصالة ' + pct + '% · مهام الشفت' : 'Floor readiness ' + pct + '%') + (rosterBadge ? ' · ' + rosterBadge : '');
     } else {
       titleHtml = '👑 ' + (ar ? 'لوحة القيادة التنفيذية · ' + safeDispName : 'Executive Pulse · ' + safeDispName);
-      subHtml = ar ? 'إشراف كامل على الشيتات والتبس والجاهزية' : 'Full oversight of shift sheets & readiness';
+      subHtml = (ar ? 'إشراف كامل على الشيتات والتبس والجاهزية' : 'Full oversight of shift sheets & readiness') + (rosterBadge ? ' · ' + rosterBadge : '');
     }
     return { titleHtml, subHtml };
   }

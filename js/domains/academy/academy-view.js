@@ -18,11 +18,13 @@
   }
 
   function loadTipsData() {
-    return FOH.tipsView ? FOH.tipsView.loadTipsData() : null;
+    if (FOH.tipsStore && FOH.tipsStore.loadTipsData) return FOH.tipsStore.loadTipsData();
+    return FOH.tipsView && FOH.tipsView.loadTipsData ? FOH.tipsView.loadTipsData() : null;
   }
 
   function saveTipsData(d) {
-    if (FOH.tipsView) FOH.tipsView.saveTipsData(d);
+    if (FOH.tipsStore && FOH.tipsStore.saveTipsData) return FOH.tipsStore.saveTipsData(d);
+    if (FOH.tipsView && FOH.tipsView.saveTipsData) FOH.tipsView.saveTipsData(d);
   }
 
   function getDefaultCatalog() {
@@ -89,54 +91,102 @@
   }
 
   let acadCatFilter = 'all';
+  let acadClusterFilter = 'AUTO';
+
+  function resolveActiveCluster(isMgr) {
+    if (isMgr && acadClusterFilter !== 'AUTO') return acadClusterFilter;
+    if (FOH.scheduleMatrixStore && FOH.scheduleMatrixStore.resolveEmployeeContext) {
+      return FOH.scheduleMatrixStore.resolveEmployeeContext().positionCode || 'WAITER';
+    }
+    const sess = getSession();
+    return String((sess && (sess.positionCode || sess.position_code)) || 'WAITER').toUpperCase();
+  }
+
+  function getItemsForCluster(clusterCode, catalogOpt) {
+    const items = catalogOpt || loadAcademyCatalog();
+    const matcher = FOH.academyCatalogData && FOH.academyCatalogData.itemMatchesCluster;
+    if (!matcher) return items;
+    return items.filter((it) => matcher(it, clusterCode));
+  }
+
+  function setClusterFilter(cluster) {
+    acadClusterFilter = String(cluster || 'AUTO').toUpperCase();
+  }
+
+  function getClusterPointsSnapshot(uname, clusterCode) {
+    const engine = FOH.pointsMeritEngine;
+    const st = FOH.scheduleMatrixStore;
+    const state = st && st.loadMatrixState ? st.loadMatrixState() : { points_by_employee: {} };
+    const idn = engine ? engine.resolveStaffIdentity({ staffKey: uname, positionCode: clusterCode }) : { employeeId: 'staff_' + uname, positionCode: clusterCode };
+    const pts = Number((state.points_by_employee && state.points_by_employee[idn.employeeId]) || 0);
+    return engine ? engine.resolveClusterLevel(pts, idn.positionCode) : { positionCode: clusterCode, level: 1, totalPoints: pts, nextLevel: 2, pointsToNext: 100 };
+  }
 
   function renderAcademyHero(opts) {
-    const { uname, rec, masteredCount, catalogLength, masteryPct, bonusPts, isMgr, ar, onPopQuiz, onAddItem } = opts;
+    const { uname, rec, masteredCount, catalogLength, masteryPct, bonusPts, activeCluster, lvlInfo, isMgr, ar, onPopQuiz, onAddItem } = opts;
     const hero = el('div', 'acad-hero');
-    hero.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">' +
-      '<div>' +
-      '<h2>🎓 ' + (ar ? 'أكاديمية الأطباق والمشروبات والاختبار الذكي' : 'Menu & Beverage Academy + Quiz Arena') + '</h2>' +
-      '<p>' + (ar ? 'ادرس تفاصيل ومكونات وحساسية كل صنف، ثم اجتز اختبار التحقق لكسب نقاط XP ونقاط تبس إضافية!' : 'Study dishes & cocktails, pass the 3-choice verification quiz, and earn XP + Bonus Tip Points!') + '</p>' +
-      '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '<span class="dayoff-badge approved" style="font-size:0.82rem;padding:6px 12px;">⭐ ' + rec.xp + ' XP</span>' +
-      '<span class="dayoff-badge pending" style="font-size:0.82rem;padding:6px 12px;">💰 +' + bonusPts + ' ' + (ar ? 'نقطة تبس مكافأة' : 'Bonus Tip Pts') + '</span>' +
-      '</div>' +
-      '</div>' +
-      '<div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-top:12px;font-weight:700;">' +
-      '<span>' + (ar ? 'مرحلة اكتمال التعليم وإتقان المنيو:' : 'Menu Mastery Progress:') + '</span>' +
-      '<span>' + masteredCount + ' / ' + catalogLength + ' (' + masteryPct + '%)</span>' +
-      '</div>' +
-      '<div class="acad-progress-bar"><div style="width:' + masteryPct + '%"></div></div>';
+    const top = el('div', '');
+    top.style.display = 'flex';
+    top.style.justifyContent = 'space-between';
+    top.style.alignItems = 'flex-start';
+    top.style.flexWrap = 'wrap';
+    top.style.gap = '10px';
+
+    const titleBox = el('div', '');
+    titleBox.append(
+      el('h2', '', '🎓 ' + (ar ? 'أكاديمية الأطباق والمهارات حسب الدور الوظيفي' : 'Role-Cluster Menu & Ops Academy')),
+      el('p', '', ar ? 'مسارك المعزول حسب دورك: أتقن الأصناف واجتز الاختبارات لترقية مستواك وزيادة حصتك من نقطة المجتهدين.' : 'Role-isolated curriculum: master items and pass quizzes to raise your Level & Merit Tip share.')
+    );
+    const badges = el('div', '');
+    badges.style.display = 'flex';
+    badges.style.gap = '6px';
+    badges.style.flexWrap = 'wrap';
+    const nextHint = lvlInfo.nextLevel ? ` · +${lvlInfo.pointsToNext} -> Lv ${lvlInfo.nextLevel}` : ' · MAX';
+    badges.append(
+      el('span', 'dayoff-badge approved', `🎯 ${activeCluster} · Lv ${lvlInfo.level} (${lvlInfo.totalPoints} pts${nextHint})`),
+      el('span', 'dayoff-badge approved', `⭐ ${rec.xp} XP`),
+      el('span', 'dayoff-badge pending', `💰 +${bonusPts} ` + (ar ? 'نقطة مكافأة' : 'Bonus Pts'))
+    );
+    top.append(titleBox, badges);
+
+    const progLbl = el('div', '');
+    progLbl.style.display = 'flex';
+    progLbl.style.justifyContent = 'space-between';
+    progLbl.style.fontSize = '0.78rem';
+    progLbl.style.marginTop = '10px';
+    progLbl.style.fontWeight = '700';
+    progLbl.append(
+      el('span', '', ar ? 'اكتمال مسار المجموعة:' : 'Cluster Mastery Progress:'),
+      el('span', '', `${masteredCount} / ${catalogLength} (${masteryPct}%)`)
+    );
+    const progBar = el('div', 'acad-progress-bar');
+    const progFill = el('div', '');
+    progFill.style.width = `${masteryPct}%`;
+    progBar.append(progFill);
 
     const heroBtns = el('div', '');
     heroBtns.style.display = 'flex';
     heroBtns.style.flexWrap = 'wrap';
     heroBtns.style.gap = '8px';
-    heroBtns.style.marginTop = '12px';
-
-    const popQuizBtn = el('button', 'snooze-btn done-now', ar ? '⚡ ابدأ تحدي الأسئلة السريع (٣ خيارات + نقاط)' : '⚡ Start Quick 3-Choice Quiz (+XP)');
+    heroBtns.style.marginTop = '10px';
+    const popQuizBtn = el('button', 'snooze-btn done-now', ar ? '⚡ تحدي الأسئلة السريع (+XP)' : '⚡ Quick Quiz (+XP)');
     popQuizBtn.type = 'button';
-    popQuizBtn.style.minHeight = '38px';
-    popQuizBtn.style.padding = '0 14px';
-    popQuizBtn.style.fontSize = '0.82rem';
     popQuizBtn.addEventListener('click', onPopQuiz);
     heroBtns.append(popQuizBtn);
 
     if (isMgr) {
-      const addDishBtn = el('button', 'snooze-btn', ar ? '➕ إضافة طبق أو مشروب جديد للأكاديمية' : '➕ Add New Dish / Drink');
+      const addDishBtn = el('button', 'snooze-btn', ar ? '➕ إضافة صنف للأكاديمية' : '➕ Add Dish / Lesson');
       addDishBtn.type = 'button';
-      addDishBtn.style.minHeight = '38px';
       addDishBtn.addEventListener('click', onAddItem);
       heroBtns.append(addDishBtn);
     }
-    hero.append(heroBtns);
+    hero.append(top, progLbl, progBar, heroBtns);
     return hero;
   }
 
   function renderAcademyFilterBar(opts) {
-    const { catalogLength, masteredCount, onFilterChange, ar } = opts;
+    const { catalogLength, masteredCount, isMgr, onFilterChange, ar } = opts;
+    const wrap = el('div', '');
     const fBar = el('div', 'ord-view-switch');
     [
       ['all', ar ? 'الكل (' + catalogLength + ')' : 'All (' + catalogLength + ')'],
@@ -152,7 +202,23 @@
       });
       fBar.append(b);
     });
-    return fBar;
+    wrap.append(fBar);
+
+    if (isMgr) {
+      const cBar = el('div', 'ord-view-switch');
+      cBar.style.marginTop = '6px';
+      ['AUTO', 'ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS'].forEach((c) => {
+        const b = el('button', acadClusterFilter === c ? 'on' : '', c === 'AUTO' ? (ar ? '🎯 دوري' : '🎯 My Cluster') : c);
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          acadClusterFilter = c;
+          onFilterChange();
+        });
+        cBar.append(b);
+      });
+      wrap.append(cBar);
+    }
+    return wrap;
   }
 
   function renderAcademyCard(opts) {
@@ -221,44 +287,33 @@
     root.replaceChildren();
     const ar = isAr();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
-    const catalog = loadAcademyCatalog();
+    const isMgr = Boolean(!sess || sess.isManager);
+    const activeCluster = resolveActiveCluster(isMgr);
+    const catalog = getItemsForCluster(activeCluster, loadAcademyCatalog());
     const { uname, rec, all } = getMyAcadRecord();
     const masteredCount = catalog.filter((it) => rec.masteredIds.includes(it.id)).length;
     const masteryPct = catalog.length ? Math.round((masteredCount * 100) / catalog.length) : 0;
     const bonusPts = syncAcademyBonusToTips(uname, rec.xp);
+    const lvlInfo = getClusterPointsSnapshot(uname, activeCluster);
 
     const onPopQuiz = () => openQuizModal(null);
     const onAddItem = () => openAddAcademyItemModal();
     const onFilterChange = () => renderAcademyView(root);
     const onVerify = (item) => openQuizModal(item);
 
-    const hero = renderAcademyHero({
-      uname,
-      rec,
-      masteredCount,
-      catalogLength: catalog.length,
-      masteryPct,
-      bonusPts,
-      isMgr,
-      ar,
-      onPopQuiz,
-      onAddItem,
-    });
-    root.append(hero);
-
-    const fBar = renderAcademyFilterBar({ catalogLength: catalog.length, masteredCount, onFilterChange, ar });
-    root.append(fBar);
+    root.append(renderAcademyHero({
+      uname, rec, masteredCount, catalogLength: catalog.length, masteryPct,
+      bonusPts, activeCluster, lvlInfo, isMgr, ar, onPopQuiz, onAddItem,
+    }));
+    root.append(renderAcademyFilterBar({ catalogLength: catalog.length, masteredCount, isMgr, onFilterChange, ar }));
 
     const grid = el('div', 'acad-grid');
-    const filtered = catalog.filter((it) => {
+    catalog.filter((it) => {
       if (acadCatFilter === 'food') return it.cat === 'food';
       if (acadCatFilter === 'drink') return it.cat === 'drink';
       if (acadCatFilter === 'todo') return !rec.masteredIds.includes(it.id);
       return true;
-    });
-
-    filtered.forEach((item) => {
+    }).forEach((item) => {
       grid.append(renderAcademyCard({ item, rec, all, onVerify, ar }));
     });
     root.append(grid);
@@ -285,6 +340,9 @@
     saveAcadProgress,
     getMyAcadRecord,
     syncAcademyBonusToTips,
+    setClusterFilter,
+    getItemsForCluster,
+    resolveActiveCluster,
     openQuizModal,
     openAddAcademyItemModal,
   };

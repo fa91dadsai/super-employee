@@ -119,6 +119,7 @@
       profilePageView: run && S.view === 'profile',
       settingsView: run && S.view === 'settings',
       dayoffView: run && S.view === 'dayoff',
+      employeesView: run && S.view === 'employees',
       inv: run && S.view === 'inv',
       sched: S.editing && S.editTab === 'sched',
       rolesView: S.editing && S.editTab === 'roles',

@@ -86,11 +86,43 @@
     };
   }
 
+  function calculateMeritPoolShares(opts = {}) {
+    const meritPoolJOD = Number(opts.meritPoolJOD || 0);
+    const minEligibleLevel = Number(opts.minEligibleLevel || 2);
+    const candidates = Array.isArray(opts.candidates) ? opts.candidates : [];
+    const poolFils = toFils(meritPoolJOD);
+
+    const eligibleWeights = candidates.map((c) => {
+      const lvl = Number(c.level || c.current_level || 1);
+      const pts = Number(c.weeklyPoints !== undefined ? c.weeklyPoints : (c.weekly_points || 0));
+      return (lvl >= minEligibleLevel && pts > 0) ? pts : 0;
+    });
+    const meritFilsList = distributeFils(poolFils, eligibleWeights);
+
+    const starPool = candidates
+      .filter((c) => Number(c.weeklyPoints !== undefined ? c.weeklyPoints : (c.weekly_points || 0)) > 0 && !c.hasNoShowThisWeek && !c.has_no_show_this_week)
+      .sort((a, b) => {
+        const aw = Number(a.weeklyPoints !== undefined ? a.weeklyPoints : (a.weekly_points || 0));
+        const bw = Number(b.weeklyPoints !== undefined ? b.weeklyPoints : (b.weekly_points || 0));
+        return bw - aw || Number(b.totalPoints || 0) - Number(a.totalPoints || 0);
+      });
+    const starId = starPool[0] ? (starPool[0].employeeId || starPool[0].employee_id || starPool[0].staffKey) : null;
+
+    const shares = {};
+    candidates.forEach((c, idx) => {
+      const cid = c.employeeId || c.employee_id || c.staffKey || String(idx);
+      const fils = meritFilsList[idx] || 0;
+      shares[cid] = { meritFils: fils, meritJOD: formatJod(fils), eligible: eligibleWeights[idx] > 0, isStarOfWeek: cid === starId };
+    });
+    return { meritPoolFils: poolFils, meritPoolJOD: formatJod(poolFils), starEmployeeId: starId, shares };
+  }
+
   FOH.tipsCalc = {
     toFils,
     formatJod,
     distributeFils,
     calculateStaffShares,
+    calculateMeritPoolShares,
   };
 })(window.FOH = window.FOH || {});
 

@@ -88,11 +88,7 @@
     dowLbl.append(dowSel);
 
     const dowPillsRow = el('div', 'dow-quick-pills');
-    dowPillsRow.style.display = 'flex';
-    dowPillsRow.style.gap = '4px';
-    dowPillsRow.style.flexWrap = 'wrap';
-    dowPillsRow.style.marginTop = '6px';
-    dowPillsRow.style.marginBottom = '6px';
+    Object.assign(dowPillsRow.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '6px', marginBottom: '6px' });
 
     const shortDays = (ar ? 'أحد,اثنين,ثلاثاء,أربعاء,خميس,جمعة,سبت' : 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');
     shortDays.forEach((sd, idx) => {
@@ -144,7 +140,9 @@
     else list.unshift(newReq);
     saveDayOffList(list);
 
+    const todayRoster = (FOH.cloudSync && FOH.cloudSync.getTodayRoster) ? FOH.cloudSync.getTodayRoster() : null;
     const created = await apiCall('POST', '/v1/foh-opening/schedule/day-off', {
+      employee_id: (todayRoster && todayRoster.my_employee_id) ? todayRoster.my_employee_id : undefined,
       staff_id: staffId,
       staff_name: staffName,
       business_date: reqDate,
@@ -231,9 +229,7 @@
   function renderDayOffActions(opts) {
     const { req, allReqs, session, inDialog } = opts;
     const actions = el('div', '');
-    actions.style.display = 'flex';
-    actions.style.alignItems = 'center';
-    actions.style.gap = '6px';
+    Object.assign(actions.style, { display: 'flex', alignItems: 'center', gap: '6px' });
 
     const okB = el('button', 'mini-btn ok wide', t('dayOffApproveBtn'));
     okB.type = 'button';
@@ -268,9 +264,7 @@
     row.append(info);
 
     const right = el('div', '');
-    right.style.display = 'flex';
-    right.style.alignItems = 'center';
-    right.style.gap = '6px';
+    Object.assign(right.style, { display: 'flex', alignItems: 'center', gap: '6px' });
 
     const stLabel =
       req.status === 'approved'
@@ -303,26 +297,45 @@
     return listEl;
   }
 
-  function buildDayOffSection(inDialog) {
-    const session = getSession();
+  function buildLegacyDayOffCard(inDialog, session, ar) {
     const sec = el('section', inDialog ? 'prof-section' : 'card');
     if (!inDialog) sec.style.padding = '14px';
-    sec.append(el('h4', '', t('dayOffHead')));
-    sec.append(el('p', 'setting-note', t('dayOffSub')));
-
-    const form = renderDayOffForm({ inDialog, session, ar: isAr() });
-    const list = renderDayOffList({ session, inDialog });
-    sec.append(form, list);
+    sec.append(el('h4', '', t('dayOffHead')), el('p', 'setting-note', t('dayOffSub')));
+    sec.append(renderDayOffForm({ inDialog, session, ar }), renderDayOffList({ session, inDialog }));
     return sec;
   }
 
-  FOH.dayOff = {
-    loadDayOffList,
-    saveDayOffList,
-    checkDateCoverage,
-    isStaffOffToday,
-    buildDayOffSection,
-  };
+  function buildDayOffSection(inDialog) {
+    const session = getSession();
+    const ar = isAr();
+    const legacySec = buildLegacyDayOffCard(inDialog, session, ar);
+    if (!FOH.scheduleEmployeeView || !FOH.scheduleEmployeeView.renderEmployeeScheduleSection) {
+      return legacySec;
+    }
+    const wrap = el('div', 'schedule-matrix-wrap');
+    const leadRole = FOH.roleIdentity && FOH.roleIdentity.getLeadershipRole ? FOH.roleIdentity.getLeadershipRole(session) : null;
+    const isMgrView = Boolean(leadRole && !(S && S.previewEmployee));
+    const minePanel = el('div', 'matrix-panel-group');
+    minePanel.append(FOH.scheduleEmployeeView.renderEmployeeScheduleSection(inDialog));
+    const det = el('details', 'legacy-dayoff-accordion');
+    det.append(el('summary', '', ar ? '📝 طلب إجازة استثنائية / سجل الإجازات التقليدي' : '📝 Manual Leave Request & Legacy Log'), legacySec);
+    minePanel.append(det);
 
+    if (isMgrView) {
+      const canVerifyLive = Boolean(FOH.roleIdentity && FOH.roleIdentity.hasLeadershipPerm && FOH.roleIdentity.hasLeadershipPerm('canManageLiveAttendance'));
+      const livePanel = canVerifyLive ? el('div', 'matrix-panel-group') : null;
+      const approvalsPanel = el('div', 'matrix-panel-group');
+      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog));
+      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog));
+      if (FOH.scheduleManagerMobile && FOH.scheduleManagerMobile.buildManagerCockpitTabs) {
+        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ livePanel, approvalsPanel, minePanel, ar }));
+      }
+      wrap.append(...(livePanel ? [livePanel, approvalsPanel] : [approvalsPanel]));
+    }
+    wrap.append(minePanel);
+    return wrap;
+  }
+
+  FOH.dayOff = { loadDayOffList, saveDayOffList, checkDateCoverage, isStaffOffToday, buildDayOffSection };
   FOH.buildDayOffSection = buildDayOffSection;
 })(window.FOH = window.FOH || {});

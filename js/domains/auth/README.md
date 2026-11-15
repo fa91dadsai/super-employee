@@ -9,7 +9,9 @@ Authentication, user sessions, role profiles, and staff directory management. Co
 - `FOH.sessionAuth.setTheme`: Toggles UI theme (`dark` / `light`) and persists to `localStorage` `[session-auth.js:setTheme]`
 - `FOH.sessionAuth.authenticate`: Verifies credentials or PIN and establishes session `[session-auth.js:authenticate]`
 - `FOH.staff.list`: Retrieves the full active staff directory `[staff.js:list]`
+- `FOH.staff.open`: Opens the staff editor sheet with named health certificate (`stHealthName`) and popup locker (`L-101`..`L-124`) assignment + collision guard `[staff.js:open]`
 - `FOH.profileDialog.open`: Displays the user profile modal for shift details and health cards `[profile-dialog.js:open]`
+- `FOH.personalEmployeeCard.render`: Renders logged-in staff/manager's personal Locker #, Named Health Cert expiry, Uniform, and Shift card `[profile-personal-card.js:render]`
 - `FOH.pendingApprovals.save`: Stores employee profile change requests awaiting manager approval `[pending-approvals.js:savePendingNameChanges]`
 
 ## Invariants

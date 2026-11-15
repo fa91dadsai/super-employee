@@ -6,6 +6,8 @@ Shift lifecycle management across the three operational shifts (Opening, Mid-Shi
 ## Interface
 - `FOH.roleIdentity.getCurrentSuperRoleKey`: Resolves user's operational role (`super_manager`, `super_captain`, `super_bartender`, `super_waiter`, `staff`) `[role-identity.js:getCurrentSuperRoleKey]`
 - `FOH.roleIdentity.hasSuperPerm`: Checks granular permission flags against active role matrix `[role-identity.js:hasSuperPerm]`
+- `FOH.roleIdentity.getLeadershipRole`: Resolves leadership tier (`manager`, `assistant_manager`, `supervisor`, `captain`, `supervisor_1`, `supervisor_2`, or `null`) `[role-identity.js:getLeadershipRole]`
+- `FOH.roleIdentity.hasLeadershipPerm`: Evaluates configurable leadership permissions (`canApproveSchedule`, `canManageLiveAttendance` including `opsflow_live_attendance_roles_v1` dashboard overrides with `captain` defaulting to `false`, `canExecuteQuickSwitch`, `canApproveChecklist`, `canApproveInventory`) `[role-identity.js:hasLeadershipPerm]`
 - `FOH.roleIdentity.canCurrentUserAccessOrders`: Evaluates ordering authorization based on role delegation `[role-identity.js:canCurrentUserAccessOrders]`
 - `FOH.threeShifts.switchSheetType`: Switches active checklist view between `opening`, `mid`, and `closing` `[three-shifts-nav.js:switchSheetType]`
 - `FOH.sectionClaims.injectSectionClaims`: Records and renders an employee claiming responsibility for a department during the shift `[section-claims.js:injectSectionClaims]`
@@ -18,7 +20,8 @@ Shift lifecycle management across the three operational shifts (Opening, Mid-Shi
 ## Invariants
 - Shift sheet switching resets checklist run state to the respective shift template `[sheet-state.js:switchSheetType]`
 - Section claims are mutually exclusive per department for the duration of the operational shift `[section-claims.js:saveClaims]`
-- Shift sign-off requires 100% completion of mandatory tasks or explicit managerial PIN override `[signoff-gate.js:renderSignoffCard]`
+- Shift sign-off requires 100% completion of mandatory tasks or explicit managerial PIN override `[signoff-gate.js:renderUnsignedCard]`
+- Approved checklist sign-off triggers unified `checklist_approved` / `checklist_rejected` point awards via `FOH.pointsMeritEngine.awardChecklistSignoffPoints` `[signoff-gate.js:renderUnsignedCard]`
 - Shift seals are tamper-evident with SHA-256 digest and 30-minute incoming dispute window `[shift-sealing.js:sealShift]`
 
 ## Side Effects

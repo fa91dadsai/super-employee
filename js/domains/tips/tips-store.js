@@ -9,6 +9,10 @@
     return {
       weekLabel: '2026-W44 (26 Oct – 01 Nov)',
       totalPoolJOD: 420.0,
+      basePoolJOD: 420.0,
+      totalCashJOD: 0,
+      totalVisaJOD: 0,
+      dailyEntries: {},
       staff: {
         fadi: {
           name: 'Fadi (Supervisor)',
@@ -53,12 +57,79 @@
     };
   }
 
+  function syncStaffFromRoster(db) {
+    const target = db || loadTipsData();
+    const roster = (FOH.state && FOH.state.tpl && FOH.state.tpl.staff) || [];
+    const roles = (FOH.state && FOH.state.tpl && FOH.state.tpl.roles) || [];
+    const roleMap = new Map(roles.map((r) => [r.id, r.name]));
+    let changed = false;
+
+    roster.filter((m) => m.active !== false).forEach((m) => {
+      const existingKey = Object.keys(target.staff || {}).find(
+        (k) => k === m.id || (target.staff[k] && (target.staff[k].staffId === m.id || target.staff[k].name === m.name))
+      );
+      if (existingKey) return;
+      const cleanKey = (m.id || m.name || ('emp_' + Math.random().toString(36).slice(2, 6))).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      target.staff[cleanKey] = {
+        staffId: m.id,
+        name: m.name,
+        role: roleMap.get(m.role) || m.role || 'Staff',
+        points: 100,
+        workedDays: [],
+        hours: 0,
+        withdrawals: [],
+      };
+      changed = true;
+    });
+    if (changed && !db) saveTipsData(target);
+    return target;
+  }
+
   function loadTipsData() {
     try {
       const raw = FOH.safeJsonParse(localStorage.getItem(TIPS_KEY), 'null');
-      if (raw && raw.staff) return raw;
+      if (raw && raw.staff) {
+        if (!raw.dailyEntries) raw.dailyEntries = {};
+        if (typeof raw.basePoolJOD !== 'number') {
+          raw.basePoolJOD = Object.keys(raw.dailyEntries).length ? 0 : (Number(raw.totalPoolJOD) || 0);
+        }
+        return syncStaffFromRoster(raw);
+      }
     } catch (err) { /* Tips storage read fallback */ }
-    return defaultTipsData();
+    return syncStaffFromRoster(defaultTipsData());
+  }
+
+  function recomputePoolTotals(db) {
+    const entries = Object.values(db.dailyEntries || {});
+    let cash = 0;
+    let visa = 0;
+    entries.forEach((e) => {
+      cash += Number(e.cashJOD) || 0;
+      visa += Number(e.visaJOD) || 0;
+    });
+    db.totalCashJOD = Math.round(cash * 1000) / 1000;
+    db.totalVisaJOD = Math.round(visa * 1000) / 1000;
+    const base = Number(db.basePoolJOD) || 0;
+    db.totalPoolJOD = Math.round((base + db.totalCashJOD + db.totalVisaJOD) * 1000) / 1000;
+  }
+
+  function recordDailyTips(opts = {}) {
+    const { date, cashJOD, visaJOD, recordedBy } = opts;
+    const dStr = date || (FOH.time ? FOH.time.todayISO() : new Date().toISOString().slice(0, 10));
+    const cash = Math.max(0, Math.round((Number(cashJOD) || 0) * 1000) / 1000);
+    const visa = Math.max(0, Math.round((Number(visaJOD) || 0) * 1000) / 1000);
+    const db = loadTipsData();
+    db.dailyEntries = db.dailyEntries || {};
+    db.dailyEntries[dStr] = {
+      cashJOD: cash,
+      visaJOD: visa,
+      totalJOD: Math.round((cash + visa) * 1000) / 1000,
+      updatedBy: recordedBy || 'Manager',
+      updatedAt: new Date().toISOString(),
+    };
+    recomputePoolTotals(db);
+    saveTipsData(db);
+    return db.dailyEntries[dStr];
   }
 
   function saveTipsData(data) {
@@ -175,7 +246,11 @@
   function updateTotalPool(opts = {}) {
     const { totalPoolJOD } = opts;
     const db = loadTipsData();
-    db.totalPoolJOD = Math.max(0, Number(totalPoolJOD) || 0);
+    const target = Math.max(0, Number(totalPoolJOD) || 0);
+    db.dailyEntries = db.dailyEntries || {};
+    const dailySum = (Number(db.totalCashJOD) || 0) + (Number(db.totalVisaJOD) || 0);
+    db.basePoolJOD = Math.round((target - dailySum) * 1000) / 1000;
+    db.totalPoolJOD = Math.round(target * 1000) / 1000;
     saveTipsData(db);
     return true;
   }
@@ -184,6 +259,8 @@
     defaultTipsData,
     loadTipsData,
     saveTipsData,
+    recordDailyTips,
+    syncStaffFromRoster,
     addAdvance,
     deleteAdvance,
     toggleWorkedDay,

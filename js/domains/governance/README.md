@@ -11,6 +11,7 @@ Enterprise restaurant governance, staff compliance tracking, and continuous impr
 - `FOH.gov.canCurrentUserEditChecklist`: Evaluates whether current user has administrative editing clearance `[restaurant-gov.js:canCurrentUserEditChecklist]`
 - `FOH.suggestions.loadSuggestions`: Retrieves staff checklist feedback and change requests `[suggestions.js:loadSuggestions]`
 - `FOH.suggestions.openSuggestionModal`: Launches proposal dialog for staff checklist suggestions `[suggestions.js:openSuggestionModal]`
+- `FOH.employeesManagerView.renderEmployeesView`: Renders Manager-only mobile HR directory with Health Certificate names, expiry alerts, Locker assignments (`L-101`..`L-124`), and search/filter chips `[employees-manager-view.js:renderEmployeesView]`
 
 ## Invariants
 - Health certificate alerts categorize into Expired (`<= 0` days) and Warning (`<= 30` days) `[restaurant-gov.js:getHealthAlerts]`

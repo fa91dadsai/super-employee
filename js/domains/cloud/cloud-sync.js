@@ -6,6 +6,66 @@
   const SUPABASE_URL = 'https://jncnbwwhjmouxptqfjaz.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1';
   const S = FOH.state;
+  let cachedTodayRoster = null;
+
+  function getTodayRoster() {
+    return cachedTodayRoster;
+  }
+
+  function clearSessionCache() {
+    cachedTodayRoster = null;
+  }
+
+  function getMyScheduleEntry() {
+    if (!cachedTodayRoster) return null;
+    if (cachedTodayRoster.my_entry) return cachedTodayRoster.my_entry;
+    const sess = getSession();
+    const ident = (sess && (sess.employeeId || sess.displayName || sess.username)) || '';
+    return findEmployeeEntry(ident);
+  }
+
+  function findEmployeeEntry(identifier) {
+    if (!cachedTodayRoster || !Array.isArray(cachedTodayRoster.entries) || !identifier) return null;
+    const needle = String(identifier).trim().toLowerCase();
+    if (!needle) return null;
+    return cachedTodayRoster.entries.find((e) =>
+      String(e.employee_id || '').toLowerCase() === needle ||
+      String(e.employee_display_name || '').toLowerCase() === needle ||
+      String(e.employee_display_name || '').toLowerCase().startsWith(needle + ' ')
+    ) || null;
+  }
+
+  function getEmployeeOffKind(identifier, fallbackStaffId) {
+    const entry = findEmployeeEntry(identifier);
+    if (entry && ['off', 'leave', 'comp_off'].includes(entry.preset_kind)) {
+      return entry.preset_name || String(entry.preset_kind).toUpperCase();
+    }
+    if (fallbackStaffId && FOH.dayOff && FOH.dayOff.isStaffOffToday && FOH.dayOff.isStaffOffToday(fallbackStaffId)) {
+      return 'OFF';
+    }
+    return null;
+  }
+
+  function applyTodayRosterToRun(roster) {
+    if (!roster) return;
+    cachedTodayRoster = roster;
+    const sess = getSession();
+    if (sess) {
+      if (roster.my_employee_id) sess.employeeId = roster.my_employee_id;
+      if (roster.my_entry) sess.todayRosterEntry = roster.my_entry;
+    }
+    const entries = Array.isArray(roster.entries) ? roster.entries.filter((e) => e.preset_kind === 'work') : [];
+    if (!entries.length || !S || !S.run) return;
+    const findLead = (kw) => entries.find((e) => String(e.position_name || '').toLowerCase().includes(kw));
+    const sup = findLead('super') || findLead('مشرف');
+    const cap = findLead('capt') || findLead('كابتن');
+    const ast = entries.find((e) => e !== sup && e !== cap);
+    let dirty = false;
+    if (!S.run.supervisor && sup) { S.run.supervisor = sup.employee_display_name; dirty = true; }
+    if (!S.run.captain && cap) { S.run.captain = cap.employee_display_name; dirty = true; }
+    if (!S.run.assistant && ast) { S.run.assistant = ast.employee_display_name; dirty = true; }
+    if (dirty && FOH.store && FOH.store.saveRun) FOH.store.saveRun(S.date, S.run);
+  }
 
   function getSession() {
     return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
@@ -36,13 +96,24 @@
   }
 
   // ---- Cloud API Client (/v1/foh-opening/*) ----
-  async function apiCall(method, path, body, enqueueIfOffline = true) {
+  function maybeEnqueueOffline(method, path, body, idempotencyKey, shouldEnqueue) {
+    if (!shouldEnqueue || method === 'GET' || !FOH.cloudOutbox || typeof FOH.cloudOutbox.enqueue !== 'function') return;
+    FOH.cloudOutbox.enqueue({ method, path, body, opId: idempotencyKey });
+  }
+
+  async function apiRequest(method, path, body, opts = {}) {
+    const cleanMethod = String(method || 'GET').toUpperCase();
+    const enqueueIfOffline = !!opts.enqueueIfOffline;
     const session = getSession();
+    const idempotencyKey = opts.idempotencyKey || (
+      cleanMethod !== 'GET'
+        ? ((typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID()) ||
+          'foh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10))
+        : null
+    );
     if (!session || !session.accessToken || !session.tenantId || !session.branchId) {
-      if (method !== 'GET' && enqueueIfOffline && FOH.cloudOutbox && typeof FOH.cloudOutbox.enqueue === 'function') {
-        FOH.cloudOutbox.enqueue({ method, path, body });
-      }
-      return null;
+      maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
+      return { ok: false, status: 401, data: null, error: { code: 'UNAUTHENTICATED', message: 'Missing active cloud session' } };
     }
     try {
       const headers = {
@@ -51,41 +122,46 @@
         'x-tenant-id': session.tenantId,
         'x-branch-id': session.branchId,
       };
-      if (method !== 'GET') {
+      if (cleanMethod !== 'GET') {
         headers['Content-Type'] = 'application/json';
-        headers['Idempotency-Key'] =
-          (typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID()) ||
-          'foh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
       }
       const res = await fetch(`${SUPABASE_URL}/functions/v1/api${path}`, {
-        method,
+        method: cleanMethod,
         headers,
-        body: body ? JSON.stringify(body) : undefined,
+        body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
       });
+      const json = await res.json().catch(() => null);
       if (!res.ok) {
-        if (method !== 'GET' && enqueueIfOffline && res.status >= 500 && FOH.cloudOutbox) {
-          FOH.cloudOutbox.enqueue({ method, path, body });
-        }
-        return null;
+        if (res.status >= 500) maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
+        const errObj = (json && json.error) || { code: 'HTTP_' + res.status, message: (json && json.message) || res.statusText || 'Request failed' };
+        return { ok: false, status: res.status, data: null, error: errObj };
       }
-      const json = await res.json();
-      return json.data || json;
+      const data = json && Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json;
+      return { ok: true, status: res.status, data, error: null };
     } catch {
-      if (method !== 'GET' && enqueueIfOffline && FOH.cloudOutbox && typeof FOH.cloudOutbox.enqueue === 'function') {
-        FOH.cloudOutbox.enqueue({ method, path, body });
-      }
-      return null;
+      maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
+      return { ok: false, status: 0, data: null, error: { code: 'OFFLINE', message: 'Network unavailable' } };
     }
+  }
+
+  async function apiCall(method, path, body, enqueueIfOffline = true) {
+    const res = await apiRequest(method, path, body, { enqueueIfOffline });
+    return res.ok ? res.data : null;
   }
 
   async function syncFromCloud() {
     const sheetType = getSheetType();
     const boot = await apiCall('GET', `/v1/foh-opening/bootstrap?date=${encodeURIComponent(S.date)}&sheet_type=${encodeURIComponent(sheetType)}`);
     if (!boot) return;
+    if (boot.today_roster) {
+      applyTodayRosterToRun(boot.today_roster);
+    }
     if (Array.isArray(boot.day_off_requests)) {
       saveDayOffList(
         boot.day_off_requests.map((r) => ({
           id: r.id,
+          employeeId: r.employee_id || null,
           staffId: r.staff_id,
           staffName: r.staff_name,
           date: r.business_date,
@@ -127,7 +203,14 @@
 
 
   FOH.cloudSync = {
+    apiRequest,
     apiCall,
+    clearSessionCache,
     syncFromCloud,
+    getTodayRoster,
+    getMyScheduleEntry,
+    findEmployeeEntry,
+    getEmployeeOffKind,
+    applyTodayRosterToRun,
   };
 })(window.FOH = window.FOH || {});

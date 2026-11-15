@@ -17,6 +17,8 @@ const CSS_FILES = [
   'css/orders-ceen.css',
   'css/inventory-pro.css',
   'css/inventory-items.css',
+  'css/tips-cloud.css',
+  'css/schedule-matrix-ux.css',
 ];
 
 const JS_FILES = [
@@ -60,6 +62,7 @@ const JS_FILES = [
   'js/domains/auth/session-auth.js',
   'js/domains/auth/profile-dialog-settings.js',
   'js/domains/auth/profile-dialog-tabs.js',
+  'js/domains/auth/profile-personal-card.js',
   'js/domains/auth/profile-dialog.js',
   // Domain: Inventory
   'js/domains/inventory/batch-tally.js',
@@ -76,6 +79,15 @@ const JS_FILES = [
   'js/domains/cloud/realtime-handlers.js',
   'js/domains/cloud/realtime-broadcast.js',
   // Domain: Tasks
+  'js/domains/tasks/schedule-matrix-store.js',
+  'js/domains/tasks/schedule-proxy-wizard.js',
+  'js/domains/tasks/points-merit-engine.js',
+  'js/domains/tasks/employee-system-guide.js',
+  'js/domains/tasks/schedule-swap-modal.js',
+  'js/domains/tasks/schedule-employee-view.js',
+  'js/domains/tasks/schedule-manager-mobile.js',
+  'js/domains/tasks/live-today-attendance.js',
+  'js/domains/tasks/live-today-attendance-view.js',
   'js/domains/tasks/day-off.js',
   'js/domains/tasks/task-inbox-notif.js',
   'js/domains/tasks/task-assignment-state.js',
@@ -104,6 +116,7 @@ const JS_FILES = [
   'js/domains/governance/checklist-item-notes.js',
   'js/domains/governance/suggestion-modal.js',
   'js/domains/governance/suggestions.js',
+  'js/domains/governance/employees-manager-view.js',
   'js/domains/shifts/role-identity.js',
   // Domain: Operations & Lifecycle
   'js/domains/operations/ops-config-store.js',
@@ -114,7 +127,13 @@ const JS_FILES = [
   'js/domains/operations/hours-settings.js',
   // Domain: Tips, Dashboard, Settings, Profile & Academy
   'js/domains/tips/tips-calc.js',
+  'js/domains/tips/tips-advance-ui.js',
   'js/domains/tips/tips-store.js',
+  'js/domains/tips/tips-cloud-store.js',
+  'js/domains/tips/tips-cloud-modals.js',
+  'js/domains/tips/tips-wallet-view.js',
+  'js/domains/tips/tips-floor-view.js',
+  'js/domains/tips/tips-cloud-view.js',
   'js/domains/tips/tips-modal.js',
   'js/domains/tips/tips-view.js',
   'js/domains/dashboard/dashboard-view.js',

@@ -6,6 +6,7 @@
     {
       id: 'dish_wagyu',
       cat: 'food',
+      clusters: ['CAPTAIN', 'WAITER', 'MANAGEMENT'],
       catLabelAr: '🥩 الأطباق الرئيسية',
       catLabelEn: '🥩 Main Dishes',
       nameAr: 'ستيك واغيو تندرلوين (Wagyu Tenderloin 250g)',
@@ -41,6 +42,7 @@
     {
       id: 'dish_burrata',
       cat: 'food',
+      clusters: ['CAPTAIN', 'WAITER', 'HOSTESS', 'MANAGEMENT'],
       catLabelAr: '🥗 المقبلات والسلطات',
       catLabelEn: '🥗 Starters & Salads',
       nameAr: 'سلطة البوراتا الإيطالية مع التين والبيستو (Burrata & Fig)',
@@ -76,6 +78,7 @@
     {
       id: 'drink_ceen_mule',
       cat: 'drink',
+      clusters: ['BARTENDER', 'CAPTAIN', 'MANAGEMENT'],
       catLabelAr: '🍸 الكوكتيلات والمشروبات',
       catLabelEn: '🍸 Signature Cocktails & Bar',
       nameAr: 'كوكتيل سين سيجنتشر (CEEN Mediterranean Mule)',
@@ -111,6 +114,7 @@
     {
       id: 'drink_smoky_negroni',
       cat: 'drink',
+      clusters: ['BARTENDER', 'CAPTAIN', 'MANAGEMENT'],
       catLabelAr: '🍸 الكوكتيلات والمشروبات',
       catLabelEn: '🍸 Signature Cocktails & Bar',
       nameAr: 'سموكي نيجروني المعتّق (CEEN Barrel-Aged Smoky Negroni)',
@@ -133,10 +137,71 @@
         },
       ],
     },
+    {
+      id: 'ops_captain_table_touch',
+      cat: 'food',
+      clusters: ['CAPTAIN', 'MANAGEMENT'],
+      catLabelAr: '🎖️ بروتوكول الكابتن',
+      catLabelEn: '🎖️ Captain Service Protocol',
+      nameAr: 'معيار لمسة الطاولة وإدارة VIP للكابتن (Table Touch & Fire Pacing)',
+      nameEn: 'Captain Table Touch, Course Fire Pacing & VIP Recovery',
+      descAr: 'بروتوكول الكابتن لاستقبال VIP، التحقق من تزامن خروج الأطباق الساخنة مع البار، ومعالجة ملاحظات الضيوف خلال دقيقتين.',
+      descEn: 'Captain protocol for VIP greeting, kitchen-bar fire pacing synchronization, and 2-minute guest recovery.',
+      ingredientsAr: 'التحقق من 3-bite check بعد التقديم بـ 3 دقائق، وتنسيق Course 2 مع المطبخ قبل رفع أطباق المقبلات بـ 5 دقائق.',
+      allergensAr: '⚠️ إلزامي التحقق المزدوج من بطاقة الحساسية (Allergy Flag) مع الشيف قبل خروج الطبق.',
+      pairingAr: '💡 كل مراجعة VIP ناجحة ترفع تقييم القسم وتزيد فرص ترشيح الكابتن لنجم الأسبوع.',
+      questions: [
+        {
+          qAr: 'متى يتم تنفيذ الفحص الأول للطبق (First Check-Back) وفق معيار الكابتن؟',
+          qEn: 'When should the Captain perform the first table check-back?',
+          options: [
+            'بعد دقيقة إلى ٣ دقائق من التقديم (2-Bite / 3-Minute Check)',
+            'عند طلب الضيف للفاتورة فقط',
+            'بعد ساعة من تقديم الطبق الرئيسي',
+          ],
+          correct: 0,
+        },
+      ],
+    },
+    {
+      id: 'ops_hostess_seating_flow',
+      cat: 'food',
+      clusters: ['HOSTESS', 'WAITER', 'MANAGEMENT'],
+      catLabelAr: '🚪 استقبال الضيوف وتدفق الطاولات',
+      catLabelEn: '🚪 Hostess Greeting & Pacing',
+      nameAr: 'إدارة تدفق الجلوس وتوازن السكاشن (Rotation & Waitlist Pacing)',
+      nameEn: 'Fair Section Rotation & Peak-Hour Waitlist Communication',
+      descAr: 'قواعد الاستقبال المتوازن بين سكاشن الويترية والكباتن لمنع تكدس الطلبات وضمان استقبال دافئ خلال 30 ثانية.',
+      descEn: 'Balanced section seating rotation to prevent kitchen spikes and guarantee a warm greeting within 30 seconds.',
+      ingredientsAr: 'تدوير الطاولات حسب القسم، تسجيل تفضيل الجلوس وملاحظات الحساسية فوراً عند الاستقبال.',
+      allergensAr: '⚠️ سؤال الضيوف عند الباب عن أي حساسية طعام وتثبيتها على الحجز.',
+      pairingAr: '💡 وجّه الضيوف في ساعات الذروة نحو مشروبات الترحيب في البار لتقليل ضغط الانتظار.',
+      questions: [
+        {
+          qAr: 'ما هو الهدف الأساسي من تدوير الجلوس المتوازن (Section Rotation) في ساعات الذروة؟',
+          qEn: 'What is the main goal of balanced section rotation during peak hours?',
+          options: [
+            'توزيع الضغط بعدالة بين الكباتن والويترية ومنع تكدس الطلبات بالمطبخ',
+            'وضع كل الضيوف في قسم واحد فقط لتقليل المشي',
+            'تأخير تسجيل حساسية الطعام لما بعد الطلب',
+          ],
+          correct: 0,
+        },
+      ],
+    },
   ];
+
+  function itemMatchesCluster(item, clusterCode) {
+    const code = String(clusterCode || 'ALL').trim().toUpperCase();
+    if (!code || code === 'ALL') return true;
+    const clusters = Array.isArray(item && item.clusters) ? item.clusters.map((c) => String(c).toUpperCase()) : [];
+    if (!clusters.length) return true;
+    return clusters.includes(code);
+  }
 
   FOH.academyCatalogData = {
     DEFAULT_ACADEMY_ITEMS,
+    itemMatchesCluster,
   };
 })(window.FOH = window.FOH || {});
 

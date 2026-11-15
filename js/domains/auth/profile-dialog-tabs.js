@@ -102,28 +102,37 @@
   }
 
   function computeTipsMetrics(session) {
-    const tipsDB = FOH.tipsView && FOH.tipsView.loadTipsData ? FOH.tipsView.loadTipsData() : null;
-    const myKey = (session.username || '').toLowerCase();
-    const emp = (tipsDB && tipsDB.staff && (tipsDB.staff[myKey] || tipsDB.staff.sara)) || {
-      name: session.displayName || 'Sara',
-      points: 100,
-      workedDays: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed'],
-      withdrawals: [{ amountJOD: 10.0 }, { amountJOD: 10.0 }],
+    if (session && session.cloudConnected) {
+      const summary = FOH.tipsCloudStore && FOH.tipsCloudStore.getProfileWalletSummary
+        ? FOH.tipsCloudStore.getProfileWalletSummary(session)
+        : null;
+      if (summary && summary.ready) {
+        return {
+          multVal: summary.multVal,
+          pointsVal: summary.pointsNum,
+          workedDaysCount: summary.workedDaysCount,
+          withdrawnTotal: summary.withdrawnTotal,
+          netPayout: summary.netPayout,
+        };
+      }
+      return { multVal: '—', pointsVal: 0, workedDaysCount: '—', withdrawnTotal: '—', netPayout: '—' };
+    }
+    const tipsDB = FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : null;
+    const myKey = (session && session.username ? session.username : '').toLowerCase();
+    const emp = tipsDB && tipsDB.staff && tipsDB.staff[myKey];
+    if (!emp || !FOH.tipsCalc || !FOH.tipsCalc.calculateStaffShares) {
+      return { multVal: '1.0x', pointsVal: 100, workedDaysCount: 0, withdrawnTotal: '0.000', netPayout: '0.000' };
+    }
+    const calc = FOH.tipsCalc.calculateStaffShares({ totalPoolJOD: tipsDB.totalPoolJOD || 0, staff: tipsDB.staff });
+    const share = (calc && calc.results && calc.results[myKey]) || {};
+    const pointsVal = Number(emp.points || 100);
+    return {
+      multVal: (pointsVal / 100).toFixed(1) + 'x',
+      pointsVal,
+      workedDaysCount: Array.isArray(emp.workedDays) ? emp.workedDays.length : 0,
+      withdrawnTotal: share.withdrawnJOD || FOH.tipsCalc.formatJod(share.withdrawnFils || 0),
+      netPayout: share.netJOD || FOH.tipsCalc.formatJod(share.netFils || 0),
     };
-
-    const pointsVal = emp.points || 100;
-    const multVal = (pointsVal / 100).toFixed(1) + 'x';
-    const workedDaysCount = emp.workedDays ? emp.workedDays.length : 5;
-    const totalPool = (tipsDB && tipsDB.totalPoolJOD) || 420.0;
-    const totalWeight = tipsDB && tipsDB.staff
-      ? Object.values(tipsDB.staff).reduce((sum, st) => sum + (st.points || 100) * (st.workedDays ? st.workedDays.length : 5), 0)
-      : 500;
-    const empWeight = pointsVal * workedDaysCount;
-    const grossShare = ((empWeight / (totalWeight || 1)) * totalPool).toFixed(3);
-    const withdrawnTotal = ((emp.withdrawals || []).reduce((s, w) => s + Number(w.amountJOD || 0), 0)).toFixed(3);
-    const netPayout = Math.max(0, grossShare - withdrawnTotal).toFixed(3);
-
-    return { multVal, pointsVal, workedDaysCount, withdrawnTotal, netPayout };
   }
 
   function renderTipsTab(container, opts = {}) {

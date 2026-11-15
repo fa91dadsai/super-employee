@@ -168,6 +168,7 @@
       opening: { ico: '📋', title: ar ? 'شيتات الشفت (Opening · Mid · Closing)' : 'Shift Sheets (Opening · Mid · Closing)', sub: ar ? 'افتتاح (12–3) · منتصف الشفت (3–11) · إغلاق (11+)' : 'Time-scheduled: Opening · Mid-Shift · Closing' },
       mine: { ico: '📋', title: ar ? 'مهامي اليومية' : 'My Tasks', sub: ar ? 'مهامك ومسؤوليات الشفت' : 'Personal daily shift tasks' },
       dayoff: { ico: '🏖️', title: ar ? 'طلب عطلة / إجازة' : 'Day-Off & Leave', sub: ar ? 'طلب العطلة الأسبوعية والربط مع الجدول' : 'Weekly rest days & schedule leave' },
+      employees: { ico: '🪪', title: ar ? 'إدارة الموظفين والخزائن' : 'Employees, Certs & Lockers', sub: ar ? 'أسماء الشهادات الصحية وأرقام اللوكرز' : 'Health certificate names & locker numbers' },
       orders: { ico: '🛒', title: ar ? 'طلبيات البار والصالة' : 'Bar & FOH Orders', sub: ar ? 'Step-by-step و Quick list' : 'Step-by-step & Quick list' },
       inv: { ico: '📦', title: ar ? 'الجرد وبلاغات التالف' : 'Inventory & Breakage', sub: ar ? 'الجرد الأعمى وإدارة الأصناف' : 'Blind counts & breakage reports' },
       academy: { ico: '🎓', title: ar ? 'أكاديمية المنيو والاختبارات' : 'Menu Academy & Quiz', sub: ar ? 'تعلّم الأطباق والمشروبات واكسب نقاطاً' : 'Learn dishes & drinks + 3-choice quiz' },
@@ -210,12 +211,9 @@
           : (ar ? '🏥 ✓ صالحة' : '🏥 ✓ Valid');
 
     const top = el('div', 'sb-prof-top');
-    top.append(
-      el('div', 'sb-prof-av', initials),
-      Object.assign(el('div', 'sb-prof-meta'), {
-        innerHTML: '<b>' + dispName + '</b><small>🪪 ' + roleLbl + ' · ' + hcTxt + '</small>',
-      })
-    );
+    const metaBox = el('div', 'sb-prof-meta');
+    metaBox.append(el('b', '', dispName), el('small', '', '🪪 ' + roleLbl + ' · ' + hcTxt));
+    top.append(el('div', 'sb-prof-av', initials), metaBox);
     profBox.append(top);
     profBox.onclick = () => switchView('profile');
   }
@@ -234,12 +232,9 @@
       : (v === 'opening' ? (!S.editing && S.view === 'opening' && !isClosingSheetActive()) : (!S.editing && S.view === v));
     const b = el('button', 'sb-nav-btn' + (isActive ? ' on' : ''));
     b.type = 'button';
-    b.append(
-      el('span', 'sb-nav-ico', meta.ico),
-      Object.assign(el('span', 'sb-nav-txt'), {
-        innerHTML: '<b>' + meta.title + '</b><small>' + meta.sub + '</small>',
-      })
-    );
+    const txtSpan = el('span', 'sb-nav-txt');
+    txtSpan.append(el('b', '', meta.title), el('small', '', meta.sub));
+    b.append(el('span', 'sb-nav-ico', meta.ico), txtSpan);
     if (badge) b.append(el('span', 'sb-nav-badge', badge));
     b.addEventListener('click', () => {
       if (isClosingNav) {
@@ -269,7 +264,7 @@
       ['dashboard', '📊'],
       ['profile', '👤'],
     ];
-    if (isMgr) items.push(['settings', '⚙️']);
+    if (isMgr) items.push(['employees', '🪪'], ['settings', '⚙️']);
 
     const allowedViews = getAppRoleIdentity().allowedViews || [];
     items.forEach(([v, badge]) => {

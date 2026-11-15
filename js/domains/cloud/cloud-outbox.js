@@ -61,11 +61,23 @@
             continue;
           }
           item.attempts = (item.attempts || 0) + 1;
-          const res = await FOH.cloudSync.apiCall(item.method, item.path, item.body, false);
-          if (res === null && typeof navigator !== 'undefined' && !navigator.onLine) {
-            remaining.push(item);
-            for (let j = i + 1; j < queue.length; j++) remaining.push(queue[j]);
-            break;
+          if (FOH.cloudSync && typeof FOH.cloudSync.apiRequest === 'function') {
+            const res = await FOH.cloudSync.apiRequest(item.method, item.path, item.body, {
+              enqueueIfOffline: false,
+              idempotencyKey: item.opId,
+            });
+            if (!res.ok && (res.status === 0 || res.status >= 500 || res.status === 401)) {
+              remaining.push(item);
+              for (let j = i + 1; j < queue.length; j++) remaining.push(queue[j]);
+              break;
+            }
+          } else {
+            const res = await FOH.cloudSync.apiCall(item.method, item.path, item.body, false);
+            if (res === null && typeof navigator !== 'undefined' && !navigator.onLine) {
+              remaining.push(item);
+              for (let j = i + 1; j < queue.length; j++) remaining.push(queue[j]);
+              break;
+            }
           }
         } catch {
           remaining.push(item);
