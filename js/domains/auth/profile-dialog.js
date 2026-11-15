@@ -73,8 +73,9 @@
   }
 
   function computeHealthCertMeta(staffRec, ar) {
-    const hcDays = staffRec && staffRec.healthCertExpiry && FOH.restaurantGov && FOH.restaurantGov.calcDaysLeft
-      ? FOH.restaurantGov.calcDaysLeft(staffRec.healthCertExpiry)
+    const gov = FOH.gov || FOH.restaurantGov;
+    const hcDays = staffRec && staffRec.healthCertExpiry && gov && gov.calcDaysLeft
+      ? gov.calcDaysLeft(staffRec.healthCertExpiry)
       : null;
     let badgeTxt = ar ? '🏥 الشهادة: صالحة ✓' : '🏥 Cert: Valid ✓';
     let badgeClass = 'valid';

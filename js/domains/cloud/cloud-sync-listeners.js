@@ -17,8 +17,8 @@
   }
 
   function saveClosingRun(d, r) {
-    if (FOH.opsLifecycle && FOH.opsLifecycle.saveClosingRun) {
-      FOH.opsLifecycle.saveClosingRun(d, r);
+    if (FOH.sheetState && FOH.sheetState.saveClosingRun) {
+      FOH.sheetState.saveClosingRun(d, r);
     }
   }
 

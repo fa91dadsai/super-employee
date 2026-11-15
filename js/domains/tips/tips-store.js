@@ -204,8 +204,9 @@
 
     // Check if staff actually holds an active section claim or sealed a shift today
     let workedToday = false;
-    if (FOH.sheetState && FOH.sheetState.loadClaims) {
-      const claims = FOH.sheetState.loadClaims();
+    const loadClaimsFn = (FOH.sectionClaims && FOH.sectionClaims.loadClaims) || (FOH.sheetState && FOH.sheetState.loadClaims);
+    if (loadClaimsFn) {
+      const claims = loadClaimsFn() || {};
       const sType = (FOH.sheetState.getSheetType || FOH.sheetState.getActiveSheetType) ? (FOH.sheetState.getSheetType ? FOH.sheetState.getSheetType() : FOH.sheetState.getActiveSheetType()) : 'opening';
       const runKey = (st.date || '') + '|' + sType;
       const activeClaims = claims[runKey] || {};

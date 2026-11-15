@@ -325,5 +325,5 @@
   const roleUses = (id) => (FOH.taskRolesView ? FOH.taskRolesView.roleUses(id) : 0);
   const roles = (root) => FOH.taskRolesView && FOH.taskRolesView.roles(root);
 
-  FOH.tasksView = { today, mine, schedule, roles, todayStates, isMine, roleName, roleUses, fmtDay, taskName, myOpeningItems };
+  FOH.tasksView = { today, mine, schedule, roles, todayStates, isMine, roleName, roleUses, fmtDay, taskName, myOpeningItems, card };
 })(window.FOH = window.FOH || {});

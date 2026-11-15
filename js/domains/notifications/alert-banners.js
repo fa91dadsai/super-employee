@@ -23,12 +23,12 @@
   }
 
   function getHealthAlerts() {
-    return FOH.notificationsView && FOH.notificationsView.getHealthAlerts ? FOH.notificationsView.getHealthAlerts() : [];
+    return FOH.gov && FOH.gov.getHealthAlerts ? FOH.gov.getHealthAlerts() : [];
   }
 
   function updateNotifBellUI() {
-    if (FOH.notificationsView && FOH.notificationsView.updateNotifBellUI) {
-      FOH.notificationsView.updateNotifBellUI();
+    if (FOH.notifCenter && FOH.notifCenter.updateNotifBellUI) {
+      FOH.notifCenter.updateNotifBellUI();
     }
   }
 

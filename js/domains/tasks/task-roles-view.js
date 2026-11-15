@@ -3,7 +3,7 @@
   'use strict';
 
   const { t } = FOH.i18n;
-  const { el, btn, card } = FOH.view;
+  const { el, btn } = FOH.view;
   const M = FOH.model;
   const S = () => FOH.state;
 
@@ -22,7 +22,8 @@
   // Edit mode, "Roles" tab.
   function roles(root) {
     root.replaceChildren();
-    const c = card({ cls: '', icon: '👥', title: t('roles') });
+    const makeCard = (FOH.tasksView && FOH.tasksView.card) || FOH.view.card;
+    const c = makeCard({ cls: '', icon: '👥', title: t('roles') });
     c.querySelector('.head').append(btn('link', t('addRole'), 'role-add', {}));
     const ul = el('ol', 'items');
     S().tpl.roles.forEach((r) => {

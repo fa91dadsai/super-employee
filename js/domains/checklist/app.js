@@ -124,7 +124,10 @@
       sched: S.editing && S.editTab === 'sched',
       rolesView: S.editing && S.editTab === 'roles',
     };
-    Object.keys(show).forEach((id) => ($(id).hidden = !show[id]));
+    Object.keys(show).forEach((id) => {
+      const node = $(id);
+      if (node) node.hidden = !show[id];
+    });
     if (show.sections) {
       FOH.view.sections($('sections'));
       if (FOH.checklistSearch && FOH.checklistSearch.render) FOH.checklistSearch.render();

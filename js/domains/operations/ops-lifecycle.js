@@ -37,11 +37,11 @@
   }
 
   function loadTipsData() {
-    return FOH.tipsView ? FOH.tipsView.loadTipsData() : {};
+    return FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : {};
   }
 
   function saveTipsData(d) {
-    if (FOH.tipsView) FOH.tipsView.saveTipsData(d);
+    if (FOH.tipsStore && FOH.tipsStore.saveTipsData) FOH.tipsStore.saveTipsData(d);
   }
 
   function hasSuperPerm(p) {

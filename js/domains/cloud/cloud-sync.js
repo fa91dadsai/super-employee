@@ -76,11 +76,13 @@
   }
 
   function saveClaims(c) {
-    if (FOH.sheetState) FOH.sheetState.saveClaims(c);
+    if (FOH.sectionClaims && FOH.sectionClaims.saveClaims) FOH.sectionClaims.saveClaims(c);
+    else if (FOH.sheetState && FOH.sheetState.saveClaims) FOH.sheetState.saveClaims(c);
   }
 
   function loadClaims() {
-    return FOH.sheetState ? FOH.sheetState.loadClaims() : {};
+    if (FOH.sectionClaims && FOH.sectionClaims.loadClaims) return FOH.sectionClaims.loadClaims();
+    return FOH.sheetState && FOH.sheetState.loadClaims ? FOH.sheetState.loadClaims() : {};
   }
 
   function saveDayOffList(list) {

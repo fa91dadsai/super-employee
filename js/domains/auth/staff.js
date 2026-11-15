@@ -239,5 +239,5 @@
     });
   }
 
-  FOH.staff = { init, card, open, chooseMe, syncMe, label, byId };
+  FOH.staff = { init, card, open, chooseMe, syncMe, label, byId, roleName };
 })(window.FOH = window.FOH || {});

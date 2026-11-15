@@ -817,11 +817,11 @@ body.dark .row-snooze-chip {
 .ord-rail { width: 100%; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; }
 .ord-rail > div { height: 100%; background: var(--accent); transition: width 0.2s; }
 .ord-view-switch {
-  display: flex; gap: 5px; padding: 4px; border-radius: 12px;
-  background: var(--line); margin: 12px 0;
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 4px; border-radius: 12px;
+  background: var(--line); margin: 12px 0; max-width: 100%; box-sizing: border-box;
 }
 .ord-view-switch button {
-  flex: 1; min-height: 40px; border: 0; border-radius: 9px;
+  flex: 1 1 auto; min-height: 40px; border: 0; border-radius: 9px; padding: 4px 8px;
   background: transparent; color: var(--ink2); font-size: 0.82rem; font-weight: 700; cursor: pointer;
 }
 .ord-view-switch button.on {
@@ -12211,6 +12211,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       <div id="dashboardView" hidden></div>
       <div id="profilePageView" hidden></div>
       <div id="settingsView" hidden></div>
+      <div id="employeesView" hidden></div>
       <div id="dayoffView" class="run-only" hidden></div>
       <div id="sched" hidden></div>
       <div id="rolesView" hidden></div>
@@ -12392,6 +12393,10 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
             <code id="stInviteCodeDisplay" class="st-code-pill">CEEN-XXXX</code>
           </div>
           <button type="button" id="stCopyInviteBtn" class="btn small st-copy-invite-btn">📋 نسخ كود التفعيل لإرساله للموظف عبر واتساب</button>
+        </div>
+        <div class="two">
+          <label><span id="stHealthNameLbl">🏷️ اسم الشهادة الصحية / Health Cert Name</span><input id="stHealthName" class="in" maxlength="80" placeholder="Food Handler / شهادة صحية" /></label>
+          <label><span id="stLockerLbl">🔐 رقم اللوكر / Locker #</span><div style="display:flex;gap:6px;align-items:center;"><input id="stLocker" class="in" maxlength="20" placeholder="L-101" style="flex:1;min-width:0;" /><button type="button" id="stPickLockerBtn" class="btn small">📋</button></div></label>
         </div>
         <div class="two">
           <label><span id="stHealthNoLbl">🪪 رقم الشهادة الصحية / Health Cert #</span><input id="stHealthNo" class="in" maxlength="60" placeholder="HC-2026-..." /></label>
@@ -15783,7 +15788,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   'use strict';
 
   const { t } = FOH.i18n;
-  const { el, btn, card } = FOH.view;
+  const { el, btn } = FOH.view;
   const M = FOH.model;
   const S = () => FOH.state;
 
@@ -15802,7 +15807,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   // Edit mode, "Roles" tab.
   function roles(root) {
     root.replaceChildren();
-    const c = card({ cls: '', icon: '👥', title: t('roles') });
+    const makeCard = (FOH.tasksView && FOH.tasksView.card) || FOH.view.card;
+    const c = makeCard({ cls: '', icon: '👥', title: t('roles') });
     c.querySelector('.head').append(btn('link', t('addRole'), 'role-add', {}));
     const ul = el('ol', 'items');
     S().tpl.roles.forEach((r) => {
@@ -16152,7 +16158,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   const roleUses = (id) => (FOH.taskRolesView ? FOH.taskRolesView.roleUses(id) : 0);
   const roles = (root) => FOH.taskRolesView && FOH.taskRolesView.roles(root);
 
-  FOH.tasksView = { today, mine, schedule, roles, todayStates, isMine, roleName, roleUses, fmtDay, taskName, myOpeningItems };
+  FOH.tasksView = { today, mine, schedule, roles, todayStates, isMine, roleName, roleUses, fmtDay, taskName, myOpeningItems, card };
 })(window.FOH = window.FOH || {});
 
 </script>
@@ -16431,7 +16437,10 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       sched: S.editing && S.editTab === 'sched',
       rolesView: S.editing && S.editTab === 'roles',
     };
-    Object.keys(show).forEach((id) => ($(id).hidden = !show[id]));
+    Object.keys(show).forEach((id) => {
+      const node = $(id);
+      if (node) node.hidden = !show[id];
+    });
     if (show.sections) {
       FOH.view.sections($('sections'));
       if (FOH.checklistSearch && FOH.checklistSearch.render) FOH.checklistSearch.render();
@@ -17403,7 +17412,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     });
   }
 
-  FOH.staff = { init, card, open, chooseMe, syncMe, label, byId };
+  FOH.staff = { init, card, open, chooseMe, syncMe, label, byId, roleName };
 })(window.FOH = window.FOH || {});
 
 </script>
@@ -19628,7 +19637,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
           if (!k.startsWith('super-employee-')) caches.delete(k);
         })).catch(() => {});
       }
-      navigator.serviceWorker.register('sw.js?v=21', { updateViaCache: 'none' }).then((reg) => {
+      navigator.serviceWorker.register('sw.js?v=22', { updateViaCache: 'none' }).then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -20287,8 +20296,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function handleInviteCodeActivation() {
-    const codeIn = $('inviteCodeInput');
-    const errEl = $('inviteCodeError');
+    const codeIn = $('inviteCodeIn') || $('inviteCodeInput');
+    const errEl = $('inviteCodeError') || $('loginError');
     if (!codeIn) return;
     const val = codeIn.value.trim().toUpperCase();
     if (errEl) errEl.hidden = true;
@@ -20315,16 +20324,17 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function wireInviteCodeForm() {
-    const togBtn = $('toggleInviteBtn');
+    const togBtn = $('loginWithCodeBtn') || $('toggleInviteBtn');
     if (togBtn && !togBtn.dataset.wired) {
       togBtn.dataset.wired = '1';
       togBtn.addEventListener('click', () => {
         const box = $('inviteCodeBox');
         if (box) box.hidden = !box.hidden;
-        if (box && !box.hidden && $('inviteCodeInput')) $('inviteCodeInput').focus();
+        const inp = $('inviteCodeIn') || $('inviteCodeInput');
+        if (box && !box.hidden && inp) inp.focus();
       });
     }
-    const cancelCodeBtn = $('inviteCancelBtn');
+    const cancelCodeBtn = $('cancelInviteCodeBtn') || $('inviteCancelBtn');
     if (cancelCodeBtn && !cancelCodeBtn.dataset.wired) {
       cancelCodeBtn.dataset.wired = '1';
       cancelCodeBtn.addEventListener('click', () => {
@@ -21351,8 +21361,9 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function computeHealthCertMeta(staffRec, ar) {
-    const hcDays = staffRec && staffRec.healthCertExpiry && FOH.restaurantGov && FOH.restaurantGov.calcDaysLeft
-      ? FOH.restaurantGov.calcDaysLeft(staffRec.healthCertExpiry)
+    const gov = FOH.gov || FOH.restaurantGov;
+    const hcDays = staffRec && staffRec.healthCertExpiry && gov && gov.calcDaysLeft
+      ? gov.calcDaysLeft(staffRec.healthCertExpiry)
       : null;
     let badgeTxt = ar ? '🏥 الشهادة: صالحة ✓' : '🏥 Cert: Valid ✓';
     let badgeClass = 'valid';
@@ -23196,11 +23207,13 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function saveClaims(c) {
-    if (FOH.sheetState) FOH.sheetState.saveClaims(c);
+    if (FOH.sectionClaims && FOH.sectionClaims.saveClaims) FOH.sectionClaims.saveClaims(c);
+    else if (FOH.sheetState && FOH.sheetState.saveClaims) FOH.sheetState.saveClaims(c);
   }
 
   function loadClaims() {
-    return FOH.sheetState ? FOH.sheetState.loadClaims() : {};
+    if (FOH.sectionClaims && FOH.sectionClaims.loadClaims) return FOH.sectionClaims.loadClaims();
+    return FOH.sheetState && FOH.sheetState.loadClaims ? FOH.sheetState.loadClaims() : {};
   }
 
   function saveDayOffList(list) {
@@ -23358,8 +23371,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function saveClosingRun(d, r) {
-    if (FOH.opsLifecycle && FOH.opsLifecycle.saveClosingRun) {
-      FOH.opsLifecycle.saveClosingRun(d, r);
+    if (FOH.sheetState && FOH.sheetState.saveClosingRun) {
+      FOH.sheetState.saveClosingRun(d, r);
     }
   }
 
@@ -24716,8 +24729,9 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     const sType = opts.shift || 'opening';
     const targets = [];
 
-    if (FOH.sheetState && FOH.sheetState.loadClaims) {
-      const claims = FOH.sheetState.loadClaims() || {};
+    const loadClaimsFn = (FOH.sectionClaims && FOH.sectionClaims.loadClaims) || (FOH.sheetState && FOH.sheetState.loadClaims);
+    if (loadClaimsFn) {
+      const claims = loadClaimsFn() || {};
       const runClaims = claims[bDate + '|' + sType] || {};
       for (const c of Object.values(runClaims)) {
         if (c && (c.by || c.staffId)) targets.push({ staffId: c.staffId || c.by, staffKey: String(c.by || c.staffId).split(' ')[0].toLowerCase(), staffName: c.by });
@@ -33186,11 +33200,11 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function loadTipsData() {
-    return FOH.tipsView ? FOH.tipsView.loadTipsData() : {};
+    return FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : {};
   }
 
   function saveTipsData(d) {
-    if (FOH.tipsView) FOH.tipsView.saveTipsData(d);
+    if (FOH.tipsStore && FOH.tipsStore.saveTipsData) FOH.tipsStore.saveTipsData(d);
   }
 
   function hasSuperPerm(p) {
@@ -33715,7 +33729,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       ['fadi', ar ? 'فادي المصري (سوبر مانجر)' : 'Fadi Al-Masri (Super Manager)', '👑 Manager'],
     ];
     const seenU = new Set(staffList.map((s) => s[0]));
-    (S.tpl.staff || []).forEach((st) => {
+    const staffArr = (S().tpl && S().tpl.staff) || [];
+    staffArr.forEach((st) => {
       const u = (st.username || (st.name || '').split(' ')[0] || st.id || '').toLowerCase().trim();
       if (u && !seenU.has(u)) {
         seenU.add(u);
@@ -34798,8 +34813,9 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
 
     // Check if staff actually holds an active section claim or sealed a shift today
     let workedToday = false;
-    if (FOH.sheetState && FOH.sheetState.loadClaims) {
-      const claims = FOH.sheetState.loadClaims();
+    const loadClaimsFn = (FOH.sectionClaims && FOH.sectionClaims.loadClaims) || (FOH.sheetState && FOH.sheetState.loadClaims);
+    if (loadClaimsFn) {
+      const claims = loadClaimsFn() || {};
       const sType = (FOH.sheetState.getSheetType || FOH.sheetState.getActiveSheetType) ? (FOH.sheetState.getSheetType ? FOH.sheetState.getSheetType() : FOH.sheetState.getActiveSheetType()) : 'opening';
       const runKey = (st.date || '') + '|' + sType;
       const activeClaims = claims[runKey] || {};
@@ -38474,12 +38490,12 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function getHealthAlerts() {
-    return FOH.notificationsView && FOH.notificationsView.getHealthAlerts ? FOH.notificationsView.getHealthAlerts() : [];
+    return FOH.gov && FOH.gov.getHealthAlerts ? FOH.gov.getHealthAlerts() : [];
   }
 
   function updateNotifBellUI() {
-    if (FOH.notificationsView && FOH.notificationsView.updateNotifBellUI) {
-      FOH.notificationsView.updateNotifBellUI();
+    if (FOH.notifCenter && FOH.notifCenter.updateNotifBellUI) {
+      FOH.notifCenter.updateNotifBellUI();
     }
   }
 
@@ -39427,8 +39443,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function closeSidebar() {
-    if (FOH.sidebarNav && FOH.sidebarNav.closeSidebar) {
-      FOH.sidebarNav.closeSidebar();
+    if (FOH.navigation && FOH.navigation.closeSidebar) {
+      FOH.navigation.closeSidebar();
     }
   }
 
@@ -39490,7 +39506,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       langBtn.addEventListener('click', () => {
         if ($('langBtn')) $('langBtn').click();
         langBtn.textContent = isAr() ? '🌐 EN' : '🌐 عربي';
-        if (FOH.sidebarNav && FOH.sidebarNav.renderSidebarContent) FOH.sidebarNav.renderSidebarContent();
+        if (FOH.navigation && FOH.navigation.renderSidebarContent) FOH.navigation.renderSidebarContent();
       });
       sbFoot.insertBefore(langBtn, $('sbLogoutBtn'));
     } else if ($('sbLangToggle')) {
@@ -41719,7 +41735,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function switchView(viewName) {
-    if (FOH.app && FOH.app.switchView) FOH.app.switchView(viewName);
+    if (FOH.navigation && FOH.navigation.switchView) FOH.navigation.switchView(viewName);
+    else if (FOH.switchView) FOH.switchView(viewName);
   }
 
   function canCurrentUserAssignTasks() {

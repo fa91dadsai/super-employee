@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE = 'super-employee-v81-dual-hat-tips-ux';
-// Rollback cache version: super-employee-v76-matrix-tactile-ux
+const CACHE = 'super-employee-v82-tab-bar-and-sections-fix';
+// Rollback cache version: super-employee-v81-dual-hat-tips-ux
 const PRECACHE = [
   './',
   './index.html',

@@ -110,8 +110,8 @@
   }
 
   function handleInviteCodeActivation() {
-    const codeIn = $('inviteCodeInput');
-    const errEl = $('inviteCodeError');
+    const codeIn = $('inviteCodeIn') || $('inviteCodeInput');
+    const errEl = $('inviteCodeError') || $('loginError');
     if (!codeIn) return;
     const val = codeIn.value.trim().toUpperCase();
     if (errEl) errEl.hidden = true;
@@ -138,16 +138,17 @@
   }
 
   function wireInviteCodeForm() {
-    const togBtn = $('toggleInviteBtn');
+    const togBtn = $('loginWithCodeBtn') || $('toggleInviteBtn');
     if (togBtn && !togBtn.dataset.wired) {
       togBtn.dataset.wired = '1';
       togBtn.addEventListener('click', () => {
         const box = $('inviteCodeBox');
         if (box) box.hidden = !box.hidden;
-        if (box && !box.hidden && $('inviteCodeInput')) $('inviteCodeInput').focus();
+        const inp = $('inviteCodeIn') || $('inviteCodeInput');
+        if (box && !box.hidden && inp) inp.focus();
       });
     }
-    const cancelCodeBtn = $('inviteCancelBtn');
+    const cancelCodeBtn = $('cancelInviteCodeBtn') || $('inviteCancelBtn');
     if (cancelCodeBtn && !cancelCodeBtn.dataset.wired) {
       cancelCodeBtn.dataset.wired = '1';
       cancelCodeBtn.addEventListener('click', () => {

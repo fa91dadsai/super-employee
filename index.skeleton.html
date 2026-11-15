@@ -173,6 +173,7 @@
       <div id="dashboardView" hidden></div>
       <div id="profilePageView" hidden></div>
       <div id="settingsView" hidden></div>
+      <div id="employeesView" hidden></div>
       <div id="dayoffView" class="run-only" hidden></div>
       <div id="sched" hidden></div>
       <div id="rolesView" hidden></div>
@@ -354,6 +355,10 @@
             <code id="stInviteCodeDisplay" class="st-code-pill">CEEN-XXXX</code>
           </div>
           <button type="button" id="stCopyInviteBtn" class="btn small st-copy-invite-btn">📋 نسخ كود التفعيل لإرساله للموظف عبر واتساب</button>
+        </div>
+        <div class="two">
+          <label><span id="stHealthNameLbl">🏷️ اسم الشهادة الصحية / Health Cert Name</span><input id="stHealthName" class="in" maxlength="80" placeholder="Food Handler / شهادة صحية" /></label>
+          <label><span id="stLockerLbl">🔐 رقم اللوكر / Locker #</span><div style="display:flex;gap:6px;align-items:center;"><input id="stLocker" class="in" maxlength="20" placeholder="L-101" style="flex:1;min-width:0;" /><button type="button" id="stPickLockerBtn" class="btn small">📋</button></div></label>
         </div>
         <div class="two">
           <label><span id="stHealthNoLbl">🪪 رقم الشهادة الصحية / Health Cert #</span><input id="stHealthNo" class="in" maxlength="60" placeholder="HC-2026-..." /></label>

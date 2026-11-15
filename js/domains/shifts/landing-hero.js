@@ -20,7 +20,8 @@
   }
 
   function switchView(viewName) {
-    if (FOH.app && FOH.app.switchView) FOH.app.switchView(viewName);
+    if (FOH.navigation && FOH.navigation.switchView) FOH.navigation.switchView(viewName);
+    else if (FOH.switchView) FOH.switchView(viewName);
   }
 
   function canCurrentUserAssignTasks() {

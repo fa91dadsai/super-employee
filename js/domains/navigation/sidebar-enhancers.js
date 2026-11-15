@@ -27,8 +27,8 @@
   }
 
   function closeSidebar() {
-    if (FOH.sidebarNav && FOH.sidebarNav.closeSidebar) {
-      FOH.sidebarNav.closeSidebar();
+    if (FOH.navigation && FOH.navigation.closeSidebar) {
+      FOH.navigation.closeSidebar();
     }
   }
 
@@ -90,7 +90,7 @@
       langBtn.addEventListener('click', () => {
         if ($('langBtn')) $('langBtn').click();
         langBtn.textContent = isAr() ? '🌐 EN' : '🌐 عربي';
-        if (FOH.sidebarNav && FOH.sidebarNav.renderSidebarContent) FOH.sidebarNav.renderSidebarContent();
+        if (FOH.navigation && FOH.navigation.renderSidebarContent) FOH.navigation.renderSidebarContent();
       });
       sbFoot.insertBefore(langBtn, $('sbLogoutBtn'));
     } else if ($('sbLangToggle')) {

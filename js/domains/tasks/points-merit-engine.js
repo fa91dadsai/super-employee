@@ -152,8 +152,9 @@
     const sType = opts.shift || 'opening';
     const targets = [];
 
-    if (FOH.sheetState && FOH.sheetState.loadClaims) {
-      const claims = FOH.sheetState.loadClaims() || {};
+    const loadClaimsFn = (FOH.sectionClaims && FOH.sectionClaims.loadClaims) || (FOH.sheetState && FOH.sheetState.loadClaims);
+    if (loadClaimsFn) {
+      const claims = loadClaimsFn() || {};
       const runClaims = claims[bDate + '|' + sType] || {};
       for (const c of Object.values(runClaims)) {
         if (c && (c.by || c.staffId)) targets.push({ staffId: c.staffId || c.by, staffKey: String(c.by || c.staffId).split(' ')[0].toLowerCase(), staffName: c.by });

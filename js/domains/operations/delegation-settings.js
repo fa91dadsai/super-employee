@@ -30,7 +30,8 @@
       ['fadi', ar ? 'فادي المصري (سوبر مانجر)' : 'Fadi Al-Masri (Super Manager)', '👑 Manager'],
     ];
     const seenU = new Set(staffList.map((s) => s[0]));
-    (S.tpl.staff || []).forEach((st) => {
+    const staffArr = (S().tpl && S().tpl.staff) || [];
+    staffArr.forEach((st) => {
       const u = (st.username || (st.name || '').split(' ')[0] || st.id || '').toLowerCase().trim();
       if (u && !seenU.has(u)) {
         seenU.add(u);
