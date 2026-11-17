@@ -9,7 +9,8 @@
   const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
 
   let activeRoleFilter = 'ALL';
-  let activeManagerTab = 'live';
+  let activeManagerTab = 'roster';
+  let rejectOpenKey = null;
 
   function toast(msg) {
     if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg);
@@ -147,6 +148,56 @@
     return row;
   }
 
+  const REJECT_PRESETS_AR = ['ضغط الذروة', 'نقص التغطية', 'تجاوز حد الشفت'];
+  const REJECT_PRESETS_EN = ['Peak Demand', 'Short Coverage', 'Cap Exceeded'];
+
+  function makeBtn(cls, label, onClick) {
+    const b = el('button', cls, label);
+    b.type = 'button';
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(b); });
+    return b;
+  }
+
+  function runReview(res, okMsg, onRefresh) {
+    toast(res.ok ? okMsg : res.message);
+    if (res.ok) { rejectOpenKey = null; onRefresh(); }
+  }
+
+  function buildReviewActionBar(opts) {
+    const { rowKey, approveText, ar, onApprove, onReject } = opts;
+    const wrap = el('div', 'mgr-review-wrap');
+    const isOpen = rejectOpenKey === rowKey;
+    const drawer = el('div', 'mgr-reject-drawer');
+    drawer.hidden = !isOpen;
+    const rejBtn = makeBtn(isOpen ? 'btn sec' : 'btn danger', ar ? (isOpen ? 'إغلاق الرفض' : '❌ رفض') : (isOpen ? 'Close' : '❌ Reject'), () => {
+      rejectOpenKey = drawer.hidden ? rowKey : null;
+      drawer.hidden = !rejectOpenKey;
+    });
+    const appBtn = makeBtn('btn primary', approveText, () => { rejectOpenKey = null; onApprove(); });
+    const actions = el('div', 'dow-quick-pills');
+    actions.append(appBtn, rejBtn);
+
+    const input = el('input', 'in mgr-reject-input');
+    input.type = 'text';
+    input.placeholder = ar ? 'سبب الرفض (اختياري للموظف)...' : 'Rejection reason (optional)...';
+    const presetsRow = el('div', 'mgr-reject-presets');
+    (ar ? REJECT_PRESETS_AR : REJECT_PRESETS_EN).forEach((reason) => {
+      const chip = makeBtn('mgr-reject-chip', reason, (b) => {
+        input.value = reason;
+        presetsRow.children.forEach((c) => { c.className = 'mgr-reject-chip' + (c === b ? ' is-active' : ''); });
+      });
+      presetsRow.append(chip);
+    });
+    const confirmRow = el('div', 'dow-quick-pills');
+    confirmRow.append(
+      makeBtn('btn danger', ar ? '❌ تأكيد الرفض' : '❌ Confirm Reject', () => onReject(String(input.value || '').trim() || null)),
+      makeBtn('btn sec', ar ? 'إلغاء' : 'Cancel', () => { rejectOpenKey = null; drawer.hidden = true; }),
+    );
+    drawer.append(presetsRow, input, confirmRow);
+    wrap.append(actions, drawer);
+    return wrap;
+  }
+
   function renderPendingPickRow(pick, ar, onRefresh) {
     const row = el('div', 'dayoff-item matrix-mgr-pick-row');
     const info = el('div', '');
@@ -157,25 +208,13 @@
         ? `OFF المطلوب: ${dayLabel(pick.off_date, true)}${shiftsTxt ? ' | شفتات: ' + shiftsTxt : ''}`
         : `Requested OFF: ${dayLabel(pick.off_date, false)}${shiftsTxt ? ' | Shifts: ' + shiftsTxt : ''}`),
     );
-    const actions = el('div', 'dow-quick-pills');
-    const appBtn = el('button', 'btn primary', ar ? '✅ اعتماد' : '✅ Approve');
-    appBtn.type = 'button';
-    appBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewWeeklyPick({ pickId: pick.id, status: 'approved' });
-      toast(res.ok ? (ar ? `تم اعتماد جدول ${pick.staff_name}` : `Approved ${pick.staff_name}`) : res.message);
-      if (res.ok) onRefresh();
-    });
-    const rejBtn = el('button', 'btn danger', ar ? '❌ رفض' : '❌ Reject');
-    rejBtn.type = 'button';
-    rejBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewWeeklyPick({ pickId: pick.id, status: 'rejected' });
-      toast(res.ok ? (ar ? `تم رفض طلب ${pick.staff_name}` : `Rejected ${pick.staff_name}`) : res.message);
-      if (res.ok) onRefresh();
-    });
-    actions.append(appBtn, rejBtn);
-    row.append(info, actions);
+    row.append(info, buildReviewActionBar({
+      rowKey: `pick:${pick.id}`,
+      approveText: ar ? '✅ اعتماد' : '✅ Approve',
+      ar,
+      onApprove: () => runReview(reviewWeeklyPick({ pickId: pick.id, status: 'approved' }), ar ? `تم اعتماد جدول ${pick.staff_name}` : `Approved ${pick.staff_name}`, onRefresh),
+      onReject: (reviewNote) => runReview(reviewWeeklyPick({ pickId: pick.id, status: 'rejected', reviewNote }), ar ? `تم رفض طلب ${pick.staff_name}` : `Rejected ${pick.staff_name}`, onRefresh),
+    }));
     return row;
   }
 
@@ -194,25 +233,13 @@
       el('b', '', `🔄 ${swapModeLabel(req.swap_mode, ar)} · ${req.requester_name}${peerPart}`),
       el('div', '', `${req.position_code} · ${dayLabel(req.requester_current_date, ar)} ← ${dayLabel(req.target_requested_date, ar)}${thirdPart}`),
     );
-    const actions = el('div', 'dow-quick-pills');
-    const appBtn = el('button', 'btn primary', ar ? '✅ اعتماد التبديل' : '✅ Approve Swap');
-    appBtn.type = 'button';
-    appBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewSwapOrMoveRequest({ swapId: req.id, decision: 'approved' });
-      toast(res.ok ? (ar ? 'تم اعتماد التبديل وتحديث الجدول' : 'Swap approved and roster updated') : res.message);
-      if (res.ok) onRefresh();
-    });
-    const rejBtn = el('button', 'btn danger', ar ? '❌ رفض' : '❌ Reject');
-    rejBtn.type = 'button';
-    rejBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewSwapOrMoveRequest({ swapId: req.id, decision: 'rejected' });
-      toast(res.ok ? (ar ? 'تم رفض التبديل' : 'Swap rejected') : res.message);
-      if (res.ok) onRefresh();
-    });
-    actions.append(appBtn, rejBtn);
-    row.append(info, actions);
+    row.append(info, buildReviewActionBar({
+      rowKey: `swap:${req.id}`,
+      approveText: ar ? '✅ اعتماد التبديل' : '✅ Approve Swap',
+      ar,
+      onApprove: () => runReview(reviewSwapOrMoveRequest({ swapId: req.id, decision: 'approved' }), ar ? 'تم اعتماد التبديل وتحديث الجدول' : 'Swap approved and roster updated', onRefresh),
+      onReject: (reviewNote) => runReview(reviewSwapOrMoveRequest({ swapId: req.id, decision: 'rejected', reviewNote }), ar ? 'تم رفض التبديل' : 'Swap rejected', onRefresh),
+    }));
     return row;
   }
 
@@ -247,16 +274,13 @@
     if (root.replaceChildren) root.replaceChildren();
     else if (Array.isArray(root.children)) root.children.length = 0;
 
-    const proxyBtn = el('button', 'btn primary', ar ? '✍️ تسجيل طلب جدول بالنيابة عن موظف (لغير مستخدمي التطبيق)' : '✍️ Record Request on Behalf of Staff');
-    proxyBtn.type = 'button';
-    proxyBtn.style.width = '100%';
-    proxyBtn.style.marginBottom = '10px';
-    proxyBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const proxyBtn = makeBtn('btn primary', ar ? '✍️ تسجيل طلب جدول بالنيابة عن موظف (لغير مستخدمي التطبيق)' : '✍️ Record Request on Behalf of Staff', () => {
       if (FOH.scheduleProxyWizard && FOH.scheduleProxyWizard.openProxyRequestWizard) {
         FOH.scheduleProxyWizard.openProxyRequestWizard(ar, refresh);
       }
     });
+    proxyBtn.style.width = '100%';
+    proxyBtn.style.marginBottom = '10px';
 
     root.append(
       el('h4', '', ar ? '👑 صندوق اعتماد الجدول والتبديلات (مصفوفة الأقسام)' : '👑 Schedule & Swap Approval Inbox (Role Matrix)'),
@@ -279,34 +303,24 @@
   }
 
   function buildManagerCockpitTabs(opts) {
-    const { livePanel, approvalsPanel, minePanel, ar } = opts;
+    const { rosterPanel, livePanel, approvalsPanel, minePanel, ar } = opts;
     const state = store().loadMatrixState();
     const pendingN = (state.weekly_picks || []).filter((p) => p.status === 'pending').length
       + (state.swap_requests || []).filter((r) => r.manager_status === 'pending_manager' && (r.swap_mode === 'move_to_open' || r.peer_status === 'peer_accepted')).length;
     const bar = el('div', 'matrix-mgr-tabs');
     const items = [];
-    if (livePanel) {
-      items.push({ id: 'live', label: ar ? '⚡ تأكيد الحضور' : '⚡ Live Check-In', panel: livePanel });
-    }
-    items.push(
-      { id: 'approvals', label: ar ? `📥 الاعتمادات (${pendingN})` : `📥 Approvals (${pendingN})`, panel: approvalsPanel },
-      { id: 'mine', label: ar ? '🗓️ جدولي والدليل' : '🗓️ My Picks & Guide', panel: minePanel },
-    );
-    if (!items.some((it) => it.id === activeManagerTab)) {
-      activeManagerTab = items[0] ? items[0].id : 'approvals';
-    }
-    const apply = () => {
-      items.forEach((it) => {
-        if (it.btn) it.btn.className = 'matrix-mgr-tab' + (activeManagerTab === it.id ? ' is-active' : '');
-        if (it.panel) it.panel.hidden = activeManagerTab !== it.id;
-      });
-    };
+    if (rosterPanel) items.push({ id: 'roster', label: ar ? '📅 الجدول' : '📅 Roster', panel: rosterPanel });
+    items.push({ id: 'approvals', label: ar ? `📥 الاعتمادات (${pendingN})` : `📥 Approvals (${pendingN})`, panel: approvalsPanel });
+    if (livePanel) items.push({ id: 'live', label: ar ? '⚡ الحضور' : '⚡ Check-In', panel: livePanel });
+    items.push({ id: 'mine', label: ar ? '🗓️ جدولي' : '🗓️ My Picks', panel: minePanel });
+    if (!items.some((it) => it.id === activeManagerTab)) activeManagerTab = items[0] ? items[0].id : 'approvals';
+    const apply = () => items.forEach((it) => {
+      if (it.btn) it.btn.className = 'matrix-mgr-tab' + (activeManagerTab === it.id ? ' is-active' : '');
+      if (it.panel) it.panel.hidden = activeManagerTab !== it.id;
+    });
     items.forEach((it) => {
-      const b = el('button', 'matrix-mgr-tab', it.label);
-      b.type = 'button';
-      b.addEventListener('click', (e) => { e.stopPropagation(); activeManagerTab = it.id; apply(); });
-      it.btn = b;
-      bar.append(b);
+      it.btn = makeBtn('matrix-mgr-tab', it.label, () => { activeManagerTab = it.id; apply(); });
+      bar.append(it.btn);
     });
     apply();
     return bar;

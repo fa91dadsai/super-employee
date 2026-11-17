@@ -323,14 +323,22 @@
 
     if (isMgrView) {
       const canVerifyLive = Boolean(FOH.roleIdentity && FOH.roleIdentity.hasLeadershipPerm && FOH.roleIdentity.hasLeadershipPerm('canManageLiveAttendance'));
+      const rosterPanel = FOH.scheduleManagerRosterView ? el('div', 'matrix-panel-group') : null;
       const livePanel = canVerifyLive ? el('div', 'matrix-panel-group') : null;
       const approvalsPanel = el('div', 'matrix-panel-group');
-      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog));
-      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog));
+      const refreshMgr = () => {
+        if (rosterPanel && FOH.scheduleManagerRosterView) {
+          if (rosterPanel.replaceChildren) rosterPanel.replaceChildren();
+          rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
+        }
+      };
+      if (rosterPanel && FOH.scheduleManagerRosterView) rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
+      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog, refreshMgr));
+      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog, refreshMgr));
       if (FOH.scheduleManagerMobile && FOH.scheduleManagerMobile.buildManagerCockpitTabs) {
-        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ livePanel, approvalsPanel, minePanel, ar }));
+        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ rosterPanel, livePanel, approvalsPanel, minePanel, ar }));
       }
-      wrap.append(...(livePanel ? [livePanel, approvalsPanel] : [approvalsPanel]));
+      wrap.append(...[rosterPanel, approvalsPanel, livePanel].filter(Boolean));
     }
     wrap.append(minePanel);
     return wrap;

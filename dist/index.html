@@ -11550,6 +11550,12 @@ body.dark .inv-qty-badge {
   border: 1px solid var(--line);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
+@media (max-width: 440px) {
+  .matrix-mgr-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
 .matrix-mgr-tab {
   min-height: 44px;
   padding: 6px 8px;
@@ -11601,35 +11607,65 @@ body.dark .matrix-mgr-tab.is-active { color: #041612; font-weight: 800; }
   color: var(--ink2);
 }
 .in.matrix-select {
-  min-height: 46px;
+  min-height: 44px;
   width: 100%;
   padding: 8px 12px;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--bg);
   color: var(--ink);
+  color-scheme: light;
   font-size: 0.88rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
+  text-align: start;
   cursor: pointer;
 }
 body.dark .in.matrix-select {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.14);
   color: var(--ink);
+  color-scheme: dark;
+}
+body.dark .in.matrix-select:focus {
+  background: var(--card);
+  border-color: var(--accent);
+}
+.in.matrix-select option {
+  background: var(--card);
+  color: var(--ink);
 }
 
-/* Employee Level Banner & 3-Tile Allowance Grid */
+/* Compact Collapsible Employee Level Strip */
+.emp-schedule-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
 .matrix-level-banner {
-  padding: 14px;
-  border-radius: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
   background: linear-gradient(135deg, var(--accent-soft), var(--card));
   border: 1.5px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-  margin-bottom: 12px;
 }
 body.dark .matrix-level-banner {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), var(--card));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--card));
 }
+.matrix-banner-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.matrix-banner-summary::-webkit-details-marker { display: none; }
+.matrix-banner-quick {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.matrix-banner-body { padding-top: 8px; }
 .matrix-banner-top {
   display: flex;
   align-items: center;
@@ -11638,39 +11674,38 @@ body.dark .matrix-level-banner {
   flex-wrap: wrap;
 }
 .matrix-pts-pill {
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 99px;
   background: var(--card);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 800;
   white-space: nowrap;
 }
 .matrix-lvl-track {
-  height: 7px;
-  margin: 10px 0 8px;
+  height: 5px;
   border-radius: 99px;
   background: rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
-body.dark .matrix-lvl-track { background: rgba(255, 255, 255, 0.1); }
+body.dark .matrix-lvl-track { background: rgba(255, 255, 255, 0.12); }
 .matrix-lvl-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.25s ease; }
-.matrix-lvl-meta { font-size: 0.75rem; font-weight: 600; color: var(--ink2); margin: 0 0 10px; }
+.matrix-lvl-meta { font-size: 0.74rem; font-weight: 600; color: var(--ink2); margin: 0 0 8px; }
 .matrix-allowance-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .matrix-allow-tile {
-  padding: 8px 6px;
-  border-radius: 12px;
+  padding: 7px 5px;
+  border-radius: 10px;
   background: var(--card);
   border: 1px solid var(--line);
   text-align: center;
 }
-.matrix-allow-tile strong { display: block; font-size: 1rem; font-weight: 800; color: var(--accent); }
-.matrix-allow-tile span { display: block; font-size: 0.7rem; color: var(--ink2); margin-top: 2px; }
+.matrix-allow-tile strong { display: block; font-size: 0.96rem; font-weight: 800; color: var(--accent); }
+.matrix-allow-tile span { display: block; font-size: 0.68rem; color: var(--ink2); margin-top: 2px; }
 
 /* Step Cards (OFF Picker & Shift Picker) */
 .matrix-step-card {
@@ -11701,6 +11736,232 @@ body.dark .matrix-step-card { background: rgba(255, 255, 255, 0.03); }
 }
 .matrix-cap-alert { color: var(--amber); font-weight: 700; }
 .matrix-submit-btn { width: 100%; min-height: 48px; font-size: 0.92rem; font-weight: 800; }
+
+/* Unified 2-Tier Mobile Self-Scheduling Sheet (Zero Truncation & Sticky Action Bar) */
+.emp-week-card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prof-section .emp-week-card {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.emp-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-height: 30px;
+}
+.emp-week-head .dayoff-badge { flex-shrink: 0; }
+.emp-week-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink);
+  min-width: 0;
+}
+.emp-week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.emp-week-nav-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.emp-week-nav-btn:active { transform: scale(0.96); }
+.emp-week-range {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: embed;
+  text-align: center;
+}
+.emp-week-sub {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--accent);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.emp-week-reject-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.emp-week-budget {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.emp-week-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.emp-week-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+body.dark .emp-week-row { box-shadow: none; }
+.emp-week-row.is-unpicked .emp-row-select { border-style: dashed; opacity: 0.92; }
+.emp-week-row.is-approved {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+}
+.emp-week-row.is-pending {
+  border-inline-start-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 8%, var(--card));
+}
+.emp-week-row.is-rejected {
+  border-inline-start-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--card));
+}
+.emp-week-row.is-off {
+  border-inline-start-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 6%, var(--card));
+}
+.emp-week-row.is-shift {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+.emp-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.emp-row-day {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+.emp-row-dow {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.emp-row-date {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.emp-row-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  line-height: 1.1;
+}
+.emp-row-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+.emp-row-select:disabled {
+  opacity: 0.88;
+  cursor: not-allowed;
+}
+.emp-row-status {
+  flex: 0 0 auto;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink2);
+}
+.emp-row-status.is-auto { display: none; }
+.emp-row-status.is-approved {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+.emp-row-status.is-pending {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 14%, var(--bg));
+}
+.emp-row-status.is-rejected {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger) 14%, var(--bg));
+}
+.emp-row-status.is-draft, .emp-row-status.is-roster {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+}
+.emp-week-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 12px;
+}
+.emp-week-actions .btn:not(.primary) {
+  min-height: 42px;
+  font-size: 0.84rem;
+}
+[dir="rtl"] .emp-week-nav-btn[data-dir="prev"],
+[dir="rtl"] .emp-week-nav-btn[data-dir="next"] {
+  transform: scaleX(-1);
+}
 
 /* Modern Live Attendance Check-In Cockpit (.lr-*) */
 .lr-cockpit-card { display: flex; flex-direction: column; gap: 10px; }
@@ -12046,6 +12307,190 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   border-bottom: 1px solid var(--line);
 }
 .tips-team-row:last-child { border-bottom: none; }
+
+/* Manager Mobile Team Schedule Cockpit & Quick Reject Drawer */
+.mgr-roster-controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.mgr-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  width: 100%;
+}
+.mgr-mode-btn {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mgr-mode-btn.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 800;
+}
+body.dark .mgr-mode-btn.is-active { color: #041612; }
+
+.mgr-roster-panel { display: flex; flex-direction: column; gap: 10px; }
+.mgr-day-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px;
+  scrollbar-width: none;
+}
+.mgr-day-strip::-webkit-scrollbar { display: none; }
+.mgr-day-pill {
+  scroll-snap-align: start;
+  min-width: 68px;
+  min-height: 54px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+body.dark .mgr-day-pill { background: rgba(255, 255, 255, 0.03); }
+.mgr-day-pill strong { font-size: 0.74rem; font-weight: 800; color: inherit; }
+.mgr-day-pill small { font-size: 0.66rem; color: var(--ink2); }
+.mgr-day-pill.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(47, 107, 94, 0.25);
+}
+.mgr-day-pill.is-active small { color: rgba(255, 255, 255, 0.9); }
+body.dark .mgr-day-pill.is-active,
+body.dark .mgr-day-pill.is-active small { color: #041612; }
+.mgr-day-dot { font-size: 0.65rem; font-weight: 800; line-height: 1.1; }
+.mgr-day-dot.is-pending { color: var(--amber); }
+.mgr-day-pill.is-active .mgr-day-dot.is-pending { color: inherit; }
+
+.mgr-shift-group { display: flex; flex-direction: column; gap: 6px; }
+.mgr-shift-group-head {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border: 1px solid var(--line);
+}
+.mgr-roster-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-inline-start: 4px solid var(--line);
+}
+.mgr-roster-row.is-shift { border-inline-start-color: var(--accent); }
+.mgr-roster-row.is-off { border-inline-start-color: var(--amber); }
+.mgr-roster-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mgr-roster-meta { font-size: 0.72rem; color: var(--ink2); }
+.mgr-shift-time {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  width: fit-content;
+}
+.mgr-roster-end { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mgr-quick-approve {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 900;
+  cursor: pointer;
+}
+body.dark .mgr-quick-approve { color: #041612; }
+
+.mgr-emp-week-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.mgr-emp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mgr-emp-7strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.mgr-emp-day-chip {
+  min-height: 46px;
+  padding: 4px 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+.mgr-emp-day-chip small { font-size: 0.6rem; color: var(--ink2); }
+.mgr-emp-day-chip strong { font-size: 0.66rem; font-weight: 800; }
+.mgr-emp-day-chip.is-shift {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #065f46;
+}
+body.dark .mgr-emp-day-chip.is-shift { color: #6ee7b7; }
+.mgr-emp-day-chip.is-off {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #92400e;
+}
+body.dark .mgr-emp-day-chip.is-off { color: #fcd34d; }
+.mgr-emp-day-chip.st-pending { border-style: dashed; border-width: 1.5px; }
+
+.mgr-review-wrap { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.mgr-reject-drawer[hidden] { display: none !important; }
+.mgr-reject-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 11px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1.5px solid rgba(239, 68, 68, 0.35);
+}
+.mgr-reject-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.mgr-reject-chip {
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mgr-reject-chip.is-active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+.mgr-reject-input { min-height: 38px; font-size: 0.8rem; width: 100%; }
+
 
 
 </style>
@@ -24037,6 +24482,326 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
 </script>
 
 <script>
+// --- js/domains/tasks/schedule-preset-bridge.js ---
+// foh-opening/js/domains/tasks/schedule-preset-bridge.js
+// Bridges OpsFlow Duty Schedule presets, Role-Matrix quotas, and live weekly assignments into mobile self-scheduling.
+(function (FOH) {
+  'use strict';
+
+  const KEY_ALIASES = { shift_16: 'shift-4pm', shift_17: 'shift-5pm', 'shift-4pm': 'shift_16', 'shift-5pm': 'shift_17' };
+  const DEFAULT_CATALOG = {
+    'shift-2-10': { key: 'shift-2-10', labelEn: '2:00 PM – 10:00 PM', labelAr: '2:00 م – 10:00 م', start: '14:00', end: '22:00', icon: '☀️' },
+    'shift-split': { key: 'shift-split', labelEn: 'Split Shift (12:30 & 7:30)', labelAr: 'دوام مجزأ (12:30 و 7:30)', start: '12:30', end: '23:30', icon: '⚡', isSplit: true },
+    'shift-4pm': { key: 'shift-4pm', labelEn: '4:00 PM – 1:00 AM', labelAr: '4:00 م – 1:00 ص', start: '16:00', end: '01:00', icon: '🕓' },
+    'shift-5pm': { key: 'shift-5pm', labelEn: '5:00 PM – 2:00 AM', labelAr: '5:00 م – 2:00 ص', start: '17:00', end: '02:00', icon: '🕔' },
+    morning: { key: 'morning', labelEn: 'Morning (09:00–17:00)', labelAr: 'صباحي (09:00–17:00)', start: '09:00', end: '17:00', icon: '☀️' },
+    shift_16: { key: 'shift_16', labelEn: '4:00 PM – 1:00 AM', labelAr: '4:00 م – 1:00 ص', start: '16:00', end: '01:00', icon: '🕓' },
+    shift_17: { key: 'shift_17', labelEn: '5:00 PM – 2:00 AM', labelAr: '5:00 م – 2:00 ص', start: '17:00', end: '02:00', icon: '🕔' },
+  };
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function readLocalJson(key) {
+    try {
+      return typeof localStorage !== 'undefined' ? JSON.parse(localStorage.getItem(key) || 'null') : null;
+    } catch {
+      /* Storage read fallback */
+      return null;
+    }
+  }
+
+  function formatSplitLabel(p, ar) {
+    const sp = p.splitTimeRange || (p.split_first_start ? {
+      firstStartTime: p.split_first_start, firstEndTime: p.split_first_end,
+      secondStartTime: p.split_second_start, secondEndTime: p.split_second_end,
+    } : null);
+    if (!sp) return p.name;
+    const prefix = ar ? 'دوام مجزأ' : 'Split';
+    return `${prefix} (${sp.firstStartTime}–${sp.firstEndTime} & ${sp.secondStartTime}–${sp.secondEndTime})`;
+  }
+
+  function normalizeWorkPreset(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.isOff || raw.isVacation || raw.isCompOff || (raw.kind && raw.kind !== 'work')) return null;
+    const id = String(raw.id || raw.key || '').trim();
+    if (!id) return null;
+    const isSplit = Boolean(raw.isSplit || raw.splitTimeRange || raw.split_first_start);
+    const start = String(raw.startTime || raw.start_time || (raw.splitTimeRange && raw.splitTimeRange.firstStartTime) || raw.split_first_start || '16:00').slice(0, 5);
+    const end = String(raw.endTime || raw.end_time || (raw.splitTimeRange && raw.splitTimeRange.secondEndTime) || raw.split_second_end || '01:00').slice(0, 5);
+    const baseName = String(raw.name || DEFAULT_CATALOG[id]?.labelEn || id);
+    const labelAr = isSplit ? formatSplitLabel(raw, true) : (DEFAULT_CATALOG[id]?.labelAr || baseName);
+    const labelEn = isSplit ? formatSplitLabel(raw, false) : baseName;
+    const hour = Number.parseInt(start.split(':')[0], 10);
+    const icon = isSplit ? '⚡' : (hour >= 17 ? '🕔' : hour >= 14 ? '🕓' : '☀️');
+    return {
+      key: id,
+      preset_id: UUID_RE.test(id) ? id : null,
+      labelEn,
+      labelAr,
+      start,
+      end,
+      icon,
+      isSplit,
+      color: raw.color || null,
+    };
+  }
+
+  function readDesktopWorkShifts() {
+    const raw = readLocalJson('opsflow_shifts_v3');
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeWorkPreset).filter(Boolean);
+  }
+
+  function mergeDesktopMatrixIntoCluster(baseMatrix, roleCode) {
+    const desktopAll = readLocalJson('opsflow.roleMatrixState.v1');
+    const desk = desktopAll && typeof desktopAll === 'object' ? desktopAll[roleCode] : null;
+    if (!desk || typeof desk !== 'object') return baseMatrix;
+
+    const shiftIds = Array.isArray(desk.shiftIds) && desk.shiftIds.length ? desk.shiftIds.map(String) : [];
+    const dailyMaxOff = Object.assign({}, baseMatrix.daily_max_off);
+    const dailyShiftQuotas = Object.assign({}, baseMatrix.daily_shift_quotas);
+    for (let i = 0; i < 7; i++) {
+      const dow = String(i);
+      const offB = desk.dailyOffBounds && desk.dailyOffBounds[dow];
+      if (offB && (offB.max != null || offB.min != null)) dailyMaxOff[dow] = offB.max ?? offB.min ?? 0;
+      else if (desk.dailyMaxOff && desk.dailyMaxOff[dow] != null) dailyMaxOff[dow] = desk.dailyMaxOff[dow];
+
+      const quotaRow = {};
+      const boundsRow = (desk.dailyShiftBounds && desk.dailyShiftBounds[dow]) || {};
+      const legacyRow = (desk.dailyShiftQuotas && desk.dailyShiftQuotas[dow]) || {};
+      const keys = shiftIds.length ? shiftIds : Object.keys(Object.assign({}, boundsRow, legacyRow));
+      keys.forEach((k) => {
+        const b = boundsRow[k];
+        quotaRow[k] = (b && (b.max != null || b.min != null)) ? (b.max ?? b.min) : (legacyRow[k] ?? 1);
+      });
+      if (Object.keys(quotaRow).length) dailyShiftQuotas[dow] = quotaRow;
+    }
+
+    const maxWeekly = Object.assign({}, baseMatrix.max_per_employee_per_week);
+    if (desk.maxPerEmployeePerWeek && typeof desk.maxPerEmployeePerWeek === 'object') {
+      Object.entries(desk.maxPerEmployeePerWeek).forEach(([k, v]) => {
+        if (typeof v === 'number') maxWeekly[k] = v;
+      });
+    }
+    return Object.assign({}, baseMatrix, {
+      shift_ids: shiftIds,
+      daily_max_off: dailyMaxOff,
+      daily_shift_quotas: dailyShiftQuotas,
+      max_per_employee_per_week: maxWeekly,
+    });
+  }
+
+  function resolveImportedPresets({ matrix, state }) {
+    const catalog = new Map();
+    Object.values(DEFAULT_CATALOG).forEach((p) => catalog.set(p.key, Object.assign({}, p, { source: 'default' })));
+
+    const cloudShifts = Array.isArray(state && state.schedule_shifts) ? state.schedule_shifts.map(normalizeWorkPreset).filter(Boolean) : [];
+    const desktopShifts = readDesktopWorkShifts();
+    const liveScheduleShifts = cloudShifts.length ? cloudShifts : desktopShifts;
+    liveScheduleShifts.forEach((p) => catalog.set(p.key, Object.assign({}, p, { source: 'schedule' })));
+
+    const matrixKeys = new Set(Array.isArray(matrix && matrix.shift_ids) ? matrix.shift_ids : []);
+    Object.values((matrix && matrix.daily_shift_quotas) || {}).forEach((row) => {
+      Object.keys(row || {}).forEach((k) => matrixKeys.add(k));
+    });
+
+    const ordered = [];
+    const seen = new Set();
+    const pushKey = (k, src) => {
+      if (!k || k === 'off' || seen.has(k)) return;
+      const alias = KEY_ALIASES[k];
+      if (alias && seen.has(alias)) return;
+      seen.add(k);
+      const entry = catalog.get(k) || { key: k, preset_id: UUID_RE.test(k) ? k : null, labelEn: k, labelAr: k, start: '16:00', end: '01:00', icon: '🕓' };
+      ordered.push(Object.assign({}, entry, { source: matrixKeys.has(k) && (src === 'schedule' || liveScheduleShifts.some((s) => s.key === k)) ? 'schedule+matrix' : src }));
+    };
+
+    liveScheduleShifts.forEach((s) => { if (matrixKeys.has(s.key)) pushKey(s.key, 'matrix'); });
+    matrixKeys.forEach((k) => pushKey(k, 'matrix'));
+    liveScheduleShifts.forEach((s) => pushKey(s.key, 'schedule'));
+    return ordered;
+  }
+
+  function resolveMyWeekScheduleMap({ weekDates, state, employeeId, staffName, todayRoster }) {
+    const map = {};
+    (Array.isArray(state && state.my_week_assignments) ? state.my_week_assignments : []).forEach((row) => {
+      if (row && row.business_date) map[row.business_date] = Object.assign({}, row, { source: 'cloud_roster' });
+    });
+
+    const desktopSched = readLocalJson('opsflow_schedule_v3');
+    const desktopStaff = readLocalJson('opsflow_staff_v3');
+    const desktopShifts = readDesktopWorkShifts();
+    if (desktopSched && Array.isArray(desktopStaff)) {
+      const nameNeedle = String(staffName || '').trim().toLowerCase();
+      const matched = desktopStaff.find((s) => s && (s.id === employeeId || (nameNeedle && String(s.name || '').trim().toLowerCase() === nameNeedle)));
+      if (matched) {
+        const shiftById = new Map(desktopShifts.map((s) => [s.key, s]));
+        weekDates.forEach((dt) => {
+          const cell = desktopSched[dt] && desktopSched[dt][matched.id];
+          if (!cell || map[dt]) return;
+          const p = shiftById.get(cell.shiftPresetId);
+          map[dt] = {
+            business_date: dt,
+            preset_id: cell.shiftPresetId || null,
+            preset_name: p ? p.labelEn : (cell.shiftPresetId || 'Scheduled'),
+            preset_kind: cell.shiftPresetId === 'shift-off' ? 'off' : 'work',
+            start_time: p ? p.start : (cell.customTimeRange?.startTime || null),
+            end_time: p ? p.end : (cell.customTimeRange?.endTime || null),
+            is_locked: Boolean(cell.isLocked),
+            source: 'desktop_roster',
+          };
+        });
+      }
+    }
+
+    const todayEntry = todayRoster && (todayRoster.my_entry || (FOH.cloudSync && FOH.cloudSync.getMyScheduleEntry && FOH.cloudSync.getMyScheduleEntry()));
+    if (todayEntry && todayRoster.business_date && !map[todayRoster.business_date]) {
+      map[todayRoster.business_date] = {
+        business_date: todayRoster.business_date,
+        preset_id: todayEntry.preset_id || null,
+        preset_name: todayEntry.preset_name || 'Scheduled',
+        preset_kind: todayEntry.preset_kind || 'work',
+        start_time: todayEntry.start_time || null,
+        end_time: todayEntry.end_time || null,
+        is_locked: false,
+        source: 'today_roster',
+      };
+    }
+    return map;
+  }
+
+  const MONTHS_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const DOW_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const DOW_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  function shiftWeekISO(iso, deltaDays) {
+    const [y, m, d] = String(iso).split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
+  }
+
+  function formatDayParts(iso, ar) {
+    const [y, m, d] = String(iso).split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const dowLabel = (ar ? DOW_AR : DOW_EN)[dow] || '';
+    const dateLabel = ar ? `${d} ${MONTHS_AR[m - 1] || ''}` : `${MONTHS_EN[m - 1] || ''} ${d}`;
+    return { dowLabel, dateLabel, fullLabel: `${dowLabel} ${dateLabel}` };
+  }
+
+  function resolveDayStatus({ dateStr, draft, viewState, rosterEntry, ar }) {
+    const myPick = viewState.myPick;
+    const isOffSelected = draft.offDate === dateStr;
+    const picked = draft.shiftPicks.find((s) => s.business_date === dateStr);
+    const hasPickInSubmitted = myPick && (myPick.off_date === dateStr || (myPick.shift_picks || []).some((s) => s.business_date === dateStr));
+    if (!draft.dirty && hasPickInSubmitted) {
+      if (myPick.status === 'approved') return { cls: 'is-approved', text: ar ? '✅ موافق' : '✅ Approved', locked: true };
+      if (myPick.status === 'pending') return { cls: 'is-pending', text: ar ? '⏳ معلق' : '⏳ Pending', locked: false };
+      if (myPick.status === 'rejected') return { cls: 'is-rejected', text: ar ? '❌ مرفوض' : '❌ Rejected', locked: false };
+    }
+    if (isOffSelected || picked) return { cls: 'is-draft', text: ar ? '📝 مسودة' : '📝 Draft', locked: false };
+    if (rosterEntry) return { cls: 'is-roster', text: ar ? '📅 مجدول' : '📅 Roster', locked: Boolean(rosterEntry.is_locked) };
+    return { cls: 'is-auto', text: ar ? '• تلقائي' : '• Auto', locked: false };
+  }
+
+  function shortShiftLabel(name, start, kind) {
+    if (kind === 'off') return 'OFF';
+    const n = String(name || '');
+    if (/split|مجز/i.test(n)) return 'Split';
+    if (start) {
+      const hr = Number.parseInt(String(start).split(':')[0], 10);
+      if (!Number.isNaN(hr)) return hr === 0 ? '12a' : hr < 12 ? `${hr}a` : hr === 12 ? '12p' : `${hr - 12}p`;
+    }
+    return n.slice(0, 6) || 'Shift';
+  }
+
+  function resolveTeamWeekRoster({ weekStart, matrixState, todayDate, liveRoster, authAccounts }) {
+    const store = FOH.scheduleMatrixStore;
+    const weekDates = store ? store.datesInIsoWeek(weekStart).map((d) => d.date) : [];
+    const picks = (matrixState && Array.isArray(matrixState.weekly_picks) ? matrixState.weekly_picks : [])
+      .filter((p) => p.week_start === weekStart && p.status !== 'rejected');
+    const desktopSched = readLocalJson('opsflow_schedule_v3') || {};
+    const desktopStaff = readLocalJson('opsflow_staff_v3');
+    const shiftById = new Map(readDesktopWorkShifts().map((s) => [s.key, s]));
+    const norm = (s) => (store ? store.normalizeRoleCode(s) : String(s || 'WAITER').toUpperCase());
+
+    const peopleMap = new Map();
+    const ensurePerson = (id, name, role, srcLevel) => {
+      if (!id || peopleMap.has(id)) return peopleMap.get(id);
+      const entry = { employee_id: id, staff_name: name || id, position_code: norm(role), level: srcLevel || 1, days: {} };
+      peopleMap.set(id, entry);
+      return entry;
+    };
+
+    if (Array.isArray(desktopStaff)) {
+      desktopStaff.filter((s) => s && s.rowType !== 'separator' && s.rowType !== 'day_header' && !s.archived)
+        .forEach((s) => ensurePerson(String(s.id), s.name, s.positionName || s.role || 'WAITER', 1));
+    }
+    picks.forEach((p) => ensurePerson(String(p.employee_id), p.staff_name, p.position_code, p.level));
+    (Array.isArray(liveRoster) ? liveRoster : []).forEach((r) => ensurePerson(String(r.employee_id), r.staff_name, r.position_code, 1));
+    if (peopleMap.size === 0 && Array.isArray(authAccounts)) {
+      authAccounts.forEach((a) => ensurePerson('staff_' + a.username, a.displayName, a.isManager ? 'MANAGEMENT' : (a.isCaptain ? 'CAPTAIN' : 'WAITER'), 1));
+    }
+
+    const ptsMap = (matrixState && matrixState.points_by_employee) || {};
+    const byName = new Map([...peopleMap.values()].map((p) => [String(p.staff_name).trim().toLowerCase(), p]));
+
+    const assignCell = (person, dt, cell) => { person.days[dt] = cell; };
+    peopleMap.forEach((person) => {
+      const pts = Number(ptsMap[person.employee_id] || 0);
+      if (store && pts > 0) person.level = store.resolveLevelFromPoints(pts);
+      weekDates.forEach((dt) => {
+        const dCell = desktopSched[dt] && desktopSched[dt][person.employee_id];
+        if (dCell) {
+          const isOff = dCell.shiftPresetId === 'shift-off' || dCell.shiftPresetId === 'off';
+          const sp = shiftById.get(dCell.shiftPresetId);
+          const lbl = isOff ? 'OFF' : (sp ? sp.labelEn : String(dCell.shiftPresetId || 'Scheduled'));
+          const st = sp ? sp.start : (dCell.customTimeRange?.startTime || null);
+          const en = sp ? sp.end : (dCell.customTimeRange?.endTime || null);
+          assignCell(person, dt, { kind: isOff ? 'off' : 'shift', status: dCell.isLocked ? 'approved' : 'scheduled', label: lbl, shortLabel: shortShiftLabel(lbl, st, isOff ? 'off' : 'work'), start: st, end: en });
+        } else {
+          assignCell(person, dt, { kind: 'unassigned', status: 'unassigned', label: '', shortLabel: '—', start: null, end: null });
+        }
+      });
+    });
+
+    picks.forEach((p) => {
+      const person = peopleMap.get(p.employee_id) || byName.get(String(p.staff_name || '').trim().toLowerCase());
+      if (!person) return;
+      if (p.off_date && person.days[p.off_date]) {
+        assignCell(person, p.off_date, { kind: 'off', status: p.status, label: 'OFF', shortLabel: 'OFF', start: null, end: null, pickId: p.id });
+      }
+      (p.shift_picks || []).forEach((sp) => {
+        if (person.days[sp.business_date]) {
+          assignCell(person, sp.business_date, { kind: 'shift', status: p.status, label: sp.preset_name, shortLabel: shortShiftLabel(sp.preset_name, sp.start_time, 'work'), start: sp.start_time, end: sp.end_time, pickId: p.id });
+        }
+      });
+    });
+
+    if (todayDate && weekDates.includes(todayDate) && Array.isArray(liveRoster)) {
+      liveRoster.forEach((r) => {
+        const person = peopleMap.get(r.employee_id) || byName.get(String(r.staff_name || '').trim().toLowerCase());
+        if (person && person.days[todayDate] && person.days[todayDate].status === 'unassigned') {
+          const kind = r.is_off ? 'off' : 'shift';
+          assignCell(person, todayDate, { kind, status: 'scheduled', label: r.shift_label, shortLabel: shortShiftLabel(r.shift_label, r.start_time, kind), start: r.start_time, end: null });
+        }
+      });
+    }
+    return { weekStart, weekDates, staffRows: Array.from(peopleMap.values()) };
+  }
+
+  FOH.schedulePresetBridge = {
+    shiftWeekISO,
+    formatDayParts,
+    resolveDayStatus,
+    mergeDesktopMatrixIntoCluster,
+    resolveImportedPresets,
+    resolveMyWeekScheduleMap,
+    resolveTeamWeekRoster,
+  };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
 // --- js/domains/tasks/schedule-matrix-store.js ---
 // foh-opening/js/domains/tasks/schedule-matrix-store.js
 // Role-Cluster Schedule Matrix, Level-Gated Weekly Picks & 3-Way Swap Store
@@ -24098,6 +24863,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     return {
       employeeId: staffId,
       staffId,
+      uname,
       staffName: String(sess.displayName || sess.username || (FOH.state && FOH.state.me && FOH.state.me.name) || 'Staff'),
       positionCode,
       isManager: Boolean(sess.isManager || superRole === 'super_manager'),
@@ -24154,9 +24920,11 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       const offRem = Math.max(0, maxOff - offTaken);
       const sq = (matrix.daily_shift_quotas && matrix.daily_shift_quotas[dow]) || { morning: 1, shift_16: 2, shift_17: 1 };
       const shifts = {};
-      for (const k of ['morning', 'shift_16', 'shift_17']) {
+      const keySet = new Set(Object.keys(sq).concat(Array.isArray(matrix.shift_ids) ? matrix.shift_ids : []));
+      for (const k of keySet) {
+        if (!k || k === 'off') continue;
         const taken = active.filter((p) => (p.shift_picks || []).some((s) => s.business_date === date && s.preset_key === k)).length;
-        const maxSlots = sq[k] || 0;
+        const maxSlots = sq[k] != null ? sq[k] : 1;
         const rem = Math.max(0, maxSlots - taken);
         const pickedByMe = Boolean(employeeId && active.some((p) => p.employee_id === employeeId && (p.shift_picks || []).some((s) => s.business_date === date && s.preset_key === k)));
         shifts[k] = { max_slots: maxSlots, taken_slots: taken, remaining_slots: rem, available: maxSlots > 0 && (rem > 0 || pickedByMe) };
@@ -24193,7 +24961,9 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       const day = byDate[sp.business_date];
       if (!day) return fail('OUTSIDE_WEEK', 'Shift date is outside week');
       const slot = day.shifts[sp.preset_key];
-      if (!slot || slot.remaining_slots <= 0 || slot.max_slots <= 0) return fail('SHIFT_SLOT_FULL', 'Shift slot is full');
+      const importedOk = !slot && typeof FOH.schedulePresetBridge !== 'undefined'
+        && FOH.schedulePresetBridge.resolveImportedPresets({ matrix, state: loadMatrixState() }).some((p) => p.key === sp.preset_key);
+      if (!importedOk && (!slot || slot.remaining_slots <= 0 || slot.max_slots <= 0)) return fail('SHIFT_SLOT_FULL', 'Shift slot is full');
       const nextCnt = (perPreset[sp.preset_key] || 0) + 1;
       const weeklyMax = (matrix.max_per_employee_per_week && matrix.max_per_employee_per_week[sp.preset_key]) || 7;
       if (nextCnt > weeklyMax) return fail('EMPLOYEE_WEEKLY_SHIFT_CAP', `Weekly limit of ${weeklyMax} for ${sp.preset_key} exceeded`);
@@ -24231,22 +25001,42 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     if (FOH.cloudSync && FOH.cloudSync.apiCall) FOH.cloudSync.apiCall(method, url, body);
   }
 
+  function resolveShiftPresetsForView(viewState, stateOpt) {
+    const bridge = FOH.schedulePresetBridge;
+    const state = stateOpt || loadMatrixState();
+    if (bridge && bridge.resolveImportedPresets) {
+      const list = bridge.resolveImportedPresets({ matrix: viewState && viewState.matrix, state });
+      if (list.length) return list;
+    }
+    return SHIFT_PRESETS;
+  }
+
   function getEmployeeScheduleViewState(weekStartOpt, positionCodeOpt) {
     const ctx = resolveEmployeeContext();
     const state = loadMatrixState();
     const weekStart = weekStartOpt || nextWeekStartISO();
     const positionCode = normalizeRoleCode(positionCodeOpt || ctx.positionCode);
-    const matrix = (state.role_matrices && state.role_matrices[positionCode]) || defaultRoleScheduleMatrix(positionCode);
-    const totalPoints = Number((state.points_by_employee && state.points_by_employee[ctx.employeeId]) || 0);
+    const bridge = FOH.schedulePresetBridge;
+    let matrix = (state.role_matrices && state.role_matrices[positionCode]) || defaultRoleScheduleMatrix(positionCode);
+    if (bridge && bridge.mergeDesktopMatrixIntoCluster) matrix = bridge.mergeDesktopMatrixIntoCluster(matrix, positionCode);
+
+    const ptsMap = state.points_by_employee || {};
+    const totalPoints = Number(ptsMap[ctx.employeeId] != null ? ptsMap[ctx.employeeId] : (ptsMap['staff_' + (ctx.uname || '')] || 0));
     const myLevel = resolveLevelFromPoints(totalPoints, matrix.level_rules);
     const rolePicks = (state.weekly_picks || []).filter((p) => p.week_start === weekStart && normalizeRoleCode(p.position_code) === positionCode);
     const swaps = (state.swap_requests || []).filter((r) => r.week_start === weekStart && normalizeRoleCode(r.position_code) === positionCode);
     const usedMonthlySwaps = (state.swap_requests || []).filter(
       (r) => r.requester_employee_id === ctx.employeeId && String(r.created_at || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
     ).length;
+    const weekDates = datesInIsoWeek(weekStart).map((d) => d.date);
+    const todayRoster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
+    const myScheduleByDate = bridge && bridge.resolveMyWeekScheduleMap
+      ? bridge.resolveMyWeekScheduleMap({ weekDates, state, employeeId: ctx.employeeId, staffName: ctx.staffName, todayRoster })
+      : {};
+    const availableShiftPresets = resolveShiftPresetsForView({ matrix }, state);
     return {
       weekStart, positionCode, employeeId: ctx.employeeId, staffName: ctx.staffName, totalPoints, myLevel,
-      myBudget: (matrix.level_rules || LEVEL_RULES)[String(myLevel)], matrix,
+      myBudget: (matrix.level_rules || LEVEL_RULES)[String(myLevel)], matrix, availableShiftPresets, myScheduleByDate,
       availability: computeRoleWeekAvailability({ matrix, weekStart, weeklyPicks: state.weekly_picks, swapRequests: state.swap_requests, employeeId: ctx.employeeId }),
       myPick: rolePicks.find((p) => p.employee_id === ctx.employeeId) || null, rolePicks,
       myIncomingSwaps: swaps.filter((r) => r.target_employee_id === ctx.employeeId && r.peer_status === 'pending_peer'),
@@ -24265,6 +25055,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     state.role_matrices = Object.assign({}, state.role_matrices, res.data.matrices || {});
     state.weekly_picks = (state.weekly_picks || []).filter((p) => p.week_start !== ws).concat(res.data.weekly_picks || []);
     state.swap_requests = (state.swap_requests || []).filter((r) => r.week_start !== ws).concat(res.data.swap_requests || []);
+    if (Array.isArray(res.data.schedule_shifts) && res.data.schedule_shifts.length) state.schedule_shifts = res.data.schedule_shifts;
+    if (Array.isArray(res.data.my_week_assignments)) state.my_week_assignments = res.data.my_week_assignments;
     state.points_by_employee = state.points_by_employee || {};
     for (const sc of (res.data.cluster_scores || [])) state.points_by_employee[sc.employee_id] = sc.total_points;
     saveMatrixState(state);
@@ -24355,8 +25147,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   FOH.scheduleMatrixStore = {
     SHIFT_PRESETS, resolveEmployeeContext, nextWeekStartISO, datesInIsoWeek, normalizeRoleCode,
     defaultLevelRules, defaultRoleScheduleMatrix, resolveLevelFromPoints, computeRoleWeekAvailability,
-    validateWeeklySchedulePick, loadMatrixState, saveMatrixState, getEmployeeScheduleViewState,
-    syncMatrixFromCloud, submitWeeklyPick, createSwapOrMoveRequest, respondToSwapRequest,
+    validateWeeklySchedulePick, loadMatrixState, saveMatrixState, resolveShiftPresetsForView,
+    getEmployeeScheduleViewState, syncMatrixFromCloud, submitWeeklyPick, createSwapOrMoveRequest, respondToSwapRequest,
   };
 })(window.FOH = window.FOH || {});
 
@@ -25333,14 +26125,15 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
 <script>
 // --- js/domains/tasks/schedule-employee-view.js ---
 // foh-opening/js/domains/tasks/schedule-employee-view.js
-// Employee Mobile Self-Scheduling Screen (Cluster-Isolated Matrix, Level Caps & Shift Caps)
+// Unified 7-Row Employee Mobile Self-Scheduling Screen (Schedule/Matrix Imported Shifts & Manager Approval Signals)
 (function (FOH) {
   'use strict';
 
   const { el } = FOH.view;
   const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
   const store = () => FOH.scheduleMatrixStore;
-
+  const bridge = () => FOH.schedulePresetBridge;
+  const DRAFT_KEY = 'foh-opening.scheduleDraft.v1';
   const ROLE_BADGES = {
     CAPTAIN: { ar: '🎖️ Captain · الكباتن', en: '🎖️ Captain Cluster' },
     WAITER: { ar: '⭐ Waiter · الويترز', en: '⭐ Waiter Cluster' },
@@ -25349,175 +26142,274 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     MANAGEMENT: { ar: '👑 Management · الإدارة', en: '👑 Management Cluster' },
   };
 
-  let draftByWeek = {};
+  const draftByWeek = {};
+  let selectedWeekStart = null;
   let lastCloudSyncKey = '';
+  const toast = (msg) => { if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg); };
+  const shiftWeekISO = (iso, d) => {
+    if (bridge() && bridge().shiftWeekISO) return bridge().shiftWeekISO(iso, d);
+    const [y, m, day] = String(iso).split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, day + d)).toISOString().slice(0, 10);
+  };
+  const formatDayParts = (iso, ar) => {
+    if (bridge() && bridge().formatDayParts) return bridge().formatDayParts(iso, ar);
+    const lbl = String(iso).slice(5);
+    return { dowLabel: lbl, dateLabel: lbl, fullLabel: lbl };
+  };
+  const resolveStatus = (p) => (bridge() && bridge().resolveDayStatus
+    ? bridge().resolveDayStatus(p) : { cls: 'is-auto', text: p.ar ? '• تلقائي' : '• Auto', locked: false });
 
-  function toast(msg) {
-    if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg);
-  }
-
-  function dayLabel(iso, ar) {
-    const [y, m, d] = String(iso).split('-').map(Number);
-    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    const arr = ar ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    return `${arr[dow] || ''} ${iso.slice(5)}`;
+  function syncDraftStore(key, draftOrNull) {
+    if (draftOrNull) draftByWeek[key] = draftOrNull;
+    else delete draftByWeek[key];
+    try {
+      const all = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {};
+      if (draftOrNull) all[key] = draftOrNull;
+      else delete all[key];
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+    } catch { /* Storage quota fallback */ }
   }
 
   function getDraft(vs) {
     const key = `${vs.weekStart}:${vs.employeeId}:${vs.positionCode}`;
     if (!draftByWeek[key]) {
+      let stored = null;
+      try { stored = (JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') || {})[key]; } catch { /* Storage fallback */ }
+      const src = (stored && typeof stored === 'object') ? stored : (vs.myPick || {});
       draftByWeek[key] = {
-        offDate: (vs.myPick && vs.myPick.off_date) || null,
-        shiftPicks: (vs.myPick && Array.isArray(vs.myPick.shift_picks)) ? vs.myPick.shift_picks.map((s) => Object.assign({}, s)) : [],
+        offDate: src.offDate ?? src.off_date ?? null,
+        shiftPicks: Array.isArray(src.shiftPicks || src.shift_picks) ? (src.shiftPicks || src.shift_picks).map((s) => Object.assign({}, s)) : [],
+        dirty: Boolean(stored && typeof stored === 'object'),
       };
     }
     return draftByWeek[key];
   }
 
-  function makeAllowTile(val, lbl) {
-    const tile = el('div', 'matrix-allow-tile');
-    tile.append(el('strong', '', String(val)), el('span', '', lbl));
-    return tile;
+  function getActivePresets(vs) {
+    const s = store();
+    if (vs.availableShiftPresets && vs.availableShiftPresets.length) return vs.availableShiftPresets;
+    return s.resolveShiftPresetsForView ? s.resolveShiftPresetsForView(vs) : s.SHIFT_PRESETS;
   }
 
   function renderClusterLevelBanner(viewState, ar) {
-    const card = el('div', 'matrix-level-banner');
+    const det = el('details', 'matrix-level-banner');
+    const summary = el('summary', 'matrix-banner-summary');
     const roleMeta = ROLE_BADGES[viewState.positionCode] || { ar: viewState.positionCode, en: viewState.positionCode };
+    const b = viewState.myBudget || {};
+    const eng = FOH.pointsMeritEngine && FOH.pointsMeritEngine.resolveClusterLevel
+      ? FOH.pointsMeritEngine.resolveClusterLevel(viewState.totalPoints, viewState.positionCode) : null;
+    const pct = eng && eng.nextLevel ? Math.min(100, Math.round((viewState.totalPoints / (viewState.totalPoints + eng.pointsToNext)) * 100)) : 100;
     const head = el('div', 'matrix-banner-top');
     head.append(
-      el('span', 'dayoff-badge approved', ar ? roleMeta.ar : roleMeta.en),
-      el('span', 'dayoff-badge pending', `Level ${viewState.myLevel}`),
-      el('span', 'matrix-pts-pill', ar ? `⚡ ${viewState.totalPoints} نقطة` : `⚡ ${viewState.totalPoints} pts`),
+      el('span', 'dayoff-badge approved', `${ar ? roleMeta.ar : roleMeta.en} · Level ${viewState.myLevel}`),
+      el('span', 'matrix-pts-pill', ar ? `⚡ ${viewState.totalPoints} نقطة ▾` : `⚡ ${viewState.totalPoints} pts ▾`),
     );
-    const eng = FOH.pointsMeritEngine && FOH.pointsMeritEngine.resolveClusterLevel
-      ? FOH.pointsMeritEngine.resolveClusterLevel(viewState.totalPoints, viewState.positionCode)
-      : null;
-    const pct = eng && eng.nextLevel ? Math.min(100, Math.round((viewState.totalPoints / (viewState.totalPoints + eng.pointsToNext)) * 100)) : 100;
     const track = el('div', 'matrix-lvl-track');
     const fill = el('div', 'matrix-lvl-fill');
     fill.style.width = `${pct}%`;
     track.append(fill);
+    const quickAllow = ar
+      ? `عطلة أسبوعية: 1 · شفتات مفضلة: ${b.max_shift_picks || 0} · تبديل/شهر: ${b.monthly_swap_limit || 0}`
+      : `1 OFF day · ${b.max_shift_picks || 0} shift picks · ${b.monthly_swap_limit || 0} swaps/mo`;
+    summary.append(head, track, el('div', 'matrix-banner-quick', quickAllow));
+    const body = el('div', 'matrix-banner-body');
     const nextMsg = eng && eng.nextLevel
-      ? (ar ? `أسبوع ${viewState.weekStart} · باقي ${eng.pointsToNext} نقطة للوصول إلى Level ${eng.nextLevel}` : `Week ${viewState.weekStart} · +${eng.pointsToNext} pts to reach Level ${eng.nextLevel}`)
+      ? (ar ? `أسبوع ${viewState.weekStart} · باقي ${eng.pointsToNext} نقطة للوصول إلى Level ${eng.nextLevel}` : `Week ${viewState.weekStart} · +${eng.pointsToNext} pts to Level ${eng.nextLevel}`)
       : (ar ? `أسبوع ${viewState.weekStart} · وصلت لأعلى مستوى (Level 5)` : `Week ${viewState.weekStart} · Max Level Reached`);
-    const b = viewState.myBudget || {};
     const tiles = el('div', 'matrix-allowance-grid');
-    tiles.append(
-      makeAllowTile(1, ar ? '1 يوم OFF' : '1 OFF Day'),
-      makeAllowTile(b.max_shift_picks || 0, ar ? 'شفتات مفضلة' : 'Shift Picks'),
-      makeAllowTile(b.monthly_swap_limit || 0, ar ? 'تبديلات/شهر' : 'Swaps/Mo'),
-    );
-    card.append(head, track, el('p', 'matrix-lvl-meta', nextMsg), tiles);
-    return card;
-  }
-
-  function renderOffDayStep(viewState, draftState, ar, onRerender) {
-    const box = el('div', 'matrix-step-card');
-    box.append(el('h5', '', ar ? '1️⃣ اختر يوم الـ OFF المتاح لقسمك:' : '1️⃣ Select an Open OFF Day:'));
-    const open = (viewState.availability || []).filter((d) => d.off_available || d.business_date === draftState.offDate);
-    const closed = (viewState.availability || []).filter((d) => !d.off_available && d.business_date !== draftState.offDate);
-    if (!open.length) {
-      box.append(el('p', 'setting-note', ar ? 'اكتملت جميع خانات الـ OFF المتاحة لقسمك هذا الأسبوع.' : 'All OFF slots for your role are full this week.'));
-    } else {
-      const row = el('div', 'matrix-off-grid');
-      open.forEach((d) => {
-        const isSel = draftState.offDate === d.business_date;
-        const btn = el('button', 'date-chip' + (isSel ? ' on' : ''), `${dayLabel(d.business_date, ar)} (${d.off_remaining})`);
-        btn.type = 'button';
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          draftState.offDate = isSel ? null : d.business_date;
-          if (draftState.offDate) {
-            draftState.shiftPicks = draftState.shiftPicks.filter((sp) => sp.business_date !== draftState.offDate);
-          }
-          onRerender();
-        });
-        row.append(btn);
-      });
-      box.append(row);
-    }
-    if (closed.length) {
-      const names = closed.map((d) => dayLabel(d.business_date, ar)).join('، ');
-      box.append(el('small', 'setting-note', ar ? `الأيام المغلقة أو المكتملة لقسمك: ${names}` : `Closed/full OFF days for your role: ${names}`));
-    }
-    return box;
-  }
-
-  function renderShiftDayRow(d, draftState, countsByPreset, viewState, ar, onRerender) {
-    const row = el('div', 'dayoff-item matrix-shift-row');
-    row.append(el('b', '', dayLabel(d.business_date, ar)));
-    const pills = el('div', 'dow-quick-pills');
-    const pickedToday = draftState.shiftPicks.find((s) => s.business_date === d.business_date);
-    const maxPicks = (viewState.myBudget && viewState.myBudget.max_shift_picks) || 0;
-
-    store().SHIFT_PRESETS.forEach((preset) => {
-      const slot = d.shifts && d.shifts[preset.key];
-      const isSelected = Boolean(pickedToday && pickedToday.preset_key === preset.key);
-      if (!slot || (!slot.available && !isSelected)) return;
-      const weeklyCap = (viewState.matrix.max_per_employee_per_week && viewState.matrix.max_per_employee_per_week[preset.key]) || 7;
-      const capReached = !isSelected && (countsByPreset[preset.key] || 0) >= weeklyCap;
-      const maxReached = !isSelected && !pickedToday && draftState.shiftPicks.length >= maxPicks;
-      const label = `${preset.icon} ${ar ? preset.labelAr : preset.labelEn} (${slot.remaining_slots})`;
-      const btn = el('button', 'date-chip' + (isSelected ? ' on' : ''), label);
-      btn.type = 'button';
-      btn.disabled = capReached || maxReached;
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (isSelected) {
-          draftState.shiftPicks = draftState.shiftPicks.filter((s) => s.business_date !== d.business_date);
-        } else {
-          const rest = draftState.shiftPicks.filter((s) => s.business_date !== d.business_date);
-          rest.push({
-            business_date: d.business_date, preset_key: preset.key, preset_id: null,
-            preset_name: ar ? preset.labelAr : preset.labelEn, start_time: preset.start, end_time: preset.end,
-          });
-          draftState.shiftPicks = rest;
-        }
-        onRerender();
-      });
-      pills.append(btn);
+    [[1, ar ? '1 يوم OFF' : '1 OFF'], [b.max_shift_picks || 0, ar ? 'شفتات' : 'Shifts'], [b.monthly_swap_limit || 0, ar ? 'تبديل/شهر' : 'Swaps/Mo']].forEach(([v, l]) => {
+      const tile = el('div', 'matrix-allow-tile');
+      tile.append(el('strong', '', String(v)), el('span', '', l));
+      tiles.append(tile);
     });
-    row.append(pills);
+    body.append(el('p', 'matrix-lvl-meta', nextMsg), tiles);
+    det.append(summary, body);
+    return det;
+  }
+
+  function addOption(parent, value, text, selected, disabled) {
+    const opt = el('option', '', text);
+    opt.value = value;
+    opt.selected = Boolean(selected);
+    opt.disabled = Boolean(disabled);
+    parent.append(opt);
+  }
+
+  function buildDaySelect({ d, draft, countsByPreset, viewState, presets, rosterEntry, isLocked, ar, onApplySelection }) {
+    const sel = el('select', 'in matrix-select emp-row-select');
+    const picked = draft.shiftPicks.find((s) => s.business_date === d.business_date);
+    const alias = { shift_16: 'shift-4pm', shift_17: 'shift-5pm', 'shift-4pm': 'shift_16', 'shift-5pm': 'shift_17' };
+    const pickedPreset = picked ? presets.find((p) => p.key === picked.preset_key || p.key === alias[picked.preset_key]) : null;
+    const isOff = draft.offDate === d.business_date;
+    const maxPicks = (viewState.myBudget && viewState.myBudget.max_shift_picks) || 0;
+    sel.disabled = isLocked;
+
+    addOption(sel, '', rosterEntry ? `📅 ${rosterEntry.preset_name}` : (ar ? '— تلقائي (اختر شفت)' : '— Auto (Tap to pick)'), !isOff && !picked, false);
+    const offLbl = (isOff || d.off_available)
+      ? `🏖️ OFF (${d.off_remaining})`
+      : (d.max_off === 0 ? (ar ? '🏖️ OFF (ذروة)' : '🏖️ OFF (Peak)') : (ar ? '🏖️ OFF (مكتمل)' : '🏖️ OFF (Full)'));
+    addOption(sel, 'off', offLbl, isOff, !isOff && !d.off_available);
+
+    const groupParent = (maxPicks <= 0 && typeof document !== 'undefined') ? el('optgroup', '', '') : sel;
+    if (groupParent !== sel) {
+      groupParent.label = ar ? '🔒 اختيار الشفت يفتح عند Level 2' : '🔒 Shift picks unlock at Level 2';
+      sel.append(groupParent);
+    }
+
+    presets.forEach((preset) => {
+      const slot = d.shifts && d.shifts[preset.key];
+      const isShift = Boolean(pickedPreset && pickedPreset.key === preset.key);
+      const cap = (viewState.matrix.max_per_employee_per_week && viewState.matrix.max_per_employee_per_week[preset.key]) || 7;
+      const capHit = !isShift && (countsByPreset[preset.key] || 0) >= cap;
+      const maxHit = !isShift && !picked && draft.shiftPicks.length >= maxPicks;
+      const reason = maxPicks <= 0 ? '🔒 Lv2+' : (slot && !slot.available && !isShift) ? (ar ? 'مكتمل' : 'Full')
+        : capHit ? (ar ? `حد ${cap}` : `Max ${cap}`) : maxHit ? `${maxPicks}/${maxPicks}` : `${slot ? slot.remaining_slots : 1}`;
+      addOption(groupParent, preset.key, `${preset.icon} ${ar ? preset.labelAr : preset.labelEn} (${reason})`, isShift,
+        !isShift && (maxPicks <= 0 || (slot && !slot.available) || capHit || maxHit));
+    });
+
+    sel.value = isOff ? 'off' : (pickedPreset ? pickedPreset.key : '');
+    sel.addEventListener('change', (e) => {
+      e.stopPropagation();
+      onApplySelection(d.business_date, sel.value || (e.target && e.target.value) || '');
+    });
+    return sel;
+  }
+
+  function renderScheduleDayRow({ d, draft, countsByPreset, viewState, presets, weekApproved, ar, onApplySelection }) {
+    const rosterEntry = viewState.myScheduleByDate ? viewState.myScheduleByDate[d.business_date] : null;
+    const status = resolveStatus({ dateStr: d.business_date, draft, viewState, rosterEntry, ar });
+    const isOff = draft.offDate === d.business_date;
+    const isShift = draft.shiftPicks.some((s) => s.business_date === d.business_date);
+    const stateCls = ['is-approved', 'is-pending', 'is-rejected'].includes(status.cls)
+      ? status.cls : (isOff ? 'is-off' : (isShift ? 'is-shift' : 'is-unpicked'));
+    const row = el('div', `emp-week-row ${stateCls}`.trim());
+    const parts = formatDayParts(d.business_date, ar);
+
+    const head = el('div', 'emp-row-head');
+    const dayCol = el('div', 'emp-row-day');
+    dayCol.append(el('strong', 'emp-row-dow', parts.dowLabel), el('small', 'emp-row-date', parts.dateLabel));
+    if (!isOff && !d.off_available) {
+      dayCol.append(el('span', 'emp-row-tag', d.max_off === 0 ? (ar ? '🚫 ذروة' : 'Peak') : (ar ? '⛔ مكتمل' : 'Full')));
+    }
+    head.append(dayCol, el('span', `emp-row-status ${status.cls}`, status.text));
+
+    const sel = buildDaySelect({ d, draft, countsByPreset, viewState, presets, rosterEntry, isLocked: weekApproved || status.locked, ar, onApplySelection });
+    row.append(head, sel);
     return row;
   }
 
-  function renderShiftPicksStep(viewState, draftState, ar, onRerender) {
-    const box = el('div', 'matrix-step-card');
-    const maxPicks = (viewState.myBudget && viewState.myBudget.max_shift_picks) || 0;
-    box.append(el('h5', '', ar ? `2️⃣ اختر شفتاتك المفضلة (${draftState.shiftPicks.length}/${maxPicks}):` : `2️⃣ Preferred Shifts (${draftState.shiftPicks.length}/${maxPicks}):`));
-    if (maxPicks <= 0) {
-      box.append(el('p', 'setting-note', ar
-        ? '🔒 اختيار الشفتات المفضلة يفتح عند Level 2 (100 نقطة) — يمكنك الآن تثبيت يوم الـ OFF فقط.'
-        : '🔒 Shift selection unlocks at Level 2 (100 pts) — OFF day selection is active.'));
-      return box;
+  function applyDraftChoice({ draft, syncKey, presets, dateStr, chosen, ar }) {
+    if (chosen === 'off') {
+      const hadPrev = draft.offDate && draft.offDate !== dateStr;
+      draft.offDate = dateStr;
+      draft.shiftPicks = draft.shiftPicks.filter((s) => s.business_date !== dateStr);
+      if (hadPrev) toast(ar ? `تم نقل العطلة إلى ${formatDayParts(dateStr, true).fullLabel}` : `OFF moved to ${dateStr}`);
+    } else if (!chosen) {
+      if (draft.offDate === dateStr) draft.offDate = null;
+      draft.shiftPicks = draft.shiftPicks.filter((s) => s.business_date !== dateStr);
+    } else {
+      const preset = presets.find((p) => p.key === chosen);
+      if (!preset) return;
+      if (draft.offDate === dateStr) draft.offDate = null;
+      draft.shiftPicks = draft.shiftPicks.filter((s) => s.business_date !== dateStr).concat([{
+        business_date: dateStr, preset_key: preset.key, preset_id: preset.preset_id || null,
+        preset_name: ar ? preset.labelAr : preset.labelEn, start_time: preset.start, end_time: preset.end,
+      }]);
     }
-    const countsByPreset = {};
-    draftState.shiftPicks.forEach((sp) => { countsByPreset[sp.preset_key] = (countsByPreset[sp.preset_key] || 0) + 1; });
-    store().SHIFT_PRESETS.forEach((preset) => {
-      const cap = (viewState.matrix.max_per_employee_per_week && viewState.matrix.max_per_employee_per_week[preset.key]) || 7;
-      if ((countsByPreset[preset.key] || 0) >= cap && cap < 7) {
-        const lbl = ar ? preset.labelAr : preset.labelEn;
-        box.append(el('p', 'setting-note matrix-cap-alert', ar
-          ? `وصلت للحد الأقصى المسموح (${cap}) لشفت ${lbl} هذا الأسبوع`
-          : `Reached weekly limit (${cap}) for ${lbl} shift`));
-      }
-    });
-    (viewState.availability || []).forEach((d) => {
-      if (d.business_date === draftState.offDate) return;
-      box.append(renderShiftDayRow(d, draftState, countsByPreset, viewState, ar, onRerender));
-    });
-    return box;
+    draft.dirty = true;
+    syncDraftStore(syncKey, draft);
   }
 
   function buildSwapTriggerBtn(viewState, ar, mountRoot, onRefresh) {
-    const btn = el('button', 'btn', ar ? '🔄 طلب تغيير أو تبديل يوم الـ OFF' : '🔄 Request OFF Move or Peer Swap');
+    const btn = el('button', 'btn matrix-submit-btn', ar ? '🔄 طلب تغيير أو تبديل يوم الـ OFF' : '🔄 Request OFF Move or Peer Swap');
     btn.type = 'button';
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const canUseDialog = typeof document !== 'undefined' && typeof document.createElement === 'function' && document.body;
-      FOH.scheduleSwapModal.openSwapOrMoveModal(viewState, onRefresh, canUseDialog ? null : mountRoot);
+      const canDialog = typeof document !== 'undefined' && typeof document.createElement === 'function' && document.body;
+      FOH.scheduleSwapModal.openSwapOrMoveModal(viewState, onRefresh, canDialog ? null : mountRoot);
     });
     return btn;
+  }
+
+  function buildWeekHeaderAndNav({ viewState, days, isApproved, isPending, isRejected, ar, onSwitchWeek }) {
+    const frag = el('div', 'emp-week-top');
+    const head = el('div', 'emp-week-head');
+    const badgeCls = isApproved ? 'approved' : (isRejected ? 'rejected' : (isPending ? 'pending' : 'approved'));
+    const badgeTxt = isApproved ? (ar ? '✅ معتمد من المدير' : '✅ Approved')
+      : isRejected ? (ar ? '❌ مرفوض — عدّل وأرسل' : '❌ Rejected')
+        : isPending ? (ar ? '⏳ بانتظار موافقة المدير' : '⏳ Pending Manager') : (ar ? '📝 مسودة' : '📝 Draft');
+    head.append(el('h4', 'emp-week-title', ar ? '📅 جدولي الأسبوعي' : '📅 Weekly Schedule'), el('span', `dayoff-badge ${badgeCls}`, badgeTxt));
+
+    const nav = el('div', 'emp-week-nav');
+    const prevBtn = el('button', 'emp-week-nav-btn', '‹');
+    prevBtn.type = 'button';
+    prevBtn.dataset.dir = 'prev';
+    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); onSwitchWeek(-7); });
+    const endIso = days.length ? days[days.length - 1].business_date : shiftWeekISO(viewState.weekStart, 6);
+    const nextBtn = el('button', 'emp-week-nav-btn', '›');
+    nextBtn.type = 'button';
+    nextBtn.dataset.dir = 'next';
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); onSwitchWeek(7); });
+    const rangeSpan = el('span', 'emp-week-range', `${viewState.weekStart} — ${endIso}`);
+    rangeSpan.dir = 'ltr';
+    nav.append(prevBtn, rangeSpan, nextBtn);
+    frag.append(head, nav);
+    return frag;
+  }
+
+  function renderWeeklyScheduleCard({ viewState, ar, mountRoot, onRerender, onSwitchWeek, onRefresh }) {
+    const draft = getDraft(viewState);
+    const syncKey = `${viewState.weekStart}:${viewState.employeeId}:${viewState.positionCode}`;
+    const myPick = viewState.myPick;
+    const isApproved = Boolean(myPick && myPick.status === 'approved');
+    const isRejected = Boolean(!draft.dirty && myPick && myPick.status === 'rejected');
+    const isPending = Boolean(!draft.dirty && myPick && myPick.status === 'pending');
+    const days = viewState.availability || [];
+    const presets = getActivePresets(viewState);
+    const maxPicks = (viewState.myBudget && viewState.myBudget.max_shift_picks) || 0;
+    const countsByPreset = {};
+    draft.shiftPicks.forEach((sp) => { countsByPreset[sp.preset_key] = (countsByPreset[sp.preset_key] || 0) + 1; });
+
+    const card = el('div', 'emp-week-card');
+    card.append(buildWeekHeaderAndNav({ viewState, days, isApproved, isPending, isRejected, ar, onSwitchWeek }));
+    if (isRejected && myPick.review_note) {
+      card.append(el('div', 'emp-week-reject-note', ar ? `❌ سبب الرفض: ${myPick.review_note}` : `❌ Rejection reason: ${myPick.review_note}`));
+    }
+    if (isApproved) {
+      card.append(el('p', 'emp-week-sub', ar ? '✅ الجدول معتمد ومثبت — للتعديل اطلب تبديلاً.' : '✅ Approved & synced — request a swap to change.'));
+    }
+
+    const budgetRow = el('div', 'emp-week-budget');
+    budgetRow.append(
+      el('span', `dayoff-badge ${draft.offDate ? 'approved' : 'pending'}`, ar ? `🏖️ العطلة: ${draft.offDate ? '1/1' : '0/1'}` : `🏖️ OFF: ${draft.offDate ? '1/1' : '0/1'}`),
+      el('span', `dayoff-badge ${draft.shiftPicks.length >= maxPicks && maxPicks > 0 ? 'approved' : 'pending'}`, ar ? `🎯 شفتات: ${draft.shiftPicks.length}/${maxPicks}` : `🎯 Shifts: ${draft.shiftPicks.length}/${maxPicks}`),
+    );
+    const rowsEl = el('div', 'emp-week-rows');
+    days.forEach((d) => rowsEl.append(renderScheduleDayRow({
+      d, draft, countsByPreset, viewState, presets, weekApproved: isApproved, ar,
+      onApplySelection: (dateStr, chosen) => { applyDraftChoice({ draft, syncKey, presets, dateStr, chosen, ar }); onRerender(); },
+    })));
+
+    const actions = el('div', 'emp-week-actions');
+    if (isApproved) {
+      actions.append(buildSwapTriggerBtn(viewState, ar, mountRoot, onRefresh));
+    } else {
+      const submitBtn = el('button', 'btn primary matrix-submit-btn', isRejected
+        ? (ar ? '📤 إعادة إرسال الطلب المعدّل للمدير' : '📤 Resubmit Picks to Manager')
+        : (ar ? '📤 إرسال الاختيارات لموافقة المدير' : '📤 Submit for Manager Approval'));
+      submitBtn.type = 'button';
+      submitBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const res = store().submitWeeklyPick({ weekStart: viewState.weekStart, offDate: draft.offDate, shiftPicks: draft.shiftPicks });
+        toast(res.ok ? (ar ? 'تم إرسال اختياراتك وهو الآن بانتظار موافقة المدير' : 'Submitted — pending manager approval') : res.message);
+        if (res.ok) { syncDraftStore(syncKey, null); onRefresh(); }
+      });
+      actions.append(submitBtn);
+      if (myPick && myPick.status === 'pending') actions.append(buildSwapTriggerBtn(viewState, ar, mountRoot, onRefresh));
+    }
+    card.append(budgetRow, rowsEl, actions);
+    return card;
   }
 
   function renderOutgoingSwapsAccordion(viewState, ar) {
@@ -25527,7 +26419,7 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     det.append(el('summary', '', ar ? `📤 طلبات التبديل المرسلة (${reqs.length})` : `📤 Sent Swap Requests (${reqs.length})`));
     reqs.forEach((r) => {
       const txt = ar
-        ? `${r.swap_mode === 'move_to_open' ? 'نقل' : 'تبديل'}: ${dayLabel(r.requester_current_date, true)} ← ${dayLabel(r.target_requested_date, true)} · زميل: ${r.peer_status} · مدير: ${r.manager_status}`
+        ? `${r.swap_mode === 'move_to_open' ? 'نقل' : 'تبديل'}: ${formatDayParts(r.requester_current_date, true).fullLabel} ← ${formatDayParts(r.target_requested_date, true).fullLabel} · زميل: ${r.peer_status} · مدير: ${r.manager_status}`
         : `${r.swap_mode}: ${r.requester_current_date} -> ${r.target_requested_date} · peer: ${r.peer_status} · mgr: ${r.manager_status}`;
       det.append(el('div', 'dayoff-item', txt));
     });
@@ -25536,66 +26428,281 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
 
   function mountEmployeeSchedule(root, inDialog) {
     const ar = isAr();
-    const vs = store().getEmployeeScheduleViewState();
+    const vs = store().getEmployeeScheduleViewState(selectedWeekStart || store().nextWeekStartISO());
     const syncKey = `${vs.weekStart}:${vs.employeeId}:${vs.positionCode}`;
     if (lastCloudSyncKey !== syncKey) {
       lastCloudSyncKey = syncKey;
-      store().syncMatrixFromCloud(vs.weekStart, vs.positionCode).then((data) => { if (data) mountEmployeeSchedule(root, inDialog); });
+      store().syncMatrixFromCloud(vs.weekStart, vs.positionCode).then((data) => {
+        if (data && (selectedWeekStart || store().nextWeekStartISO()) === vs.weekStart) mountEmployeeSchedule(root, inDialog);
+      });
     }
-    const refresh = () => {
-      delete draftByWeek[syncKey];
-      mountEmployeeSchedule(root, inDialog);
-    };
+    const refresh = () => { syncDraftStore(syncKey, null); mountEmployeeSchedule(root, inDialog); };
     if (root.replaceChildren) root.replaceChildren();
     else if (Array.isArray(root.children)) root.children.length = 0;
+
     const incoming = FOH.scheduleSwapModal && FOH.scheduleSwapModal.renderIncomingPeerSwapBanner(vs, refresh);
     if (incoming) root.append(incoming);
     root.append(renderClusterLevelBanner(vs, ar));
 
-    if (vs.myPick && vs.myPick.status === 'approved') {
-      const doneCard = el('div', 'dayoff-item matrix-approved-card');
-      const shiftsTxt = (vs.myPick.shift_picks || []).map((s) => `${dayLabel(s.business_date, ar)}: ${s.preset_name}`).join(' · ');
-      doneCard.append(
-        el('b', '', ar ? `✅ تم اعتماد اختيارك للأسبوع ${vs.weekStart}: OFF ${dayLabel(vs.myPick.off_date, true)}` : `✅ Approved Week ${vs.weekStart}: OFF ${vs.myPick.off_date}`),
-        el('p', 'setting-note', shiftsTxt || (ar ? 'لا توجد شفتات إضافية مختارة' : 'No extra shift picks')),
-        buildSwapTriggerBtn(vs, ar, root, refresh),
-      );
-      root.append(doneCard);
-    } else {
-      const draft = getDraft(vs);
-      root.append(renderOffDayStep(vs, draft, ar, () => mountEmployeeSchedule(root, inDialog)));
-      root.append(renderShiftPicksStep(vs, draft, ar, () => mountEmployeeSchedule(root, inDialog)));
-      const actions = el('div', 'dow-quick-pills');
-      const submitBtn = el('button', 'btn primary matrix-submit-btn', ar ? '📤 إرسال اختيارات الأسبوع للمدير' : '📤 Submit Weekly Picks');
-      submitBtn.type = 'button';
-      submitBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const res = store().submitWeeklyPick({ weekStart: vs.weekStart, offDate: draft.offDate, shiftPicks: draft.shiftPicks });
-        toast(res.ok ? (ar ? 'تم حفظ وإرسال اختياراتك للمدير' : 'Weekly picks submitted to manager') : res.message);
-        if (res.ok) refresh();
-      });
-      actions.append(submitBtn);
-      if (vs.myPick) actions.append(buildSwapTriggerBtn(vs, ar, root, refresh));
-      root.append(actions);
-    }
+    const weekHost = el('div', 'emp-week-host');
+    const drawWeekCard = () => {
+      const curVs = store().getEmployeeScheduleViewState(selectedWeekStart || store().nextWeekStartISO());
+      if (weekHost.replaceChildren) weekHost.replaceChildren();
+      else if (Array.isArray(weekHost.children)) weekHost.children.length = 0;
+      weekHost.append(renderWeeklyScheduleCard({
+        viewState: curVs, ar, mountRoot: root, onRerender: drawWeekCard,
+        onSwitchWeek: (delta) => { selectedWeekStart = shiftWeekISO(curVs.weekStart, delta); mountEmployeeSchedule(root, inDialog); },
+        onRefresh: refresh,
+      }));
+    };
+    drawWeekCard();
+    root.append(weekHost);
+
     const sent = renderOutgoingSwapsAccordion(vs, ar);
     if (sent) root.append(sent);
     if (FOH.employeeSystemGuide && FOH.employeeSystemGuide.renderEmployeeGuideCollapsible) {
-      root.append(FOH.employeeSystemGuide.renderEmployeeGuideCollapsible({
-        ar, positionCode: vs.positionCode, currentLevel: vs.myLevel, totalPoints: vs.totalPoints,
-      }));
+      root.append(FOH.employeeSystemGuide.renderEmployeeGuideCollapsible({ ar, positionCode: vs.positionCode, currentLevel: vs.myLevel, totalPoints: vs.totalPoints }));
     }
   }
 
   function renderEmployeeScheduleSection(inDialog) {
-    const sec = el('section', inDialog ? 'prof-section' : 'card matrix-sec-card');
+    const sec = el('section', inDialog ? 'prof-section' : 'emp-schedule-shell');
     mountEmployeeSchedule(sec, inDialog);
     return sec;
   }
 
-  FOH.scheduleEmployeeView = {
-    renderClusterLevelBanner, renderOffDayStep, renderShiftPicksStep, renderEmployeeScheduleSection,
-  };
+  FOH.scheduleEmployeeView = { renderClusterLevelBanner, renderWeeklyScheduleCard, renderEmployeeScheduleSection };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
+// --- js/domains/tasks/schedule-manager-roster-view.js ---
+// foh-opening/js/domains/tasks/schedule-manager-roster-view.js
+// Manager Mobile Team Schedule Cockpit: Day-by-Shift Roster View, 7-Day Employee Strip & Instant Approvals Trigger
+(function (FOH) {
+  'use strict';
+
+  const { el } = FOH.view;
+  const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
+  const store = () => FOH.scheduleMatrixStore;
+  const bridge = () => FOH.schedulePresetBridge;
+  const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
+
+  let activeWeek = null;
+  let activeDate = null;
+  let activeRole = 'ALL';
+  let viewMode = 'day'; // 'day' | 'employee'
+
+  const toast = (m) => { if (FOH.edit && FOH.edit.toast) FOH.edit.toast(m); };
+
+  function dayParts(iso, ar) {
+    return bridge() && bridge().formatDayParts ? bridge().formatDayParts(iso, ar) : { dowLabel: iso.slice(5), dateLabel: '', fullLabel: iso };
+  }
+
+  function shiftWeek(iso, delta) {
+    return bridge() && bridge().shiftWeekISO ? bridge().shiftWeekISO(iso, delta) : iso;
+  }
+
+  function statusChipMeta(cell, ar) {
+    if (cell.kind === 'off') {
+      if (cell.status === 'pending') return { cls: 'is-pending', text: ar ? '⏳ طلب إجازة' : '⏳ OFF Req' };
+      return { cls: 'is-off', text: ar ? '🏖️ إجازة OFF' : '🏖️ OFF' };
+    }
+    if (cell.status === 'approved') return { cls: 'is-approved', text: ar ? '✅ معتمد' : '✅ Approved' };
+    if (cell.status === 'pending') return { cls: 'is-pending', text: ar ? '⏳ معلق' : '⏳ Pending' };
+    if (cell.status === 'scheduled') return { cls: 'is-roster', text: ar ? '📅 مجدول' : '📅 Roster' };
+    return { cls: 'is-auto', text: ar ? '— غير معين' : '— Open' };
+  }
+
+  function renderHeaderControls({ rosterData, ar, onRerender }) {
+    const wrap = el('div', 'mgr-roster-controls');
+    const titleRow = el('div', 'emp-week-head');
+    const modeSwitch = el('div', 'mgr-mode-switch');
+    [['day', ar ? '📅 حسب اليوم والشفت' : '📅 By Day & Shift'], ['employee', ar ? '👥 جدول الموظفين' : '👥 By Employee']].forEach(([m, lbl]) => {
+      const btn = el('button', 'mgr-mode-btn' + (viewMode === m ? ' is-active' : ''), lbl);
+      btn.type = 'button';
+      btn.addEventListener('click', (e) => { e.stopPropagation(); viewMode = m; onRerender(); });
+      modeSwitch.append(btn);
+    });
+    titleRow.append(el('h4', 'emp-week-title', ar ? '📋 جدول دوام الفريق' : '📋 Team Duty Roster'), modeSwitch);
+
+    const nav = el('div', 'emp-week-nav');
+    const prevBtn = el('button', 'emp-week-nav-btn', '‹');
+    prevBtn.type = 'button';
+    prevBtn.dataset.dir = 'prev';
+    prevBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, -7); activeDate = null; onRerender(); });
+    const endDate = rosterData.weekDates[rosterData.weekDates.length - 1] || rosterData.weekStart;
+    const rangeSpan = el('span', 'emp-week-range', `${rosterData.weekStart} — ${endDate}`);
+    rangeSpan.dir = 'ltr';
+    const nextBtn = el('button', 'emp-week-nav-btn', '›');
+    nextBtn.type = 'button';
+    nextBtn.dataset.dir = 'next';
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, 7); activeDate = null; onRerender(); });
+    nav.append(prevBtn, rangeSpan, nextBtn);
+
+    const roleBar = el('div', 'dow-quick-pills');
+    CLUSTERS.forEach((r) => {
+      const b = el('button', 'date-chip' + (activeRole === r ? ' on' : ''), r === 'ALL' ? (ar ? 'الكل' : 'All') : r);
+      b.type = 'button';
+      b.addEventListener('click', (e) => { e.stopPropagation(); activeRole = r; onRerender(); });
+      roleBar.append(b);
+    });
+
+    wrap.append(titleRow, nav, roleBar);
+    return wrap;
+  }
+
+  function renderDaySnapStrip({ weekDates, staffRows, ar, onSelectDay }) {
+    const strip = el('div', 'mgr-day-strip');
+    weekDates.forEach((dt) => {
+      const parts = dayParts(dt, ar);
+      const pendingN = staffRows.filter((r) => r.days[dt] && r.days[dt].status === 'pending').length;
+      const offN = staffRows.filter((r) => r.days[dt] && r.days[dt].kind === 'off').length;
+      const isActive = activeDate === dt;
+      const pill = el('button', 'mgr-day-pill' + (isActive ? ' is-active' : ''), '');
+      pill.type = 'button';
+      const metaTxt = pendingN > 0 ? `⏳${pendingN}` : (offN > 0 ? `🏖️${offN}` : '');
+      pill.append(el('strong', '', parts.dowLabel), el('small', '', parts.dateLabel));
+      if (metaTxt) pill.append(el('span', 'mgr-day-dot' + (pendingN > 0 ? ' is-pending' : ''), metaTxt));
+      pill.addEventListener('click', (e) => { e.stopPropagation(); onSelectDay(dt); });
+      strip.append(pill);
+    });
+    return strip;
+  }
+
+  function renderShiftStaffRow(emp, cell, ar, onRefresh) {
+    const row = el('div', `dayoff-item mgr-roster-row is-${cell.kind}`);
+    const info = el('div', 'mgr-roster-info');
+    info.append(
+      el('b', '', `${emp.staff_name}`),
+      el('div', 'mgr-roster-meta', `${emp.position_code} · Lv ${emp.level}`),
+    );
+    if (cell.start && cell.kind === 'shift') {
+      const tSpan = el('span', 'mgr-shift-time', cell.end ? `${cell.start} – ${cell.end}` : cell.start);
+      tSpan.dir = 'ltr';
+      info.append(tSpan);
+    }
+
+    const endCol = el('div', 'mgr-roster-end');
+    const st = statusChipMeta(cell, ar);
+    endCol.append(el('span', `emp-row-status ${st.cls}`, st.text));
+    if (cell.status === 'pending' && cell.pickId && FOH.scheduleManagerMobile && FOH.scheduleManagerMobile.reviewWeeklyPick) {
+      const okBtn = el('button', 'mgr-quick-approve', '✓');
+      okBtn.type = 'button';
+      okBtn.title = ar ? 'اعتماد فوري' : 'Quick Approve';
+      okBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const res = FOH.scheduleManagerMobile.reviewWeeklyPick({ pickId: cell.pickId, status: 'approved' });
+        toast(res.ok ? (ar ? `تم اعتماد ${emp.staff_name}` : `Approved ${emp.staff_name}`) : res.message);
+        if (res.ok) onRefresh();
+      });
+      endCol.append(okBtn);
+    }
+    row.append(info, endCol);
+    return row;
+  }
+
+  function renderByDayPanel({ weekDates, filteredStaff, ar, onSelectDay, onRefresh }) {
+    const box = el('div', 'mgr-roster-panel');
+    if (!activeDate || !weekDates.includes(activeDate)) activeDate = weekDates[0];
+
+    const onCount = filteredStaff.filter((s) => s.days[activeDate] && s.days[activeDate].kind === 'shift').length;
+    const offCount = filteredStaff.filter((s) => s.days[activeDate] && s.days[activeDate].kind === 'off').length;
+    const waitCount = filteredStaff.filter((s) => s.days[activeDate] && s.days[activeDate].status === 'pending').length;
+
+    const kpiRow = el('div', 'lr-kpi-row');
+    kpiRow.append(
+      el('span', 'lr-kpi is-ok', ar ? `✅ مداومون: ${onCount}` : `✅ Working: ${onCount}`),
+      el('span', 'lr-kpi', ar ? `🏖️ OFF: ${offCount}` : `🏖️ OFF: ${offCount}`),
+      el('span', `lr-kpi ${waitCount > 0 ? 'is-warn' : ''}`, ar ? `⏳ معلق: ${waitCount}` : `⏳ Pending: ${waitCount}`),
+    );
+    box.append(kpiRow, renderDaySnapStrip({ weekDates, staffRows: filteredStaff, ar, onSelectDay }));
+
+    const groups = new Map();
+    filteredStaff.forEach((emp) => {
+      const cell = emp.days[activeDate] || { kind: 'unassigned', status: 'unassigned', label: '' };
+      const gKey = cell.kind === 'off' ? '__OFF__' : (cell.kind === 'unassigned' ? '__OPEN__' : (cell.label || 'Shift'));
+      if (!groups.has(gKey)) groups.set(gKey, { key: gKey, kind: cell.kind, items: [] });
+      groups.get(gKey).items.push({ emp, cell });
+    });
+
+    const orderedKeys = [...groups.keys()].sort((a, b) => {
+      if (a === '__OFF__') return 1;
+      if (b === '__OFF__') return -1;
+      if (a === '__OPEN__') return 1;
+      if (b === '__OPEN__') return -1;
+      return a.localeCompare(b);
+    });
+
+    orderedKeys.forEach((k) => {
+      const g = groups.get(k);
+      const sec = el('div', 'mgr-shift-group');
+      const gTitle = k === '__OFF__' ? (ar ? `🏖️ في إجازة (OFF) · ${g.items.length}` : `🏖️ Day Off (OFF) · ${g.items.length}`)
+        : k === '__OPEN__' ? (ar ? `⚪ غير معيّنين بعد · ${g.items.length}` : `⚪ Unassigned · ${g.items.length}`)
+          : `🕓 ${k} · ${g.items.length}`;
+      sec.append(el('div', 'mgr-shift-group-head', gTitle));
+      g.items.forEach(({ emp, cell }) => sec.append(renderShiftStaffRow(emp, cell, ar, onRefresh)));
+      box.append(sec);
+    });
+    return box;
+  }
+
+  function renderByEmployeePanel({ weekDates, filteredStaff, ar, onInspectDay }) {
+    const box = el('div', 'mgr-roster-panel');
+    filteredStaff.forEach((emp) => {
+      const card = el('div', 'dayoff-item mgr-emp-week-card');
+      const top = el('div', 'mgr-emp-top');
+      top.append(el('b', '', `👤 ${emp.staff_name}`), el('span', 'dayoff-badge approved', `${emp.position_code} · Lv ${emp.level}`));
+      const strip = el('div', 'mgr-emp-7strip');
+      weekDates.forEach((dt) => {
+        const c = emp.days[dt] || { kind: 'unassigned', status: 'unassigned', shortLabel: '—' };
+        const parts = dayParts(dt, ar);
+        const chip = el('button', `mgr-emp-day-chip is-${c.kind} st-${c.status}`, '');
+        chip.type = 'button';
+        chip.append(el('small', '', parts.dowLabel), el('strong', '', c.shortLabel));
+        chip.addEventListener('click', (e) => { e.stopPropagation(); activeDate = dt; viewMode = 'day'; onInspectDay(); });
+        strip.append(chip);
+      });
+      card.append(top, strip);
+      box.append(card);
+    });
+    return box;
+  }
+
+  function mountManagerRoster(root, onExternalRefresh) {
+    const ar = isAr();
+    const s = store();
+    const state = s.loadMatrixState();
+    const todayDate = (FOH.time && FOH.time.todayISO) ? FOH.time.todayISO() : new Date().toISOString().slice(0, 10);
+    const liveRoster = FOH.liveTodayAttendance && FOH.liveTodayAttendance.getTodayLiveRoster
+      ? FOH.liveTodayAttendance.getTodayLiveRoster(todayDate) : [];
+    const ws = activeWeek || s.nextWeekStartISO();
+    const rosterData = bridge() && bridge().resolveTeamWeekRoster
+      ? bridge().resolveTeamWeekRoster({ weekStart: ws, matrixState: state, todayDate, liveRoster, authAccounts: FOH.authAccountsData })
+      : { weekStart: ws, weekDates: s.datesInIsoWeek(ws).map((d) => d.date), staffRows: [] };
+
+    const filteredStaff = rosterData.staffRows.filter((r) => activeRole === 'ALL' || r.position_code === activeRole);
+    const redraw = () => mountManagerRoster(root, onExternalRefresh);
+    const refreshAll = () => { redraw(); if (onExternalRefresh) onExternalRefresh(); };
+    if (root.replaceChildren) root.replaceChildren();
+    else if (Array.isArray(root.children)) root.children.length = 0;
+
+    root.append(renderHeaderControls({ rosterData, ar, onRerender: redraw }));
+    if (viewMode === 'employee') {
+      root.append(renderByEmployeePanel({ weekDates: rosterData.weekDates, filteredStaff, ar, onInspectDay: redraw }));
+    } else {
+      root.append(renderByDayPanel({ weekDates: rosterData.weekDates, filteredStaff, ar, onSelectDay: (dt) => { activeDate = dt; redraw(); }, onRefresh: refreshAll }));
+    }
+  }
+
+  function renderManagerRosterSection(inDialog, onRefreshOpt) {
+    const sec = el('section', inDialog ? 'prof-section' : 'card matrix-sec-card');
+    mountManagerRoster(sec, onRefreshOpt);
+    return sec;
+  }
+
+  FOH.scheduleManagerRosterView = { renderManagerRosterSection };
 })(window.FOH = window.FOH || {});
 
 </script>
@@ -25613,7 +26720,8 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
 
   let activeRoleFilter = 'ALL';
-  let activeManagerTab = 'live';
+  let activeManagerTab = 'roster';
+  let rejectOpenKey = null;
 
   function toast(msg) {
     if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg);
@@ -25751,6 +26859,56 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     return row;
   }
 
+  const REJECT_PRESETS_AR = ['ضغط الذروة', 'نقص التغطية', 'تجاوز حد الشفت'];
+  const REJECT_PRESETS_EN = ['Peak Demand', 'Short Coverage', 'Cap Exceeded'];
+
+  function makeBtn(cls, label, onClick) {
+    const b = el('button', cls, label);
+    b.type = 'button';
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(b); });
+    return b;
+  }
+
+  function runReview(res, okMsg, onRefresh) {
+    toast(res.ok ? okMsg : res.message);
+    if (res.ok) { rejectOpenKey = null; onRefresh(); }
+  }
+
+  function buildReviewActionBar(opts) {
+    const { rowKey, approveText, ar, onApprove, onReject } = opts;
+    const wrap = el('div', 'mgr-review-wrap');
+    const isOpen = rejectOpenKey === rowKey;
+    const drawer = el('div', 'mgr-reject-drawer');
+    drawer.hidden = !isOpen;
+    const rejBtn = makeBtn(isOpen ? 'btn sec' : 'btn danger', ar ? (isOpen ? 'إغلاق الرفض' : '❌ رفض') : (isOpen ? 'Close' : '❌ Reject'), () => {
+      rejectOpenKey = drawer.hidden ? rowKey : null;
+      drawer.hidden = !rejectOpenKey;
+    });
+    const appBtn = makeBtn('btn primary', approveText, () => { rejectOpenKey = null; onApprove(); });
+    const actions = el('div', 'dow-quick-pills');
+    actions.append(appBtn, rejBtn);
+
+    const input = el('input', 'in mgr-reject-input');
+    input.type = 'text';
+    input.placeholder = ar ? 'سبب الرفض (اختياري للموظف)...' : 'Rejection reason (optional)...';
+    const presetsRow = el('div', 'mgr-reject-presets');
+    (ar ? REJECT_PRESETS_AR : REJECT_PRESETS_EN).forEach((reason) => {
+      const chip = makeBtn('mgr-reject-chip', reason, (b) => {
+        input.value = reason;
+        presetsRow.children.forEach((c) => { c.className = 'mgr-reject-chip' + (c === b ? ' is-active' : ''); });
+      });
+      presetsRow.append(chip);
+    });
+    const confirmRow = el('div', 'dow-quick-pills');
+    confirmRow.append(
+      makeBtn('btn danger', ar ? '❌ تأكيد الرفض' : '❌ Confirm Reject', () => onReject(String(input.value || '').trim() || null)),
+      makeBtn('btn sec', ar ? 'إلغاء' : 'Cancel', () => { rejectOpenKey = null; drawer.hidden = true; }),
+    );
+    drawer.append(presetsRow, input, confirmRow);
+    wrap.append(actions, drawer);
+    return wrap;
+  }
+
   function renderPendingPickRow(pick, ar, onRefresh) {
     const row = el('div', 'dayoff-item matrix-mgr-pick-row');
     const info = el('div', '');
@@ -25761,25 +26919,13 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
         ? `OFF المطلوب: ${dayLabel(pick.off_date, true)}${shiftsTxt ? ' | شفتات: ' + shiftsTxt : ''}`
         : `Requested OFF: ${dayLabel(pick.off_date, false)}${shiftsTxt ? ' | Shifts: ' + shiftsTxt : ''}`),
     );
-    const actions = el('div', 'dow-quick-pills');
-    const appBtn = el('button', 'btn primary', ar ? '✅ اعتماد' : '✅ Approve');
-    appBtn.type = 'button';
-    appBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewWeeklyPick({ pickId: pick.id, status: 'approved' });
-      toast(res.ok ? (ar ? `تم اعتماد جدول ${pick.staff_name}` : `Approved ${pick.staff_name}`) : res.message);
-      if (res.ok) onRefresh();
-    });
-    const rejBtn = el('button', 'btn danger', ar ? '❌ رفض' : '❌ Reject');
-    rejBtn.type = 'button';
-    rejBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewWeeklyPick({ pickId: pick.id, status: 'rejected' });
-      toast(res.ok ? (ar ? `تم رفض طلب ${pick.staff_name}` : `Rejected ${pick.staff_name}`) : res.message);
-      if (res.ok) onRefresh();
-    });
-    actions.append(appBtn, rejBtn);
-    row.append(info, actions);
+    row.append(info, buildReviewActionBar({
+      rowKey: `pick:${pick.id}`,
+      approveText: ar ? '✅ اعتماد' : '✅ Approve',
+      ar,
+      onApprove: () => runReview(reviewWeeklyPick({ pickId: pick.id, status: 'approved' }), ar ? `تم اعتماد جدول ${pick.staff_name}` : `Approved ${pick.staff_name}`, onRefresh),
+      onReject: (reviewNote) => runReview(reviewWeeklyPick({ pickId: pick.id, status: 'rejected', reviewNote }), ar ? `تم رفض طلب ${pick.staff_name}` : `Rejected ${pick.staff_name}`, onRefresh),
+    }));
     return row;
   }
 
@@ -25798,25 +26944,13 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
       el('b', '', `🔄 ${swapModeLabel(req.swap_mode, ar)} · ${req.requester_name}${peerPart}`),
       el('div', '', `${req.position_code} · ${dayLabel(req.requester_current_date, ar)} ← ${dayLabel(req.target_requested_date, ar)}${thirdPart}`),
     );
-    const actions = el('div', 'dow-quick-pills');
-    const appBtn = el('button', 'btn primary', ar ? '✅ اعتماد التبديل' : '✅ Approve Swap');
-    appBtn.type = 'button';
-    appBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewSwapOrMoveRequest({ swapId: req.id, decision: 'approved' });
-      toast(res.ok ? (ar ? 'تم اعتماد التبديل وتحديث الجدول' : 'Swap approved and roster updated') : res.message);
-      if (res.ok) onRefresh();
-    });
-    const rejBtn = el('button', 'btn danger', ar ? '❌ رفض' : '❌ Reject');
-    rejBtn.type = 'button';
-    rejBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const res = reviewSwapOrMoveRequest({ swapId: req.id, decision: 'rejected' });
-      toast(res.ok ? (ar ? 'تم رفض التبديل' : 'Swap rejected') : res.message);
-      if (res.ok) onRefresh();
-    });
-    actions.append(appBtn, rejBtn);
-    row.append(info, actions);
+    row.append(info, buildReviewActionBar({
+      rowKey: `swap:${req.id}`,
+      approveText: ar ? '✅ اعتماد التبديل' : '✅ Approve Swap',
+      ar,
+      onApprove: () => runReview(reviewSwapOrMoveRequest({ swapId: req.id, decision: 'approved' }), ar ? 'تم اعتماد التبديل وتحديث الجدول' : 'Swap approved and roster updated', onRefresh),
+      onReject: (reviewNote) => runReview(reviewSwapOrMoveRequest({ swapId: req.id, decision: 'rejected', reviewNote }), ar ? 'تم رفض التبديل' : 'Swap rejected', onRefresh),
+    }));
     return row;
   }
 
@@ -25851,16 +26985,13 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
     if (root.replaceChildren) root.replaceChildren();
     else if (Array.isArray(root.children)) root.children.length = 0;
 
-    const proxyBtn = el('button', 'btn primary', ar ? '✍️ تسجيل طلب جدول بالنيابة عن موظف (لغير مستخدمي التطبيق)' : '✍️ Record Request on Behalf of Staff');
-    proxyBtn.type = 'button';
-    proxyBtn.style.width = '100%';
-    proxyBtn.style.marginBottom = '10px';
-    proxyBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const proxyBtn = makeBtn('btn primary', ar ? '✍️ تسجيل طلب جدول بالنيابة عن موظف (لغير مستخدمي التطبيق)' : '✍️ Record Request on Behalf of Staff', () => {
       if (FOH.scheduleProxyWizard && FOH.scheduleProxyWizard.openProxyRequestWizard) {
         FOH.scheduleProxyWizard.openProxyRequestWizard(ar, refresh);
       }
     });
+    proxyBtn.style.width = '100%';
+    proxyBtn.style.marginBottom = '10px';
 
     root.append(
       el('h4', '', ar ? '👑 صندوق اعتماد الجدول والتبديلات (مصفوفة الأقسام)' : '👑 Schedule & Swap Approval Inbox (Role Matrix)'),
@@ -25883,34 +27014,24 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
   }
 
   function buildManagerCockpitTabs(opts) {
-    const { livePanel, approvalsPanel, minePanel, ar } = opts;
+    const { rosterPanel, livePanel, approvalsPanel, minePanel, ar } = opts;
     const state = store().loadMatrixState();
     const pendingN = (state.weekly_picks || []).filter((p) => p.status === 'pending').length
       + (state.swap_requests || []).filter((r) => r.manager_status === 'pending_manager' && (r.swap_mode === 'move_to_open' || r.peer_status === 'peer_accepted')).length;
     const bar = el('div', 'matrix-mgr-tabs');
     const items = [];
-    if (livePanel) {
-      items.push({ id: 'live', label: ar ? '⚡ تأكيد الحضور' : '⚡ Live Check-In', panel: livePanel });
-    }
-    items.push(
-      { id: 'approvals', label: ar ? `📥 الاعتمادات (${pendingN})` : `📥 Approvals (${pendingN})`, panel: approvalsPanel },
-      { id: 'mine', label: ar ? '🗓️ جدولي والدليل' : '🗓️ My Picks & Guide', panel: minePanel },
-    );
-    if (!items.some((it) => it.id === activeManagerTab)) {
-      activeManagerTab = items[0] ? items[0].id : 'approvals';
-    }
-    const apply = () => {
-      items.forEach((it) => {
-        if (it.btn) it.btn.className = 'matrix-mgr-tab' + (activeManagerTab === it.id ? ' is-active' : '');
-        if (it.panel) it.panel.hidden = activeManagerTab !== it.id;
-      });
-    };
+    if (rosterPanel) items.push({ id: 'roster', label: ar ? '📅 الجدول' : '📅 Roster', panel: rosterPanel });
+    items.push({ id: 'approvals', label: ar ? `📥 الاعتمادات (${pendingN})` : `📥 Approvals (${pendingN})`, panel: approvalsPanel });
+    if (livePanel) items.push({ id: 'live', label: ar ? '⚡ الحضور' : '⚡ Check-In', panel: livePanel });
+    items.push({ id: 'mine', label: ar ? '🗓️ جدولي' : '🗓️ My Picks', panel: minePanel });
+    if (!items.some((it) => it.id === activeManagerTab)) activeManagerTab = items[0] ? items[0].id : 'approvals';
+    const apply = () => items.forEach((it) => {
+      if (it.btn) it.btn.className = 'matrix-mgr-tab' + (activeManagerTab === it.id ? ' is-active' : '');
+      if (it.panel) it.panel.hidden = activeManagerTab !== it.id;
+    });
     items.forEach((it) => {
-      const b = el('button', 'matrix-mgr-tab', it.label);
-      b.type = 'button';
-      b.addEventListener('click', (e) => { e.stopPropagation(); activeManagerTab = it.id; apply(); });
-      it.btn = b;
-      bar.append(b);
+      it.btn = makeBtn('matrix-mgr-tab', it.label, () => { activeManagerTab = it.id; apply(); });
+      bar.append(it.btn);
     });
     apply();
     return bar;
@@ -26683,14 +27804,22 @@ body.dark .lr-inline-drawer { background: rgba(245, 158, 11, 0.12); }
 
     if (isMgrView) {
       const canVerifyLive = Boolean(FOH.roleIdentity && FOH.roleIdentity.hasLeadershipPerm && FOH.roleIdentity.hasLeadershipPerm('canManageLiveAttendance'));
+      const rosterPanel = FOH.scheduleManagerRosterView ? el('div', 'matrix-panel-group') : null;
       const livePanel = canVerifyLive ? el('div', 'matrix-panel-group') : null;
       const approvalsPanel = el('div', 'matrix-panel-group');
-      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog));
-      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog));
+      const refreshMgr = () => {
+        if (rosterPanel && FOH.scheduleManagerRosterView) {
+          if (rosterPanel.replaceChildren) rosterPanel.replaceChildren();
+          rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
+        }
+      };
+      if (rosterPanel && FOH.scheduleManagerRosterView) rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
+      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog, refreshMgr));
+      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog, refreshMgr));
       if (FOH.scheduleManagerMobile && FOH.scheduleManagerMobile.buildManagerCockpitTabs) {
-        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ livePanel, approvalsPanel, minePanel, ar }));
+        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ rosterPanel, livePanel, approvalsPanel, minePanel, ar }));
       }
-      wrap.append(...(livePanel ? [livePanel, approvalsPanel] : [approvalsPanel]));
+      wrap.append(...[rosterPanel, approvalsPanel, livePanel].filter(Boolean));
     }
     wrap.append(minePanel);
     return wrap;

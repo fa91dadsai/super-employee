@@ -58,6 +58,7 @@
     return {
       employeeId: staffId,
       staffId,
+      uname,
       staffName: String(sess.displayName || sess.username || (FOH.state && FOH.state.me && FOH.state.me.name) || 'Staff'),
       positionCode,
       isManager: Boolean(sess.isManager || superRole === 'super_manager'),
@@ -114,9 +115,11 @@
       const offRem = Math.max(0, maxOff - offTaken);
       const sq = (matrix.daily_shift_quotas && matrix.daily_shift_quotas[dow]) || { morning: 1, shift_16: 2, shift_17: 1 };
       const shifts = {};
-      for (const k of ['morning', 'shift_16', 'shift_17']) {
+      const keySet = new Set(Object.keys(sq).concat(Array.isArray(matrix.shift_ids) ? matrix.shift_ids : []));
+      for (const k of keySet) {
+        if (!k || k === 'off') continue;
         const taken = active.filter((p) => (p.shift_picks || []).some((s) => s.business_date === date && s.preset_key === k)).length;
-        const maxSlots = sq[k] || 0;
+        const maxSlots = sq[k] != null ? sq[k] : 1;
         const rem = Math.max(0, maxSlots - taken);
         const pickedByMe = Boolean(employeeId && active.some((p) => p.employee_id === employeeId && (p.shift_picks || []).some((s) => s.business_date === date && s.preset_key === k)));
         shifts[k] = { max_slots: maxSlots, taken_slots: taken, remaining_slots: rem, available: maxSlots > 0 && (rem > 0 || pickedByMe) };
@@ -153,7 +156,9 @@
       const day = byDate[sp.business_date];
       if (!day) return fail('OUTSIDE_WEEK', 'Shift date is outside week');
       const slot = day.shifts[sp.preset_key];
-      if (!slot || slot.remaining_slots <= 0 || slot.max_slots <= 0) return fail('SHIFT_SLOT_FULL', 'Shift slot is full');
+      const importedOk = !slot && typeof FOH.schedulePresetBridge !== 'undefined'
+        && FOH.schedulePresetBridge.resolveImportedPresets({ matrix, state: loadMatrixState() }).some((p) => p.key === sp.preset_key);
+      if (!importedOk && (!slot || slot.remaining_slots <= 0 || slot.max_slots <= 0)) return fail('SHIFT_SLOT_FULL', 'Shift slot is full');
       const nextCnt = (perPreset[sp.preset_key] || 0) + 1;
       const weeklyMax = (matrix.max_per_employee_per_week && matrix.max_per_employee_per_week[sp.preset_key]) || 7;
       if (nextCnt > weeklyMax) return fail('EMPLOYEE_WEEKLY_SHIFT_CAP', `Weekly limit of ${weeklyMax} for ${sp.preset_key} exceeded`);
@@ -191,22 +196,42 @@
     if (FOH.cloudSync && FOH.cloudSync.apiCall) FOH.cloudSync.apiCall(method, url, body);
   }
 
+  function resolveShiftPresetsForView(viewState, stateOpt) {
+    const bridge = FOH.schedulePresetBridge;
+    const state = stateOpt || loadMatrixState();
+    if (bridge && bridge.resolveImportedPresets) {
+      const list = bridge.resolveImportedPresets({ matrix: viewState && viewState.matrix, state });
+      if (list.length) return list;
+    }
+    return SHIFT_PRESETS;
+  }
+
   function getEmployeeScheduleViewState(weekStartOpt, positionCodeOpt) {
     const ctx = resolveEmployeeContext();
     const state = loadMatrixState();
     const weekStart = weekStartOpt || nextWeekStartISO();
     const positionCode = normalizeRoleCode(positionCodeOpt || ctx.positionCode);
-    const matrix = (state.role_matrices && state.role_matrices[positionCode]) || defaultRoleScheduleMatrix(positionCode);
-    const totalPoints = Number((state.points_by_employee && state.points_by_employee[ctx.employeeId]) || 0);
+    const bridge = FOH.schedulePresetBridge;
+    let matrix = (state.role_matrices && state.role_matrices[positionCode]) || defaultRoleScheduleMatrix(positionCode);
+    if (bridge && bridge.mergeDesktopMatrixIntoCluster) matrix = bridge.mergeDesktopMatrixIntoCluster(matrix, positionCode);
+
+    const ptsMap = state.points_by_employee || {};
+    const totalPoints = Number(ptsMap[ctx.employeeId] != null ? ptsMap[ctx.employeeId] : (ptsMap['staff_' + (ctx.uname || '')] || 0));
     const myLevel = resolveLevelFromPoints(totalPoints, matrix.level_rules);
     const rolePicks = (state.weekly_picks || []).filter((p) => p.week_start === weekStart && normalizeRoleCode(p.position_code) === positionCode);
     const swaps = (state.swap_requests || []).filter((r) => r.week_start === weekStart && normalizeRoleCode(r.position_code) === positionCode);
     const usedMonthlySwaps = (state.swap_requests || []).filter(
       (r) => r.requester_employee_id === ctx.employeeId && String(r.created_at || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
     ).length;
+    const weekDates = datesInIsoWeek(weekStart).map((d) => d.date);
+    const todayRoster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
+    const myScheduleByDate = bridge && bridge.resolveMyWeekScheduleMap
+      ? bridge.resolveMyWeekScheduleMap({ weekDates, state, employeeId: ctx.employeeId, staffName: ctx.staffName, todayRoster })
+      : {};
+    const availableShiftPresets = resolveShiftPresetsForView({ matrix }, state);
     return {
       weekStart, positionCode, employeeId: ctx.employeeId, staffName: ctx.staffName, totalPoints, myLevel,
-      myBudget: (matrix.level_rules || LEVEL_RULES)[String(myLevel)], matrix,
+      myBudget: (matrix.level_rules || LEVEL_RULES)[String(myLevel)], matrix, availableShiftPresets, myScheduleByDate,
       availability: computeRoleWeekAvailability({ matrix, weekStart, weeklyPicks: state.weekly_picks, swapRequests: state.swap_requests, employeeId: ctx.employeeId }),
       myPick: rolePicks.find((p) => p.employee_id === ctx.employeeId) || null, rolePicks,
       myIncomingSwaps: swaps.filter((r) => r.target_employee_id === ctx.employeeId && r.peer_status === 'pending_peer'),
@@ -225,6 +250,8 @@
     state.role_matrices = Object.assign({}, state.role_matrices, res.data.matrices || {});
     state.weekly_picks = (state.weekly_picks || []).filter((p) => p.week_start !== ws).concat(res.data.weekly_picks || []);
     state.swap_requests = (state.swap_requests || []).filter((r) => r.week_start !== ws).concat(res.data.swap_requests || []);
+    if (Array.isArray(res.data.schedule_shifts) && res.data.schedule_shifts.length) state.schedule_shifts = res.data.schedule_shifts;
+    if (Array.isArray(res.data.my_week_assignments)) state.my_week_assignments = res.data.my_week_assignments;
     state.points_by_employee = state.points_by_employee || {};
     for (const sc of (res.data.cluster_scores || [])) state.points_by_employee[sc.employee_id] = sc.total_points;
     saveMatrixState(state);
@@ -315,7 +342,7 @@
   FOH.scheduleMatrixStore = {
     SHIFT_PRESETS, resolveEmployeeContext, nextWeekStartISO, datesInIsoWeek, normalizeRoleCode,
     defaultLevelRules, defaultRoleScheduleMatrix, resolveLevelFromPoints, computeRoleWeekAvailability,
-    validateWeeklySchedulePick, loadMatrixState, saveMatrixState, getEmployeeScheduleViewState,
-    syncMatrixFromCloud, submitWeeklyPick, createSwapOrMoveRequest, respondToSwapRequest,
+    validateWeeklySchedulePick, loadMatrixState, saveMatrixState, resolveShiftPresetsForView,
+    getEmployeeScheduleViewState, syncMatrixFromCloud, submitWeeklyPick, createSwapOrMoveRequest, respondToSwapRequest,
   };
 })(window.FOH = window.FOH || {});
