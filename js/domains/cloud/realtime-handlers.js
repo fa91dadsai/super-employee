@@ -112,33 +112,13 @@
     if (FOH.app && FOH.app.render) FOH.app.render();
   }
 
-  function handleTaskTickedBroadcast(data, S) {
-    if (!data.itemId) return;
-    if (data.checked) {
-      S.run.checked[data.itemId] = data.at || FOH.time.nowHM();
-    } else {
-      delete S.run.checked[data.itemId];
-    }
-    if (data.sheetType === 'closing') {
-      try {
-        const cr = FOH.safeJsonParse(localStorage.getItem('foh-opening.closingRun.' + S.date), '{}');
-        cr.checked = cr.checked || {};
-        if (data.checked) cr.checked[data.itemId] = S.run.checked[data.itemId];
-        else delete cr.checked[data.itemId];
-        localStorage.setItem('foh-opening.closingRun.' + S.date, JSON.stringify(cr));
-      } catch { /* Closing run storage quota fallback */ }
-    } else if (data.sheetType === 'mid') {
-      try {
-        const mr = FOH.safeJsonParse(localStorage.getItem('foh-opening.midRun.' + S.date), '{}');
-        mr.checked = mr.checked || {};
-        if (data.checked) mr.checked[data.itemId] = S.run.checked[data.itemId];
-        else delete mr.checked[data.itemId];
-        localStorage.setItem('foh-opening.midRun.' + S.date, JSON.stringify(mr));
-      } catch { /* Mid run storage quota fallback */ }
-    } else {
-      FOH.store.saveRun(S.date, S.run);
-    }
-    if (FOH.app && FOH.app.render) FOH.app.render();
+  // Realtime is a hint only: server bootstrap stays the source of truth for ticks, counts and breakage.
+  function requestResync() {
+    if (FOH.cloudSync && FOH.cloudSync.scheduleResync) FOH.cloudSync.scheduleResync();
+  }
+
+  function handleTaskTickedBroadcast(data) {
+    if (data.itemId) requestResync();
   }
 
   function handleLastOrderBroadcast(data, ar) {
@@ -220,18 +200,43 @@
     if (FOH.app && FOH.app.render) FOH.app.render();
   }
 
+  const MAX_AGE_MS = 10 * 60000;
+  const KNOWN_TYPES = ['TASK_ASSIGNED', 'TASK_TICKED', 'LAST_ORDER_TRIGGERED', 'RESTAURANT_CLOSED', 'SHIFT_SEALED',
+    'SHIFT_SEAL_ACKNOWLEDGED', 'SHIFT_SEAL_DISPUTED', 'QUICK_REPLENISH_TRIGGERED', 'INVENTORY_COUNT_SUBMITTED', 'BREAKAGE_REPORTED'];
+
+  // Drops cross-branch, stale, own-echo and malformed payloads; text fields become bounded strings.
+  function acceptPayload(data, sess) {
+    if (!data || typeof data !== 'object' || !KNOWN_TYPES.includes(data.type)) return false;
+    if (!sess || data._tenantId !== sess.tenantId || data._branchId !== sess.branchId) return false;
+    if (!Number.isFinite(data._sentAt) || Math.abs(Date.now() - data._sentAt) > MAX_AGE_MS) return false;
+    if (sess.userId && data._senderUserId === sess.userId) return false;
+    Object.keys(data).forEach((k) => {
+      if (typeof data[k] === 'string') data[k] = data[k].slice(0, 300);
+    });
+    return true;
+  }
+
+  function sanitizeAssignedItem(item) {
+    if (!item || typeof item !== 'object' || typeof item.id !== 'string' || typeof item.text !== 'string') return null;
+    const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    return { id: str(item.id, 80), text: str(item.text, 300), textAr: str(item.textAr, 300), due: str(item.due, 5),
+      sectionId: str(item.sectionId, 80), assignedRoleKey: str(item.assignedRoleKey, 40), assignedRoleLabel: str(item.assignedRoleLabel, 80),
+      assignedUsername: str(item.assignedUsername, 80) };
+  }
+
   function handleIncomingBroadcast(data) {
-    if (!data || !data.type) return;
-    const ar = FOH.i18n ? FOH.i18n.lang === 'ar' : true;
     const sess = typeof getSession === 'function' ? getSession() : null;
-    const curUser = (sess && sess.username ? sess.username.toLowerCase() : 'fadi');
+    if (!acceptPayload(data, sess)) return;
+    const ar = FOH.i18n ? FOH.i18n.lang === 'ar' : true;
+    const curUser = sess.username ? String(sess.username).toLowerCase() : '';
     const curRole = typeof getCurrentSuperRoleKey === 'function' ? getCurrentSuperRoleKey() : 'staff';
     const S = FOH.state;
 
     if (data.type === 'TASK_ASSIGNED') {
+      data.item = sanitizeAssignedItem(data.item);
       handleTaskAssignedBroadcast(data, { curUser, curRole, ar, S });
     } else if (data.type === 'TASK_TICKED') {
-      handleTaskTickedBroadcast(data, S);
+      handleTaskTickedBroadcast(data);
     } else if (data.type === 'LAST_ORDER_TRIGGERED') {
       handleLastOrderBroadcast(data, ar);
     } else if (data.type === 'RESTAURANT_CLOSED') {
@@ -246,8 +251,10 @@
       handleQuickReplenishBroadcast(data, ar);
     } else if (data.type === 'INVENTORY_COUNT_SUBMITTED') {
       handleInventoryCountSubmittedBroadcast(data, ar);
+      requestResync();
     } else if (data.type === 'BREAKAGE_REPORTED') {
       handleBreakageReportedBroadcast(data, ar);
+      requestResync();
     }
   }
 

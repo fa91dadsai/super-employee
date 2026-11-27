@@ -13,6 +13,15 @@
   const M = () => FOH.invManage;
   const fmt = (n) => (n === null || n === undefined ? '—' : String(n));
 
+  function attachPhoto(img, localId, remote) {
+    if (FOH.cloudHydrate && FOH.cloudHydrate.showPhoto) {
+      FOH.cloudHydrate.showPhoto(img, localId, remote);
+      return;
+    }
+    if (localId && FOH.photos && FOH.photos.show) FOH.photos.show(img, localId);
+    else img.hidden = true;
+  }
+
   // One row per active variant (a submitted recount wins), plus mix-up check:
   // variants off in opposite directions while the item total is fine.
   function itemRows(item, first, again) {
@@ -62,6 +71,7 @@
     const again = isLegacy ? arguments[3] : opts.again;
     const sums = isLegacy ? arguments[4] : opts.sums;
     const isBlindForMe = IS.hasPendingBlindCount && IS.hasPendingBlindCount(S.inv, S.tpl, S.date, S.me && S.me.staffId, cat.id);
+    const week = M() && M().weekKey ? IS.week(S.inv, M().weekKey()) : null;
 
     c.append(row(t('variantCol'), '', [t('exp'), '✅', '🔧', '❌', t('diff')].map((x) => el('span', '', x)), 'h'));
     const flagged = [];
@@ -72,15 +82,21 @@
       if (multi) c.append(row(nm(item), '', [], 'item-h'));
       rows.forEach((r) => {
         const l = r.l || {};
-        const notes = [r.fromAgain ? '↻ ' + t('again') : '', l.unsure ? '🤔' : '', l.photo ? '📷' : ''].filter(Boolean).join(' ');
+        const hasPhoto = Boolean(l.photo || l.hasPhoto || l.has_photo);
+        const notes = [r.fromAgain ? '↻ ' + t('again') : '', l.unsure ? '🤔' : '', hasPhoto ? '📷' : ''].filter(Boolean).join(' ');
         const label = multi ? IS.variantLabel(item, r.v) : nm(item);
         const expDisplay = isBlindForMe ? '🔒' : fmt(r.expected);
         const cells = [expDisplay, fmt(l.good), fmt(l.repair), fmt(l.writeoff)].map((x) => el('span', '', x));
         const diffSpan = isBlindForMe ? el('span', '', '🔒') : diffCell(r);
         const line = row(label, notes, [...cells, diffSpan], r.mix ? 'mix' : r.flagged ? 'flagrow' : '');
-        if (l.photo) {
+        if (hasPhoto) {
           const img = el('img', 'thumb');
-          FOH.photos.show(img, l.photo);
+          const modeQ = r.fromAgain ? '&mode=recount' : '';
+          const remote = week && week.cloudId ? {
+            kind: 'inventory_week', id: week.cloudId,
+            query: '?category_id=' + encodeURIComponent(cat.id) + '&variant_id=' + encodeURIComponent(r.v.id) + modeQ,
+          } : null;
+          attachPhoto(img, l.photo || '', remote);
           line.firstChild.append(img);
         }
         c.append(line);
@@ -159,9 +175,10 @@
       const r = el('div', 'rs brk');
       const name = el('span', 'n', (b.cond === 'repair' ? '🔧 ' : '❌ ') + label);
       name.append(el('small', '', [b.by, b.at, b.note].filter(Boolean).join(' · ')));
-      if (b.photo) {
+      if (b.photo || b.hasPhoto) {
         const img = el('img', 'thumb');
-        FOH.photos.show(img, b.photo);
+        const remote = b.cloudId ? { kind: 'breakage', id: b.cloudId } : null;
+        attachPhoto(img, b.photo || '', remote);
         name.append(img);
       }
       r.append(name, el('span', 'inv-brk-qty', '×' + String(b.qty)));

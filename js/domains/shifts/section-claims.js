@@ -7,8 +7,6 @@
   const S = FOH.state;
   const { t } = FOH.i18n;
   const { el } = FOH.view;
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
   const CLAIMS_KEY = 'foh-opening.claims.v1';
   const SIGNOFF_KEY = 'foh-opening.signoffs.v1';
 
@@ -24,14 +22,21 @@
     return FOH.sheetState ? FOH.sheetState.getSheetType() : 'opening';
   }
 
-  function apiCall(u, m, d) {
-    return FOH.cloudSync ? FOH.cloudSync.apiCall(u, m, d) : Promise.resolve(null);
+  // Outbox lane: body matches the server's strict ClaimSectionBody exactly.
+  function queueClaim(sheetType, sectionId, claimed, userName) {
+    if (!FOH.cloudOutbox || !FOH.cloudOutbox.enqueue) return;
+    const businessDate = S.date || FOH.time.businessDateISO();
+    const body = { business_date: businessDate, sheet_type: sheetType, section_id: sectionId, claimed, user_name: String(userName).slice(0, 120) };
+    if (FOH.cloudOutbox.enqueue({ method: 'POST', path: '/v1/foh-opening/runs/claim-section', body, businessDate, sheetType })) {
+      FOH.cloudOutbox.flush();
+    }
   }
 
   function loadClaims() {
     try {
       return FOH.safeJsonParse(localStorage.getItem(CLAIMS_KEY), '{}');
-    } catch {
+    } catch (err) {
+      /* Corrupted claims JSON: start empty */
       return {};
     }
   }
@@ -83,13 +88,7 @@
           delete claims[runKey][sid];
         }
         saveClaims(claims);
-        apiCall('POST', '/v1/foh-opening/runs/claim-section', {
-          business_date: S.date,
-          sheet_type: sheetType,
-          section_id: sid,
-          claim: nextClaim,
-          by_name: myName,
-        });
+        queueClaim(sheetType, sid, nextClaim, myName);
         FOH.app.render();
       });
 
@@ -108,7 +107,8 @@
   function loadSignoffs() {
     try {
       return FOH.safeJsonParse(localStorage.getItem(SIGNOFF_KEY), '{}');
-    } catch {
+    } catch (err) {
+      /* Corrupted signoff JSON: start empty */
       return {};
     }
   }

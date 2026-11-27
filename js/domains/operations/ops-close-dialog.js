@@ -26,8 +26,6 @@
   const loadOpsConfig = () => (FOH.opsConfigStore && FOH.opsConfigStore.loadOpsConfig ? FOH.opsConfigStore.loadOpsConfig() : (FOH.opsConfigStore && FOH.opsConfigStore.DEFAULT_OPS_CONFIG) || {});
   const toBizMinutes = (hm) => (FOH.opsConfigStore && FOH.opsConfigStore.toBizMinutes ? FOH.opsConfigStore.toBizMinutes(hm) : 0);
   const renderOpsLifecycleBar = () => (FOH.opsLifecycle && FOH.opsLifecycle.renderOpsLifecycleBar ? FOH.opsLifecycle.renderOpsLifecycleBar() : null);
-  const loadTipsData = () => (FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : null);
-  const saveTipsData = (d) => (FOH.tipsStore && FOH.tipsStore.saveTipsData ? FOH.tipsStore.saveTipsData(d) : null);
   const activateClosingSheet = (d) => (FOH.opsLifecycle && FOH.opsLifecycle.activateClosingSheet ? FOH.opsLifecycle.activateClosingSheet(d) : null);
   const ensureUpgradedClosingSections = () => (FOH.opsLifecycle && FOH.opsLifecycle.ensureUpgradedClosingSections ? FOH.opsLifecycle.ensureUpgradedClosingSections() : null);
   const isClosingSheetActive = () => (FOH.opsLifecycle && FOH.opsLifecycle.isClosingSheetActive ? FOH.opsLifecycle.isClosingSheetActive() : false);

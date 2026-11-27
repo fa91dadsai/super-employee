@@ -1,0 +1,328 @@
+/* foh-opening/css/phase1-ops.css — Dual-Theme Semantic Styles for Phase 1 Navigation, Simple Schedule & Open Wallet */
+:root {
+  --surface-elevated: var(--card);
+}
+body.dark {
+  --surface-elevated: var(--line);
+}
+
+/* Single-line touch bottom bar labels & tactile minimums */
+.app-bottom-bar .tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.app-bottom-bar .tab-badge[hidden] {
+  display: none !important;
+}
+.rcv-step-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.mgr-cockpit-header {
+  max-height: 88px;
+}
+
+/* Simple confirmed weekly schedule + Day-Off */
+.schedule-simple-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: calc(var(--tab-bar-height, 68px) + env(safe-area-inset-bottom, 16px));
+}
+.simple-week-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.simple-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.simple-week-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.simple-week-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.simple-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.simple-day-date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.simple-day-date strong {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.simple-day-date small {
+  font-size: 0.72rem;
+  color: var(--ink2);
+}
+.simple-dayoff-box {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 10px 12px;
+}
+.simple-dayoff-box summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+/* Open Tip Week (strictly read-only attendance + advances) */
+.open-week-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+}
+.open-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.open-week-banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.open-week-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.open-week-day-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+.open-week-day-chip.is-worked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.open-week-day-chip.is-late {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.open-week-day-chip.is-off {
+  opacity: 0.82;
+}
+.open-week-day-chip small {
+  font-size: 0.72rem;
+  color: var(--ink2);
+}
+.open-week-day-chip span {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.open-week-advances {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.open-week-adv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+/* Mode toggle contrast parity & Floor Hub / Profile containers */
+.tips-cloud-tabs .btn.active {
+  background: var(--accent);
+  color: var(--card);
+  border-color: var(--accent);
+}
+.tips-cloud-tabs .btn.ghost {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.pending-decisions-drawer {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 10px 12px;
+}
+.pending-decisions-drawer summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  cursor: pointer;
+}
+.profile-page-shell,
+.floor-hub-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 16px));
+}
+.hub-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hub-quick-grid .btn {
+  min-height: 48px;
+}
+
+/* Phase 1C Manager Workbenches, Receiving Touch Targets & Warehouse Dispatch Log */
+.ord-stepper-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.dispatch-confirm-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--amber);
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+.dispatch-log-list,
+.roster-cloud-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dispatch-log-card {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.dispatch-log-card summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dispatch-log-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.dispatch-log-line {
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+.dispatch-log-note {
+  font-size: 0.84rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-elevated);
+}
+.roster-compact-head .emp-week-nav {
+  margin-top: 6px;
+}
+.roster-compact-head .emp-week-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.roster-compact-head .mgr-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 4px;
+}
+.roster-compact-head .mgr-mode-btn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.74rem;
+  padding: 8px 4px;
+  min-height: 44px;
+}
+.roster-builder-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.roster-builder-bar .btn { min-height: 44px; }
+.roster-conflict-cell {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.pending-decision-row,
+.floor-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pending-decision-row {
+  padding: 8px 0;
+  border-top: 1px dashed var(--line);
+}
+.pending-breakage-card {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+}
+.pending-breakage-card summary {
+  min-height: 44px;
+  font-size: 0.86rem;
+}
+.pending-breakage-photo {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+  margin-top: 6px;
+}

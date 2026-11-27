@@ -15,11 +15,11 @@
 
   const time = (FOH.time = Object.assign(FOH.time || {}, {
     todayISO: () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); },
-    businessDateISO: (now = new Date()) => {
+    businessDateISO: (FOH.time && FOH.time.businessDateISO) || ((now = new Date()) => {
       const d = new Date(now);
       if (d.getHours() < 6) d.setDate(d.getDate() - 1);
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    },
+    }),
     nowHM: () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); },
     minutesUntil: (hm) => {
       const [h, m] = hm.split(':').map(Number);

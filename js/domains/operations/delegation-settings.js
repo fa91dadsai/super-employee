@@ -23,22 +23,27 @@
   }
 
   function getOperationalStaffList(ar) {
-    const staffList = [
-      ['sara', ar ? 'سارة خوري (سوبر ويتر)' : 'Sara Khoury (Super Waiter)', '⭐ Waiter'],
-      ['ali', ar ? 'علي حسن (سوبر كابتن)' : 'Ali Hassan (Super Captain)', '🎖️ Captain'],
-      ['maher', ar ? 'ماهر زيد (سوبر بارتندر)' : 'Maher Zaid (Super Bartender)', '🍸 Bartender'],
-      ['fadi', ar ? 'فادي المصري (سوبر مانجر)' : 'Fadi Al-Masri (Super Manager)', '👑 Manager'],
-    ];
-    const seenU = new Set(staffList.map((s) => s[0]));
+    const staffList = [];
+    const seenU = new Set();
+    const addEntry = (u, disp, rName) => {
+      const clean = String(u || '').toLowerCase().trim();
+      if (!clean || seenU.has(clean)) return;
+      seenU.add(clean);
+      staffList.push([clean, disp, rName]);
+    };
     const staffArr = (S().tpl && S().tpl.staff) || [];
     staffArr.forEach((st) => {
-      const u = (st.username || (st.name || '').split(' ')[0] || st.id || '').toLowerCase().trim();
-      if (u && !seenU.has(u)) {
-        seenU.add(u);
-        const rName = roleName(st.role) || 'Staff';
-        const disp = st.name + (st.nickname ? ' (' + st.nickname + ')' : '');
-        staffList.push([u, disp, rName]);
-      }
+      if (!st || st.active === false || st.archived === true) return;
+      const u = st.username || (st.name || '').split(' ')[0] || st.id;
+      const disp = (st.name || u) + (st.nickname ? ' (' + st.nickname + ')' : '');
+      addEntry(u, disp, roleName(st.role) || 'Staff');
+    });
+    const roster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
+    ((roster && roster.entries) || []).forEach((r) => {
+      if (!r || r.active === false || r.archived === true) return;
+      const name = r.display_name || r.employee_display_name || r.employee_id;
+      const u = (String(name || '').split(' ')[0] || r.employee_id);
+      addEntry(u, name, r.position_code || 'Staff');
     });
     return staffList;
   }
@@ -74,7 +79,7 @@
       cb.type = 'checkbox';
       cb.checked = delRoles.includes(rk);
       cb.addEventListener('change', () => {
-        if (!cfg.orderingDelegation) cfg.orderingDelegation = { roles: ['super_manager', 'super_bartender'], staffUsernames: ['sara'] };
+        if (!cfg.orderingDelegation) cfg.orderingDelegation = { roles: ['super_manager', 'super_bartender'], staffUsernames: [] };
         if (!Array.isArray(cfg.orderingDelegation.roles)) cfg.orderingDelegation.roles = ['super_manager', 'super_bartender'];
         if (cb.checked) {
           if (!cfg.orderingDelegation.roles.includes(rk)) cfg.orderingDelegation.roles.push(rk);
@@ -101,40 +106,34 @@
 
     const delStaff = (cfg.orderingDelegation && Array.isArray(cfg.orderingDelegation.staffUsernames))
       ? cfg.orderingDelegation.staffUsernames
-      : ['sara'];
+      : [];
+
+    if (!staffList.length) {
+      staffBox.append(el('p', 'setting-note', ar ? 'لا يوجد موظفون متزامنون حالياً.' : 'No synced branch staff loaded yet.'));
+      return staffBox;
+    }
 
     staffList.forEach(([uname, fullName]) => {
       const row = el('label', 'tog');
-      row.style.display = 'flex';
-      row.style.justifyContent = 'space-between';
-      row.style.alignItems = 'center';
-      row.style.padding = '8px 0';
-      row.style.borderBottom = '1px dashed var(--line)';
-      row.style.cursor = uname === 'fadi' ? 'default' : 'pointer';
-      row.innerHTML = '<div><b>👤 ' + FOH.escapeHtml(fullName) + '</b><small style="display:block;color:var(--ink2);font-size:0.72rem;">' + (uname === 'fadi' ? (ar ? '👑 المدير العام (مفعل دائماً)' : '👑 General Manager (Always Active)') : (ar ? 'مهمة إدارة طلبيات الصالة والمستودع' : 'Floor & warehouse order mission')) + '</small></div>';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer;';
+      row.innerHTML = '<div><b>👤 ' + FOH.escapeHtml(fullName) + '</b><small style="display:block;color:var(--ink2);font-size:0.72rem;">' + (ar ? 'مهمة إدارة طلبيات الصالة والمستودع' : 'Floor & warehouse order mission') + '</small></div>';
 
-      if (uname === 'fadi') {
-        const badge = el('span', 'tag mine', ar ? 'مفعل دائماً' : 'Always Active');
-        badge.style.fontSize = '0.72rem';
-        row.append(badge);
-      } else {
-        const cb = el('input', 'sw');
-        cb.type = 'checkbox';
-        cb.checked = delStaff.map((s) => s.toLowerCase()).includes(uname);
-        cb.addEventListener('change', () => {
-          if (!cfg.orderingDelegation) cfg.orderingDelegation = { roles: ['super_manager', 'super_bartender'], staffUsernames: ['sara'] };
-          if (!Array.isArray(cfg.orderingDelegation.staffUsernames)) cfg.orderingDelegation.staffUsernames = ['sara'];
-          if (cb.checked) {
-            if (!cfg.orderingDelegation.staffUsernames.includes(uname)) cfg.orderingDelegation.staffUsernames.push(uname);
-          } else {
-            cfg.orderingDelegation.staffUsernames = cfg.orderingDelegation.staffUsernames.filter((u) => u !== uname);
-          }
-          saveOpsConfig(cfg);
-          FOH.edit.toast(ar ? 'تم تحديث صلاحية الطلبيات للموظف ' + fullName + ' ✓' : 'Updated ordering authority for ' + fullName + ' ✓');
-          FOH.app.render();
-        });
-        row.append(cb);
-      }
+      const cb = el('input', 'sw');
+      cb.type = 'checkbox';
+      cb.checked = delStaff.map((s) => s.toLowerCase()).includes(uname);
+      cb.addEventListener('change', () => {
+        if (!cfg.orderingDelegation) cfg.orderingDelegation = { roles: ['super_manager', 'super_bartender'], staffUsernames: [] };
+        if (!Array.isArray(cfg.orderingDelegation.staffUsernames)) cfg.orderingDelegation.staffUsernames = [];
+        if (cb.checked) {
+          if (!cfg.orderingDelegation.staffUsernames.includes(uname)) cfg.orderingDelegation.staffUsernames.push(uname);
+        } else {
+          cfg.orderingDelegation.staffUsernames = cfg.orderingDelegation.staffUsernames.filter((u) => u !== uname);
+        }
+        saveOpsConfig(cfg);
+        FOH.edit.toast(ar ? 'تم تحديث صلاحية الطلبيات للموظف ' + fullName + ' ✓' : 'Updated ordering authority for ' + fullName + ' ✓');
+        FOH.app.render();
+      });
+      row.append(cb);
       staffBox.append(row);
     });
     return staffBox;
@@ -193,7 +192,7 @@
       cb.type = 'checkbox';
       cb.checked = delAsgRoles.includes(rk);
       cb.addEventListener('change', () => {
-        if (!cfg.taskAssignmentDelegation) cfg.taskAssignmentDelegation = { roles: ['super_manager', 'super_captain'], staffUsernames: ['ali'] };
+        if (!cfg.taskAssignmentDelegation) cfg.taskAssignmentDelegation = { roles: ['super_manager', 'super_captain'], staffUsernames: [] };
         if (!Array.isArray(cfg.taskAssignmentDelegation.roles)) cfg.taskAssignmentDelegation.roles = ['super_manager', 'super_captain'];
         if (cb.checked) {
           if (!cfg.taskAssignmentDelegation.roles.includes(rk)) cfg.taskAssignmentDelegation.roles.push(rk);
@@ -220,40 +219,34 @@
 
     const delAsgStaff = (cfg.taskAssignmentDelegation && Array.isArray(cfg.taskAssignmentDelegation.staffUsernames))
       ? cfg.taskAssignmentDelegation.staffUsernames
-      : ['ali'];
+      : [];
+
+    if (!staffList.length) {
+      asgStaffBox.append(el('p', 'setting-note', ar ? 'لا يوجد موظفون متزامنون حالياً.' : 'No synced branch staff loaded yet.'));
+      return asgStaffBox;
+    }
 
     staffList.forEach(([uname, fullName]) => {
       const row = el('label', 'tog');
-      row.style.display = 'flex';
-      row.style.justifyContent = 'space-between';
-      row.style.alignItems = 'center';
-      row.style.padding = '8px 0';
-      row.style.borderBottom = '1px dashed var(--line)';
-      row.style.cursor = uname === 'fadi' ? 'default' : 'pointer';
-      row.innerHTML = '<div><b>👤 ' + FOH.escapeHtml(fullName) + '</b><small style="display:block;color:var(--ink2);font-size:0.72rem;">' + (uname === 'fadi' ? (ar ? '👑 المدير العام (مفعل دائماً)' : '👑 General Manager (Always Active)') : (ar ? 'مهمة تفويض وإسناد المهام اليومية للفريق' : 'Delegation of daily team task assignments')) + '</small></div>';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer;';
+      row.innerHTML = '<div><b>👤 ' + FOH.escapeHtml(fullName) + '</b><small style="display:block;color:var(--ink2);font-size:0.72rem;">' + (ar ? 'مهمة تفويض وإسناد المهام اليومية للفريق' : 'Delegation of daily team task assignments') + '</small></div>';
 
-      if (uname === 'fadi') {
-        const badge = el('span', 'tag mine', ar ? 'مفعل دائماً' : 'Always Active');
-        badge.style.fontSize = '0.72rem';
-        row.append(badge);
-      } else {
-        const cb = el('input', 'sw');
-        cb.type = 'checkbox';
-        cb.checked = delAsgStaff.map((s) => s.toLowerCase()).includes(uname);
-        cb.addEventListener('change', () => {
-          if (!cfg.taskAssignmentDelegation) cfg.taskAssignmentDelegation = { roles: ['super_manager', 'super_captain'], staffUsernames: ['ali'] };
-          if (!Array.isArray(cfg.taskAssignmentDelegation.staffUsernames)) cfg.taskAssignmentDelegation.staffUsernames = ['ali'];
-          if (cb.checked) {
-            if (!cfg.taskAssignmentDelegation.staffUsernames.includes(uname)) cfg.taskAssignmentDelegation.staffUsernames.push(uname);
-          } else {
-            cfg.taskAssignmentDelegation.staffUsernames = cfg.taskAssignmentDelegation.staffUsernames.filter((u) => u !== uname);
-          }
-          saveOpsConfig(cfg);
-          FOH.edit.toast(ar ? 'تم تحديث صلاحية تعيين المهام للموظف ' + fullName + ' ✓' : 'Updated task assignment authority for ' + fullName + ' ✓');
-          FOH.app.render();
-        });
-        row.append(cb);
-      }
+      const cb = el('input', 'sw');
+      cb.type = 'checkbox';
+      cb.checked = delAsgStaff.map((s) => s.toLowerCase()).includes(uname);
+      cb.addEventListener('change', () => {
+        if (!cfg.taskAssignmentDelegation) cfg.taskAssignmentDelegation = { roles: ['super_manager', 'super_captain'], staffUsernames: [] };
+        if (!Array.isArray(cfg.taskAssignmentDelegation.staffUsernames)) cfg.taskAssignmentDelegation.staffUsernames = [];
+        if (cb.checked) {
+          if (!cfg.taskAssignmentDelegation.staffUsernames.includes(uname)) cfg.taskAssignmentDelegation.staffUsernames.push(uname);
+        } else {
+          cfg.taskAssignmentDelegation.staffUsernames = cfg.taskAssignmentDelegation.staffUsernames.filter((u) => u !== uname);
+        }
+        saveOpsConfig(cfg);
+        FOH.edit.toast(ar ? 'تم تحديث صلاحية تعيين المهام للموظف ' + fullName + ' ✓' : 'Updated task assignment authority for ' + fullName + ' ✓');
+        FOH.app.render();
+      });
+      row.append(cb);
       asgStaffBox.append(row);
     });
     return asgStaffBox;

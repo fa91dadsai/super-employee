@@ -34,43 +34,53 @@
     FOH.app.render();
   }
 
-  // Staff card under the positions list (edit mode → Positions).
+  // Staff directory card under the positions list (edit mode → Positions / Staff).
+  // Rendering, KPI strip, search and filter chips live in staff-directory-ui.js.
   function card(root) {
-    const c = el('section', 'card');
-    const h = el('div', 'head');
-    const nm = el('span', 'nm');
-    nm.append(el('span', 'ico', '🧑‍🍳'), el('span', 'nm-t', t('staffTitle')));
-    h.append(nm, btn('link', t('addStaff'), 'staff-add', {}));
-    c.append(h);
-    const ul = el('ol', 'items');
-    S.tpl.staff.forEach((p) => {
-      const li = el('li', 'item rl');
-      const b = btn('task-row', '', 'staff-open', { id: p.id });
-      const tags = el('span', 'tags');
-      if (p.role) tags.append(el('span', 'tag role', roleName(p.role)));
-      if (p.canEditChecklist) tags.append(el('span', 'tag mine', '✎ مسموح بالتعديل'));
-      if (p.healthCertExpiry) {
-        const days = Math.ceil((new Date(p.healthCertExpiry + 'T00:00:00') - new Date(FOH.time.todayISO() + 'T00:00:00')) / 86400000);
-        const cls = days < 0 ? 'tag late' : days <= 30 ? 'tag time' : 'tag mine';
-        const txt = days < 0 ? '🏥 منتهية (' + p.healthCertExpiry + ')' : days <= 30 ? '🏥 ⚠️ باقي ' + days + ' يوم' : '🏥 ✓ ' + p.healthCertExpiry;
-        tags.append(el('span', cls, txt));
-      }
-      if (p.inv) tags.append(el('span', 'tag mine', '📦 ' + t('inCounts')));
-      if (p.inviteCode) tags.append(el('span', 'tag', '🔑 ' + p.inviteCode));
-      if (p.pendingNameChange && p.pendingNameChange.status === 'pending') tags.append(el('span', 'tag late', '⏳ طلب تعديل معلق'));
-      if (!p.active) tags.append(el('span', 'tag', t('inactive')));
-      const dispTitle = p.nickname && p.nickname !== p.name ? `${p.name} (${p.nickname})` : p.name;
-      b.append(el('span', 't', dispTitle), tags);
-      li.append(b);
-      ul.append(li);
-    });
-    c.append(ul);
-    root.append(c);
+    if (!FOH.staffDirectoryUi || !FOH.staffDirectoryUi.renderDirectory) {
+      const c = el('section', 'card');
+      c.append(btn('link', t('addStaff'), 'staff-add', {}));
+      root.append(c);
+      return;
+    }
+    FOH.staffDirectoryUi.renderDirectory(root, { staff: S.tpl.staff || [], roleName, ar: isAr() });
+  }
+
+  // Inline locker collision message inside the open #staffSheet (not only a toast).
+  function showLockerError(message) {
+    const box = $('stLockerError');
+    if (!box) return;
+    box.textContent = message || '';
+    box.hidden = !message;
+  }
+
+  function lockerConflictMessage(lockerCode, conflict) {
+    return isAr()
+      ? `⚠️ الخزانة ${lockerCode} مخصصة مسبقاً لـ ${conflict.name}`
+      : `⚠️ Locker ${lockerCode} is already assigned to ${conflict.name}`;
+  }
+
+  // True when an active person is about to be archived while on today's cloud roster.
+  function isArchivingRosteredStaff() {
+    const existing = byId(editing);
+    if (!existing || existing.active === false || $('stActive').checked) return false;
+    if (!FOH.cloudSync || !FOH.cloudSync.findEmployeeEntry) return false;
+    const entry = FOH.cloudSync.findEmployeeEntry(existing.cloudEmployeeId) || FOH.cloudSync.findEmployeeEntry(existing.name);
+    return !!(entry && entry.preset_kind === 'work');
+  }
+
+  function confirmArchiveIfRostered() {
+    if (!isArchivingRosteredStaff()) return true;
+    const name = (byId(editing) || {}).name || '';
+    return confirm(isAr()
+      ? `${name} مدرج في جدول اليوم. هل تريد أرشفته (مؤرشف) رغم ذلك؟`
+      : `${name} is on today's roster. Archive this employee anyway?`);
   }
 
   function open(id) {
     const p = id ? byId(id) : null;
     editing = p ? p.id : '';
+    showLockerError('');
     $('staffTitle').textContent = t('editStaff');
     $('stName').value = p ? p.name : '';
     if ($('stNickname')) $('stNickname').value = (p && p.nickname) || '';
@@ -98,7 +108,7 @@
     }
     if ($('stPickLockerBtn')) $('stPickLockerBtn').disabled = !isMgr;
     if ($('stHealthNo')) {
-      $('stHealthNo').value = (p && p.healthCertNo) || '';
+      $('stHealthNo').value = (p && (p.healthCertNo || p.healthCertNumber)) || '';
       $('stHealthNo').disabled = !isMgr;
     }
     if ($('stHealthExp')) {
@@ -196,6 +206,22 @@
     FOH.edit.commit(t('saved'));
   }
 
+  // Keeps #staffSheet open on a locker collision or a declined archive confirmation.
+  function onStaffSubmit(e) {
+    if (e.submitter && e.submitter.value === 'cancel') return;
+    const lockerCode = normalizeLocker($('stLocker') ? $('stLocker').value : '');
+    const conflict = findLockerConflict(lockerCode, editing);
+    if (conflict) {
+      e.preventDefault();
+      const message = lockerConflictMessage(lockerCode, conflict);
+      showLockerError(message);
+      if (FOH.edit && FOH.edit.toast) FOH.edit.toast(message);
+      if ($('stLocker')) $('stLocker').focus();
+      return;
+    }
+    if (!confirmArchiveIfRostered()) e.preventDefault();
+  }
+
   function init() {
     const sheet = $('staffSheet');
     $('stDelete').addEventListener('click', remove);
@@ -218,17 +244,8 @@
     if ($('stPickLockerBtn')) {
       $('stPickLockerBtn').addEventListener('click', pickLockerModal);
     }
-    $('staffForm').addEventListener('submit', (e) => {
-      if (e.submitter && e.submitter.value === 'cancel') return;
-      const conflict = findLockerConflict($('stLocker') ? $('stLocker').value : '', editing);
-      if (conflict) {
-        e.preventDefault();
-        if (FOH.edit && FOH.edit.toast) {
-          FOH.edit.toast(isAr() ? `⚠️ هذا اللوكر مخصص مسبقاً لـ ${conflict.name}` : `⚠️ Locker already assigned to ${conflict.name}`);
-        }
-        if ($('stLocker')) $('stLocker').focus();
-      }
-    });
+    if ($('stLocker')) $('stLocker').addEventListener('input', () => showLockerError(''));
+    $('staffForm').addEventListener('submit', onStaffSubmit);
     $('staffForm').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && e.preventDefault());
     sheet.addEventListener('click', (e) => e.target === sheet && sheet.close('cancel'));
     sheet.addEventListener('close', () => sheet.returnValue === 'save' && save());

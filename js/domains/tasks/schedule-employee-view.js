@@ -6,7 +6,7 @@
   const { el } = FOH.view;
   const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
   const store = () => FOH.scheduleMatrixStore;
-  const bridge = () => FOH.schedulePresetBridge;
+  const helper = () => FOH.scheduleHelpers;
   const DRAFT_KEY = 'foh-opening.scheduleDraft.v1';
   const ROLE_BADGES = {
     CAPTAIN: { ar: '🎖️ Captain · الكباتن', en: '🎖️ Captain Cluster' },
@@ -21,17 +21,17 @@
   let lastCloudSyncKey = '';
   const toast = (msg) => { if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg); };
   const shiftWeekISO = (iso, d) => {
-    if (bridge() && bridge().shiftWeekISO) return bridge().shiftWeekISO(iso, d);
+    if (helper() && helper().shiftWeekISO) return helper().shiftWeekISO(iso, d);
     const [y, m, day] = String(iso).split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, day + d)).toISOString().slice(0, 10);
   };
   const formatDayParts = (iso, ar) => {
-    if (bridge() && bridge().formatDayParts) return bridge().formatDayParts(iso, ar);
+    if (helper() && helper().formatDayParts) return helper().formatDayParts(iso, ar);
     const lbl = String(iso).slice(5);
     return { dowLabel: lbl, dateLabel: lbl, fullLabel: lbl };
   };
-  const resolveStatus = (p) => (bridge() && bridge().resolveDayStatus
-    ? bridge().resolveDayStatus(p) : { cls: 'is-auto', text: p.ar ? '• تلقائي' : '• Auto', locked: false });
+  const resolveStatus = (p) => (helper() && helper().resolveDayStatus
+    ? helper().resolveDayStatus(p) : { cls: 'is-auto', text: p.ar ? '• تلقائي' : '• Auto', locked: false });
 
   function syncDraftStore(key, draftOrNull) {
     if (draftOrNull) draftByWeek[key] = draftOrNull;

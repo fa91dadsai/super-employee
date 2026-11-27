@@ -155,7 +155,10 @@
           FOH.ordersSettingsModal.open();
         }
       });
-      toolRow.append(setBtn);
+      const logBtn = el('button', 'btn', ar ? '🧾 سجل الإرساليات' : '🧾 Dispatch Log');
+      logBtn.type = 'button';
+      logBtn.addEventListener('click', () => FOH.navigation && FOH.navigation.switchView && FOH.navigation.switchView('ordersLog'));
+      toolRow.append(setBtn, logBtn);
     }
     root.append(toolRow);
 
@@ -172,6 +175,13 @@
 
     renderWelcomeHeader(root, ar);
     renderDraftCard(root, ar, selectedList);
+
+    const pendingBanner = FOH.ordersDispatch && FOH.ordersDispatch.renderPendingDispatchBanner
+      ? FOH.ordersDispatch.renderPendingDispatchBanner(() => {
+        if (FOH.ordersView && FOH.ordersView.renderOrdersView) FOH.ordersView.renderOrdersView(root);
+      })
+      : null;
+    if (pendingBanner) root.append(pendingBanner);
 
     if (store().getOrderStatus() === 'DISPATCHED' && FOH.ordersViewReview && FOH.ordersViewReview.renderReceivingBanner) {
       root.append(FOH.ordersViewReview.renderReceivingBanner(ar));

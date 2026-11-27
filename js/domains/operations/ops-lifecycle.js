@@ -7,8 +7,6 @@
   const S = FOH.state;
   const { t } = FOH.i18n;
   const { el } = FOH.view;
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
   const OPS_CONFIG_KEY = 'super-employee.opsConfig.v2';
   const OPS_DAY_STATE_KEY = 'super-employee.opsDayState.v1';
 
@@ -36,16 +34,8 @@
     if (FOH.sheetState) FOH.sheetState.switchSheetType(t);
   }
 
-  function loadTipsData() {
-    return FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : {};
-  }
-
-  function saveTipsData(d) {
-    if (FOH.tipsStore && FOH.tipsStore.saveTipsData) FOH.tipsStore.saveTipsData(d);
-  }
-
   function hasSuperPerm(p) {
-    return FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : true;
+    return FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : false;
   }
 
   // ============================================================================

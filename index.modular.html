@@ -11,16 +11,18 @@
     <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACWElEQVR4nO1Wy4oTQRQ9VV2ddDohk8ckkZmRIMQHKCLjahB1L/h/foA7wb0b94K4GoZRYR4icSSSl0mmX1UltzriDMRMmlay6bPoTrpu7jn31K2bZuV6VWON4OskzwRkDmQOZA6s7ABjDFrTfcEagIujlC8KSjuIvCCCsBjCSEGpmM7isahIaQgek9J16oWXxF0FsWyREhDB3t1t+GGEzYobk0qF0cTDeBZg99Y1HBz3UHLz8IIQe/d28OL1Bzx/fBMHxz9w1B0gJ6xLLq3kAGcMMz/E/U4Td9p1vDvo4tOXvtmGrc2S2ZaT7hCVUh6tWhHjqY+Pp300Ki6ePepg/6iH8cwH5/yv5EsFUPmR1GhsFDD1Q6hQ4vPXAc79yLgQSoUglPBDCc4Zpl6AfE7g5Zt91MoOnjy4jskswHx3kgvQSsN1bLw/PEPRsdFp13FjawP1csH0RH90jqe7bRQLNk7PxmhWi3h4u4XOThWv3h6iVStBWMurN3Uuex8gu6nx3LyNatlBbzhDteSYSqn3SUjeFtBaGxfIERJ98m0EIXjcQ1IvPD0rCSDQj6nzKZEtOPxAQipleoDWaDsIGtr0DT13chaUip9fdSrF8uWYgJLmbAY6gc2aG3f1fDCYOTD/rJTCcOIbwauOA7Fa2J9KaVOJkL7KiMrUsCxuAijGiEkAkSSYiur/9AyJVNo0JFX6fTAxg8kkJDH/SwCBph5j3By/7UbJONEfe/NhE7uQBCzNWzF1PilQSVnTOHARUsbECf9//p0AloL4N3j6FJmAdOBYM3gmAGvGL//Q9FNjQG6LAAAAAElFTkSuQmCC" />
     <title>Super Employee · CEEN Restaurant &amp; Lounge</title>
         <!-- Modular Clean CSS Architecture -->
-    <link rel="stylesheet" href="css/base.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/themes.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/components.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/checklist.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/super-employee.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/orders-ceen.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/inventory-pro.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/inventory-items.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/tips-cloud.css?v=v1794910313701">
-    <link rel="stylesheet" href="css/schedule-matrix-ux.css?v=v1794910313701">
+    <link rel="stylesheet" href="css/base.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/themes.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/components.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/checklist.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/super-employee.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/orders-ceen.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/inventory-pro.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/inventory-items.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/tips-cloud.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/staff-directory.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/schedule-matrix-ux.css?v=v91-phase1c-manager">
+    <link rel="stylesheet" href="css/phase1-ops.css?v=v91-phase1c-manager">
   </head>
   <body>
     <section id="loginScreen" class="login-screen" hidden>
@@ -74,13 +76,6 @@
             <button type="button" id="inviteSubmitBtn" class="btn primary invite-submit-btn">🚀 تفعيل الحساب والدخول للبروفايل</button>
             <button type="button" id="cancelInviteCodeBtn" class="btn small invite-cancel-btn">العودة للدخول بكلمة المرور</button>
           </div>
-          <div class="login-demo-box">
-            <p class="login-demo-title">
-              <span id="loginDemoTitle">Quick Staff Login (Oasis Branch)</span>
-              <small>1-Tap</small>
-            </p>
-            <div class="login-demo-grid" id="loginDemoGrid"></div>
-          </div>
         </div>
       </div>
     </section>
@@ -131,6 +126,7 @@
           <span class="autosave edit-only" data-i18n="autosave" hidden></span>
         </div>
         <div class="top-right-actions">
+          <button type="button" id="cloudOutboxBadge" class="outbox-badge-pill" hidden aria-label="Sync queue status"></button>
           <button type="button" id="notifBellBtn" class="notif-bell-btn" aria-label="Notifications">
             🔔<span id="notifRedDot" class="notif-bell-red-dot" hidden></span><span id="notifCountBadge" class="notif-bell-badge" hidden>0</span>
           </button>
@@ -146,16 +142,6 @@
       </div>
       <div id="healthAlertBanner" class="health-banner" hidden></div>
       <p class="banner" id="banner" role="status" hidden></p>
-      <nav class="tabs run-only" aria-label="Views" hidden>
-        <button type="button" data-view="opening"><span data-i18n="tabOpening">Opening</span><b id="badgeOpening"></b></button>
-        <button type="button" data-view="mine"><span data-i18n="tabMine">My Tasks</span><b id="badgeMine"></b></button>
-        <button type="button" data-view="orders" id="ordersTab"><span id="ordersTabLbl">🛒 Orders</span><b id="badgeOrders" hidden>0</b></button>
-        <button type="button" data-view="inv" id="invTab"><span data-i18n="tabInv">Inventory</span></button>
-        <button type="button" data-view="tips" id="tipsTab"><span>💰 Tips</span></button>
-        <button type="button" data-view="dashboard" id="dashTab"><span>📊 Dashboard</span></button>
-        <button type="button" data-view="profile" id="profTab"><span>👤 Profile</span></button>
-        <button type="button" data-view="settings" id="setTab"><span>⚙️ Settings</span></button>
-      </nav>
       <nav class="tabs edit-only" aria-label="Edit">
         <button type="button" data-etab="list" data-i18n="tabChecklist">Checklist</button>
         <button type="button" data-etab="sched" data-i18n="tabScheduled">Scheduled</button>
@@ -180,11 +166,12 @@
       <div id="ordersView" hidden></div>
       <div id="academyView" hidden></div>
       <div id="tipsView" hidden></div>
-      <div id="dashboardView" hidden></div>
+      <div id="floorView" hidden></div>
       <div id="profilePageView" hidden></div>
       <div id="settingsView" hidden></div>
-      <div id="employeesView" hidden></div>
-      <div id="dayoffView" class="run-only" hidden></div>
+      <div id="teamView" hidden></div>
+      <div id="scheduleView" class="run-only" hidden></div>
+      <div id="ordersLogView" hidden></div>
       <div id="sched" hidden></div>
       <div id="rolesView" hidden></div>
       <div id="inv" hidden></div>
@@ -370,6 +357,7 @@
           <label><span id="stHealthNameLbl">🏷️ اسم الشهادة الصحية / Health Cert Name</span><input id="stHealthName" class="in" maxlength="80" placeholder="Food Handler / شهادة صحية" /></label>
           <label><span id="stLockerLbl">🔐 رقم اللوكر / Locker #</span><div style="display:flex;gap:6px;align-items:center;"><input id="stLocker" class="in" maxlength="20" placeholder="L-101" style="flex:1;min-width:0;" /><button type="button" id="stPickLockerBtn" class="btn small">📋</button></div></label>
         </div>
+        <div id="stLockerError" class="st-locker-error" role="alert" aria-live="polite" hidden></div>
         <div class="two">
           <label><span id="stHealthNoLbl">🪪 رقم الشهادة الصحية / Health Cert #</span><input id="stHealthNo" class="in" maxlength="60" placeholder="HC-2026-..." /></label>
           <label><span id="stHealthExpLbl">📅 تاريخ انتهاء الشهادة / Expiry Date</span><input id="stHealthExp" type="date" class="in" /></label>
@@ -458,138 +446,158 @@
       </div>
       <div id="profSheetBody"></div>
     </dialog>
+    <dialog id="tipWizardSheet" class="sheet tip-wizard-sheet"></dialog>
+    <dialog id="diagnosticsDialog" class="sheet"></dialog>
 
         <!-- Modular Clean JS Architecture -->
-    <script src="js/core/security.js?v=v1794910313701"></script>
-    <script src="js/core/i18n.js?v=v1794910313701"></script>
-    <script src="js/core/seed-data.js?v=v1794910313701"></script>
-    <script src="js/core/state.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/model.js?v=v1794910313701"></script>
-    <script src="js/core/time.js?v=v1794910313701"></script>
-    <script src="js/core/modal-picker.js?v=v1794910313701"></script>
-    <script src="js/core/drag-sort.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/store.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/inventory-rotate.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/inventory-photos.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/edit-row.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/view.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/checklist-search.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-roles-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/tasks-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/reminders.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/app.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/edit-sheet.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-sheet.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-actions.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/staff.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/breakage.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/count.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/item-sheet.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/items.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/results.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/stock.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/manage.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/edit-actions.js?v=v1794910313701"></script>
-    <script src="js/core/pwa-install.js?v=v1794910313701"></script>
-    <script src="js/core/preview-demo.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/auth-i18n.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/auth-accounts-data.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/pending-approvals.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/demo-auth.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/session-auth.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/profile-dialog-settings.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/profile-dialog-tabs.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/profile-personal-card.js?v=v1794910313701"></script>
-    <script src="js/domains/auth/profile-dialog.js?v=v1794910313701"></script>
-    <script src="js/domains/inventory/batch-tally.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/sheet-state.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/section-claims.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/section-modal-fields.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/section-assignment-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/checklist/section-assignment.js?v=v1794910313701"></script>
-    <script src="js/domains/cloud/cloud-outbox.js?v=v1794910313701"></script>
-    <script src="js/domains/cloud/cloud-sync.js?v=v1794910313701"></script>
-    <script src="js/domains/cloud/cloud-sync-listeners.js?v=v1794910313701"></script>
-    <script src="js/domains/cloud/realtime-handlers.js?v=v1794910313701"></script>
-    <script src="js/domains/cloud/realtime-broadcast.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-preset-bridge.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-matrix-store.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-proxy-wizard.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/points-merit-engine.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/employee-system-guide.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-swap-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-employee-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-manager-roster-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/schedule-manager-mobile.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/live-today-attendance.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/live-today-attendance-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/day-off.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-inbox-notif.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-assignment-state.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-recurrence-panels.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-recurrence-card.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-assign-inputs.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-assign-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/tasks/task-assignment.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-catalog-data.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-quick-replenish-store.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-store.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-catalog-mutations.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-lifecycle-store.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-dispatch.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-add-modals.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-settings-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view-home.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view-categories.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view-step.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view-quick.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view-review.js?v=v1794910313701"></script>
-    <script src="js/domains/orders/orders-view.js?v=v1794910313701"></script>
-    <script src="js/domains/governance/restaurant-gov.js?v=v1794910313701"></script>
-    <script src="js/domains/governance/checklist-item-notes.js?v=v1794910313701"></script>
-    <script src="js/domains/governance/suggestion-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/governance/suggestions.js?v=v1794910313701"></script>
-    <script src="js/domains/governance/employees-manager-view.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/role-identity.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/ops-config-store.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/ops-close-dialog.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/ops-lifecycle.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/ops-lifecycle-bar.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/delegation-settings.js?v=v1794910313701"></script>
-    <script src="js/domains/operations/hours-settings.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-calc.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-advance-ui.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-store.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-cloud-store.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-cloud-modals.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-wallet-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-floor-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-cloud-view.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/tips/tips-view.js?v=v1794910313701"></script>
-    <script src="js/domains/dashboard/dashboard-view.js?v=v1794910313701"></script>
-    <script src="js/domains/profile/health-profile-view.js?v=v1794910313701"></script>
-    <script src="js/domains/settings/settings-view.js?v=v1794910313701"></script>
-    <script src="js/domains/academy/academy-catalog-data.js?v=v1794910313701"></script>
-    <script src="js/domains/academy/academy-quiz.js?v=v1794910313701"></script>
-    <script src="js/domains/academy/academy-add-modal.js?v=v1794910313701"></script>
-    <script src="js/domains/academy/academy-view.js?v=v1794910313701"></script>
-    <script src="js/domains/notifications/alert-banners.js?v=v1794910313701"></script>
-    <script src="js/domains/notifications/snooze-engine.js?v=v1794910313701"></script>
-    <script src="js/domains/notifications/notif-bell-ui.js?v=v1794910313701"></script>
-    <script src="js/domains/notifications/notif-center.js?v=v1794910313701"></script>
-    <script src="js/domains/navigation/sidebar-enhancers.js?v=v1794910313701"></script>
-    <script src="js/domains/navigation/sidebar-nav.js?v=v1794910313701"></script>
-    <script src="js/domains/navigation/bottom-bar.js?v=v1794910313701"></script>
-    <script src="js/domains/navigation/mode-dept-panels.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/header-subbars.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/three-shifts-nav.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/shift-handover.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/shift-sealing.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/landing-hero.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/signoff-gate.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/super-employee-wire.js?v=v1794910313701"></script>
-    <script src="js/domains/shifts/super-employee-init.js?v=v1794910313701"></script>
+    <script src="js/core/security.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/i18n.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/i18n-format.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/seed-data.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/state.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/model.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/time.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/modal-picker.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/drag-sort.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/inventory-rotate.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/inventory-photos.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/edit-row.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/checklist-search.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-roles-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/tasks-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/reminders.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/app.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/edit-sheet.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-sheet.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-actions.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/staff.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/staff-directory-ui.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/breakage.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/count.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/item-sheet.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/items.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/results.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/stock.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/manage.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/edit-actions.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/pwa-install.js?v=v91-phase1c-manager"></script>
+    <script src="js/core/preview-demo.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/auth-i18n.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/pending-approvals.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/session-refresh.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/session-auth.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/profile-dialog-settings.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/profile-dialog-tabs.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/profile-personal-card.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/auth/profile-dialog.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/inventory/batch-tally.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/sheet-state.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/section-claims.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/section-modal-fields.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/section-assignment-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/checklist/section-assignment.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/outbox-diagnostics.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/cloud-outbox.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/cloud-hydrate.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/cloud-sync.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/cloud-sync-listeners.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/realtime-handlers.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/cloud/realtime-broadcast.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-helpers.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-matrix-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-proxy-wizard.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/points-merit-engine.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/employee-system-guide.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-swap-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-employee-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/duty-roster-client.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-roster-builder-ui.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-manager-roster-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-manager-mobile.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/live-today-attendance.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/live-today-attendance-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/day-off.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/schedule-simple-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-inbox-notif.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-assignment-state.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-recurrence-panels.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-recurrence-card.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-assign-inputs.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-assign-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tasks/task-assignment.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-catalog-data.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-quick-replenish-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-catalog-mutations.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-lifecycle-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-dispatch.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-manager-log-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-add-modals.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-settings-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view-home.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view-categories.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view-step.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view-quick.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view-review.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/orders/orders-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/governance/restaurant-gov.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/governance/checklist-item-notes.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/governance/suggestion-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/governance/suggestions.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/role-identity.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/ops-config-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/ops-close-dialog.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/ops-lifecycle.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/ops-lifecycle-bar.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/delegation-settings.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/operations/hours-settings.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-calc.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-advance-ui.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-cloud-store.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-cloud-modals.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-settlement-wizard.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-wallet-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-floor-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/tips/tips-cloud-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/settings/settings-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/academy/academy-catalog-data.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/academy/academy-quiz.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/academy/academy-add-modal.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/academy/academy-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/notifications/alert-banners.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/notifications/snooze-engine.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/notifications/notif-bell-ui.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/notifications/notif-center.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/navigation/sidebar-enhancers.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/navigation/nav-capabilities.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/navigation/sidebar-nav.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/navigation/bottom-bar.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/navigation/mode-dept-panels.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/header-subbars.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/three-shifts-nav.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/shift-handover.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/shift-sealing.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/landing-hero.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/signoff-gate.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/floor-pulse-view.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/super-employee-wire.js?v=v91-phase1c-manager"></script>
+    <script src="js/domains/shifts/super-employee-init.js?v=v91-phase1c-manager"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   </body>
 </html>

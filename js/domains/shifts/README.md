@@ -12,6 +12,8 @@ Shift lifecycle management across the three operational shifts (Opening, Mid-Shi
 - `FOH.threeShifts.switchSheetType`: Switches active checklist view between `opening`, `mid`, and `closing` `[three-shifts-nav.js:switchSheetType]`
 - `FOH.sectionClaims.injectSectionClaims`: Records and renders an employee claiming responsibility for a department during the shift `[section-claims.js:injectSectionClaims]`
 - `FOH.signoffGate.renderSignoffCard`: Displays shift sign-off status and manager closure approvals `[signoff-gate.js:renderSignoffCard]`
+- `FOH.floorPulseView.render`: Renders Manager Center Hub (`#floorView`) with live shift progress, quick tools, and collapsible cloud-only `Pending Decisions (N)` lazily fetching breakage photos on expand `[floor-pulse-view.js:render]`
+- `FOH.floorPulseView.buildPendingDecisionsCount`: Computes live pending decisions badge count (`#botBadgeFloor`) excluding local-only suggestions `[floor-pulse-view.js:buildPendingDecisionsCount]`
 - `FOH.shiftHandover.openHandoverModal`: Opens shift handover log dialog between departing and incoming teams `[shift-handover.js:openHandoverModal]`
 - `FOH.shiftSealing.sealShift`: Asynchronously seals shift handover with tamper-evident SHA-256 audit digest, cash float reconciliation, and optional petty cash advances `[shift-sealing.js:sealShift]`
 - `FOH.shiftSealing.acknowledgeSeal`: Incoming receiver acknowledges sealed shift within 30-minute grace window `[shift-sealing.js:acknowledgeSeal]`

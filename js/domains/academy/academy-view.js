@@ -17,16 +17,6 @@
     return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
   }
 
-  function loadTipsData() {
-    if (FOH.tipsStore && FOH.tipsStore.loadTipsData) return FOH.tipsStore.loadTipsData();
-    return FOH.tipsView && FOH.tipsView.loadTipsData ? FOH.tipsView.loadTipsData() : null;
-  }
-
-  function saveTipsData(d) {
-    if (FOH.tipsStore && FOH.tipsStore.saveTipsData) return FOH.tipsStore.saveTipsData(d);
-    if (FOH.tipsView && FOH.tipsView.saveTipsData) FOH.tipsView.saveTipsData(d);
-  }
-
   function getDefaultCatalog() {
     return (FOH.academyCatalogData && FOH.academyCatalogData.DEFAULT_ACADEMY_ITEMS) || [];
   }
@@ -50,12 +40,7 @@
       const raw = FOH.safeJsonParse(localStorage.getItem(ACADEMY_PROGRESS_KEY), 'null');
       if (raw && typeof raw === 'object') return raw;
     } catch (err) { /* Storage read fallback */ }
-    return {
-      fadi: { xp: 140, masteredIds: ['dish_wagyu', 'dish_burrata', 'drink_ceen_mule'], studiedIds: ['dish_wagyu', 'dish_burrata', 'drink_ceen_mule'], quizAnswered: 14, quizCorrect: 13 },
-      ali: { xp: 100, masteredIds: ['dish_wagyu', 'dish_burrata'], studiedIds: ['dish_wagyu', 'dish_burrata'], quizAnswered: 10, quizCorrect: 9 },
-      sara: { xp: 60, masteredIds: ['dish_burrata'], studiedIds: ['dish_wagyu', 'dish_burrata'], quizAnswered: 6, quizCorrect: 5 },
-      maher: { xp: 120, masteredIds: ['drink_ceen_mule', 'drink_smoky_negroni'], studiedIds: ['drink_ceen_mule', 'drink_smoky_negroni'], quizAnswered: 12, quizCorrect: 11 },
-    };
+    return {};
   }
 
   function saveAcadProgress(prog) {
@@ -66,7 +51,7 @@
 
   function getMyAcadRecord() {
     const sess = getSession();
-    const uname = (sess && sess.username ? sess.username.toLowerCase() : 'fadi');
+    const uname = (sess && sess.username ? sess.username.toLowerCase() : 'guest');
     const all = loadAcadProgress();
     if (!all[uname]) {
       all[uname] = { xp: 0, masteredIds: [], studiedIds: [], quizAnswered: 0, quizCorrect: 0 };
@@ -75,19 +60,8 @@
     return { uname, rec: all[uname], all };
   }
 
-  // Sync Academy Bonus Tip Points into Tips DB (Every 100 XP = +5 Bonus Tip Points, up to +15 max)
   function syncAcademyBonusToTips(uname, xp) {
-    const bonusPts = Math.min(15, Math.floor((xp || 0) / 100) * 5);
-    const tipsDB = loadTipsData();
-    if (tipsDB && tipsDB.staff && tipsDB.staff[uname]) {
-      if (typeof tipsDB.staff[uname].basePoints !== 'number') {
-        tipsDB.staff[uname].basePoints = tipsDB.staff[uname].points;
-      }
-      tipsDB.staff[uname].bonusPoints = bonusPts;
-      tipsDB.staff[uname].points = tipsDB.staff[uname].basePoints + bonusPts;
-      saveTipsData(tipsDB);
-    }
-    return bonusPts;
+    return Math.min(15, Math.floor((xp || 0) / 100) * 5);
   }
 
   let acadCatFilter = 'all';
@@ -287,7 +261,7 @@
     root.replaceChildren();
     const ar = isAr();
     const sess = getSession();
-    const isMgr = Boolean(!sess || sess.isManager);
+    const isMgr = Boolean(sess && sess.isManager);
     const activeCluster = resolveActiveCluster(isMgr);
     const catalog = getItemsForCluster(activeCluster, loadAcademyCatalog());
     const { uname, rec, all } = getMyAcadRecord();

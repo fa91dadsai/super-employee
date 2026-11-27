@@ -51,7 +51,7 @@
     const ar = isAr();
     const gov = loadGov();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
+    const isMgr = Boolean(sess && sess.isManager);
     const canEdit = canCurrentUserEditChecklist();
     const restName = ar ? gov.restaurantNameAr : gov.restaurantName;
     const ident = getAppRoleIdentity();

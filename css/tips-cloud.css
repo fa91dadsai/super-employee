@@ -221,3 +221,60 @@
   min-height: 44px;
 }
 
+dialog.tip-wizard-sheet:not([open]) {
+  display: none !important;
+}
+.tip-wizard-sheet[open] {
+  max-width: 520px;
+  width: 94%;
+  max-height: 84dvh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.tip-wizard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tip-wizard-sheet .btn { min-height: 44px; }
+.tip-conflict-card {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--amber);
+  background: var(--amber-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tip-wizard-summary {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface-elevated);
+}
+.roster-warn-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+.roster-issue-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  border: 1px solid var(--line);
+}
+.roster-issue-row.blocking { border-color: var(--danger); background: var(--danger-soft); }
+.roster-issue-row.warning { border-color: var(--amber); background: var(--amber-soft); }
+

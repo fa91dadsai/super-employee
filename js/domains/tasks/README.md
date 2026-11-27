@@ -9,9 +9,16 @@ Dynamic task scheduling, recurring chore management, personalized "My Tasks" (`#
 - `FOH.tasksView.isMine`: Evaluates whether a task or checklist item belongs to the active user `[tasks-view.js:isMine]`
 - `FOH.taskAssignModal.openAssignTaskToStaffOrRoleModal`: Opens the interactive assignment modal to delegate chores to staff `[task-assign-modal.js:openAssignTaskToStaffOrRoleModal]`
 - `FOH.taskRecurrenceCard.createRecurrenceCard`: Renders schedule recurrence settings (daily, weekly, specific days) `[task-recurrence-card.js:createRecurrenceCard]`
-- `FOH.dayOff.buildDayOffSection`: Renders smart employee schedule selector first plus collapsible legacy day-off request list `[day-off.js:buildDayOffSection]`
-- `FOH.schedulePresetBridge.resolveImportedPresets`: Imports active work shifts from Duty Schedule (`opsflow_shifts_v3`, Cloud `dr_shift_presets`), Role Matrix (`opsflow.roleMatrixState.v1`), and employee weekly roster (`opsflow_schedule_v3`, `dr_assignments`) `[schedule-preset-bridge.js:resolveImportedPresets]`
-- `FOH.schedulePresetBridge.resolveTeamWeekRoster`: Builds 7-day per-staff team duty schedule (`opsflow_schedule_v3` -> `weekly_picks` -> today `liveRoster` -> `Unassigned`) without fabricating unscheduled shifts `[schedule-preset-bridge.js:resolveTeamWeekRoster]`
+- `FOH.dayOff.buildDayOffSection`: Delegates `#schedule` rendering to `FOH.scheduleSimpleView.renderScheduleView` `[day-off.js:buildDayOffSection]`
+- `FOH.dayOff.buildLegacyDayOffCard`: Renders standalone Day-Off & Leave request submission card inside the `#schedule` view `[day-off.js:buildLegacyDayOffCard]`
+- `FOH.scheduleSimpleView.getPolicyMode`: Resolves active schedule mode (`simple` default or `matrix_gamified` opt-in) `[schedule-simple-view.js:getPolicyMode]`
+- `FOH.scheduleSimpleView.renderScheduleView`: Renders mode-aware `#schedule` hub: confirmed `my_week_roster` + Leave under `simple`, opt-in Matrix picks under `matrix_gamified`, plus Manager Cockpit controls `[schedule-simple-view.js:renderScheduleView]`
+- `FOH.scheduleHelpers.resolveImportedPresets`: Normalizes cloud work shifts (`schedule_shifts`) and Role Matrix `shift_ids` without reading legacy localStorage `[schedule-helpers.js:resolveImportedPresets]`
+- `FOH.scheduleHelpers.resolveTeamWeekRoster`: Compiles 7-day per-staff team duty schedule from cloud assignments, approved picks, and today live roster `[schedule-helpers.js:resolveTeamWeekRoster]`
+- `FOH.scheduleHelpers.resolveMyWeekScheduleMap`: Resolves the active employee's confirmed weekly schedule rows from `cloudHydrate.getMyWeekRoster` and today roster `[schedule-helpers.js:resolveMyWeekScheduleMap]`
+- `FOH.scheduleHelpers.shiftWeekISO`: Shifts ISO business date strings in UTC safely without local timezone drift `[schedule-helpers.js:shiftWeekISO]`
+- `FOH.scheduleHelpers.formatDayParts`: Formats localized day-of-week and month labels in Arabic/English `[schedule-helpers.js:formatDayParts]`
+- `FOH.scheduleHelpers.resolveDayStatus`: Maps draft, submitted pick (`approved`/`pending`/`rejected`), and roster status badges `[schedule-helpers.js:resolveDayStatus]`
 - `FOH.scheduleMatrixStore.resolveShiftPresetsForView`: Resolves combined Schedule + Role Matrix work presets for the employee's cluster and week `[schedule-matrix-store.js:resolveShiftPresetsForView]`
 - `FOH.scheduleMatrixStore.getEmployeeScheduleViewState`: Resolves Role Cluster, Level (1..5), imported Schedule/Matrix presets, weekly assignments, and slot availability `[schedule-matrix-store.js:getEmployeeScheduleViewState]`
 - `FOH.scheduleMatrixStore.submitWeeklyPick`: Submits weekly OFF/shift picks within Role Matrix & Level caps and syncs cloud picks `[schedule-matrix-store.js:submitWeeklyPick]`
@@ -22,7 +29,9 @@ Dynamic task scheduling, recurring chore management, personalized "My Tasks" (`#
 - `FOH.scheduleEmployeeView.renderWeeklyScheduleCard`: Renders unified 7-row mobile weekly selector importing Schedule & Matrix shifts with per-day Manager Status Indicators (`✅ Approved` / `⏳ Pending` / `❌ Rejected` / `📅 Roster`) and submit/swap CTA `[schedule-employee-view.js:renderWeeklyScheduleCard]`
 - `FOH.scheduleEmployeeView.renderEmployeeScheduleSection`: Renders Cluster Level banner + unified `renderWeeklyScheduleCard` + swap & employee guide accordions `[schedule-employee-view.js:renderEmployeeScheduleSection]`
 - `FOH.scheduleSwapModal.openSwapOrMoveModal`: Opens peer swap / move-to-open request modal with monthly swap quota guard `[schedule-swap-modal.js:openSwapOrMoveModal]`
-- `FOH.scheduleManagerRosterView.renderManagerRosterSection`: Renders manager mobile Team Duty Roster (`By Day & Shift` snap strip + `By Employee` 7-day strip, headcount KPIs, and 1-tap pending pick approve) `[schedule-manager-roster-view.js:renderManagerRosterSection]`
+- `FOH.scheduleManagerRosterView.renderManagerRosterSection`: Renders manager mobile Team Duty Roster (`By Day & Shift`, `By Employee` 7-day strip, and Layer 2 Cloud Roster Builder toggle) `[schedule-manager-roster-view.js:renderManagerRosterSection]`
+- `FOH.dutyRosterClient.buildCopyLastWeekChanges`: Online-only `/v1/duty-roster/*` client (`fetchWeek`, `saveAssignmentsBatch` chunked `<= 500` by employee boundary, `setLocks`, `fetchPublishPreview`, `publishWeek`), `weekStartFor`, `filterEmptyOnlyChanges` `409` recovery, and 7-day `Copy Last Week` skipping locked cells `[duty-roster-client.js:buildCopyLastWeekChanges]`
+- `FOH.scheduleRosterBuilderUi.renderCloudBuilder`: Interactive mobile Cloud Roster Builder with tap-cell `modalPicker`, `409 VERSION_CONFLICT` recovery banner, and `openPublishPreviewModal` `[schedule-roster-builder-ui.js:renderCloudBuilder]`
 - `FOH.scheduleManagerMobile.reviewWeeklyPick`: Manager/supervisor approval or rejection (with optional `reviewNote`) of weekly OFF/shift picks with `FOH.dayOff` & cloud sync `[schedule-manager-mobile.js:reviewWeeklyPick]`
 - `FOH.scheduleManagerMobile.reviewSwapOrMoveRequest`: Atomically approves or rejects `move_to_open`, `direct_1to1`, and `three_way_open` swaps `[schedule-manager-mobile.js:reviewSwapOrMoveRequest]`
 - `FOH.scheduleManagerMobile.renderManagerScheduleSection`: Renders role-filtered manager mobile approval inbox with inline quick-reject reason drawer `[schedule-manager-mobile.js:renderManagerScheduleSection]`
@@ -33,7 +42,7 @@ Dynamic task scheduling, recurring chore management, personalized "My Tasks" (`#
 - `FOH.liveTodayAttendance.renderLiveTodayAttendanceSection`: Delegates to `FOH.liveTodayAttendanceView.renderLiveTodayAttendanceSection` `[live-today-attendance.js:renderLiveTodayAttendanceSection]`
 - `FOH.liveTodayAttendanceView.renderLiveTodayAttendanceSection`: Renders permission-gated 1-handed Check-In Cockpit with inline tip-deduction drawer & collapsible Quick Switch accordion `[live-today-attendance-view.js:renderLiveTodayAttendanceSection]`
 - `FOH.pointsMeritEngine.resolveClusterLevel`: Resolves isolated Role-Cluster level (`1..5`) and progress thresholds from total points `[points-merit-engine.js:resolveClusterLevel]`
-- `FOH.pointsMeritEngine.recordPointsEvent`: Records unified points ledger events, updates cluster level, syncs `FOH.tipsStore` & Cloud `/points/events` `[points-merit-engine.js:recordPointsEvent]`
+- `FOH.pointsMeritEngine.recordPointsEvent`: Records unified points ledger events under `matrix_gamified` (suppressed with `FEATURE_DISABLED` under default `simple` mode) and syncs Cloud `/points/events` `[points-merit-engine.js:recordPointsEvent]`
 - `FOH.pointsMeritEngine.awardChecklistSignoffPoints`: Awards or deducts unified points upon manager checklist sign-off (`+15` clean / `-10` incomplete override) `[points-merit-engine.js:awardChecklistSignoffPoints]`
 - `FOH.pointsMeritEngine.awardInventoryCountPoints`: Awards or deducts unified points upon inventory count approval (`+20` verified / `-15` shortage) `[points-merit-engine.js:awardInventoryCountPoints]`
 - `FOH.pointsMeritEngine.computeClusterScoresAndMeritPool`: Computes weekly scores, crowns `⭐ Star of the Week` (excluding `NO_SHOW`), and splits Merit Pool (`Level 2+`) by exact fils `[points-merit-engine.js:computeClusterScoresAndMeritPool]`
@@ -49,13 +58,13 @@ Dynamic task scheduling, recurring chore management, personalized "My Tasks" (`#
 - Per-employee weekly shift-type cap (`max_per_employee_per_week`) rejects over-selected shifts (`EMPLOYEE_WEEKLY_SHIFT_CAP`) `[schedule-matrix-store.js:validateWeeklySchedulePick]`
 - Pending `move_to_open` or peer swap requests never drop the employee's current OFF day until manager approval `[schedule-matrix-store.js:createSwapOrMoveRequest]`
 - Peer swaps require `peer_accepted` before manager approval `[schedule-manager-mobile.js:reviewSwapOrMoveRequest]`
-- Live attendance deduction percentages are strictly `[0, 25, 50, 75, 100]` and sync `FOH.tipsStore` worked days & points immediately `[live-today-attendance.js:recordLiveAttendance]`
+- Live attendance deduction percentages are strictly `[0, 25, 50, 75, 100]` and sync cloud attendance logs & points immediately `[live-today-attendance.js:recordLiveAttendance]`
 - Post-lock Quick Switch swaps today shift/OFF cells cleanly without unlocking locked picks `[live-today-attendance.js:executeLiveQuickSwitch]`
 
 ## Side Effects
 - Mutates recurring chore configurations in `foh-opening.tasks.v1` and broadcasts assigned tasks over Realtime `[task-assignment-state.js:broadcastAssignedTask]`
 - Mutates day-off rosters in `super-employee.dayOff.v1` `[day-off.js:saveDayOffList]`
-- Mutates local schedule matrix state in `foh-opening.scheduleMatrixState.v1`, updates `super-employee.tips.v1`, and calls Cloud Matrix API endpoints (`/v1/foh-opening/schedule/matrix-state`, `/weekly-picks`, `/weekly-picks/:id`, `/swaps`, `/swaps/:id/peer-respond`, `/swaps/:id/review`, `/live-attendance`, `/live-switch`) `[schedule-matrix-store.js:saveMatrixState, live-today-attendance.js:applyAttendanceToTipsStore]`
+- Mutates local schedule matrix state in `foh-opening.scheduleMatrixState.v1` and calls Cloud Matrix API endpoints (`/v1/foh-opening/schedule/matrix-state`, `/weekly-picks`, `/weekly-picks/:id`, `/swaps`, `/swaps/:id/peer-respond`, `/swaps/:id/review`, `/live-attendance`, `/live-switch`) `[schedule-matrix-store.js:saveMatrixState]`
 - Triggers 1-tap haptic feedback (`navigator.vibrate(15)`) on completion `[task-actions.js:tick]`
 
 ## Verification

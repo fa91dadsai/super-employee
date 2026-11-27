@@ -1,144 +1,296 @@
 // foh-opening/js/domains/cloud/cloud-outbox.js
-// Persistent Offline Outbox Queue & Network Reconnect Relay
+// Actor-partitioned offline outbox: retry/backoff, dead-letter quarantine, IndexedDB photo hydration.
 (function (FOH) {
   'use strict';
 
-  const STORAGE_KEY = 'foh-opening.outbox.v1';
-  let isFlushing = false;
+  const QUEUE_PREFIX = 'foh-opening.outbox.v2:';
+  const DEAD_PREFIX = 'foh-opening.outbox.dead.v2:';
+  const LOG_PREFIX = 'foh-opening.outbox.log.v2:';
+  const LEGACY_KEY = 'foh-opening.outbox.v1';
+  const QUARANTINE_KEY = 'foh-opening.outbox.quarantine.v1';
+  const DEAD_MAX = 50;
+  const LOG_MAX = 20;
+  const STALE_MS = 7 * 86400000;
+  const PERMANENT = [400, 403, 404, 409, 422];
+  let flushing = null;
 
-  function loadQueue() {
+  const session = () => (FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null);
+
+  function partition(sess = session()) {
+    if (!sess || !sess.accessToken || !sess.tenantId || !sess.branchId || !sess.userId) return '';
+    return sess.tenantId + ':' + sess.branchId + ':' + sess.userId;
+  }
+
+  function readList(key) {
+    if (!key) return [];
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
       return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      /* Storage quota fallback */
+    } catch (err) {
+      /* Corrupted queue JSON: start from an empty list instead of crashing */
       return [];
     }
   }
 
-  function saveQueue(queue) {
+  function writeList(key, list) {
+    if (!key) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
-    } catch {
-      /* Storage quota fallback */
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (err) {
+      /* Quota exceeded: photos live in IndexedDB, so only metadata is at risk */
     }
+  }
+
+  const queueKey = (p = partition()) => (p ? QUEUE_PREFIX + p : '');
+  const deadKey = (p = partition()) => (p ? DEAD_PREFIX + p : '');
+  const logKey = (p = partition()) => (p ? LOG_PREFIX + p : '');
+  const loadQueue = () => readList(queueKey());
+
+  function saveQueue(list) {
+    writeList(queueKey(), list);
     updateOutboxBadge();
   }
 
+  function newOpId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  // Requires an authenticated actor; the opId doubles as the server Idempotency-Key.
   function enqueue(op = {}) {
-    if (!op.path || !op.method) return null;
+    if (!op.path || !op.method || !queueKey()) return null;
     const queue = loadQueue();
+    const existing = op.opId ? queue.find((q) => q.opId === op.opId) : null;
+    if (existing) return existing;
     const item = {
-      opId: op.opId || 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
-      method: op.method.toUpperCase(),
+      opId: op.opId || newOpId(),
+      method: String(op.method).toUpperCase(),
       path: op.path,
       body: op.body || null,
+      photoId: op.photoId || null,
+      photoField: op.photoField || 'photo_data',
+      linePhotoIds: op.linePhotoIds && Object.keys(op.linePhotoIds).length ? op.linePhotoIds : null,
       businessDate: op.businessDate || (FOH.time && FOH.time.businessDateISO ? FOH.time.businessDateISO() : ''),
       sheetType: op.sheetType || (FOH.threeShifts ? FOH.threeShifts.getActiveSheetType() : 'opening'),
       createdAt: op.createdAt || new Date().toISOString(),
       attempts: 0,
+      nextAttemptAt: 0,
     };
     queue.push(item);
     saveQueue(queue);
     return item;
   }
 
-  async function flushOutbox() {
-    if (isFlushing) return;
+  // In-place coalescing (e.g. WhatsApp confirm upgrades a queued dispatch): returns true when an item changed.
+  function coalesceOp(predicate, updater) {
     const queue = loadQueue();
-    if (!queue.length) return;
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    for (let i = queue.length - 1; i >= 0; i--) {
+      if (!predicate(queue[i])) continue;
+      queue[i] = Object.assign({}, queue[i], updater(queue[i]) || {}, { opId: queue[i].opId });
+      saveQueue(queue);
+      return true;
+    }
+    return false;
+  }
 
-    isFlushing = true;
-    try {
-      const remaining = [];
-      for (let i = 0; i < queue.length; i++) {
-        const item = queue[i];
-        try {
-          if (!FOH.cloudSync || typeof FOH.cloudSync.apiCall !== 'function') {
-            remaining.push(item);
-            continue;
-          }
-          item.attempts = (item.attempts || 0) + 1;
-          if (FOH.cloudSync && typeof FOH.cloudSync.apiRequest === 'function') {
-            const res = await FOH.cloudSync.apiRequest(item.method, item.path, item.body, {
-              enqueueIfOffline: false,
-              idempotencyKey: item.opId,
-            });
-            if (!res.ok && (res.status === 0 || res.status >= 500 || res.status === 401)) {
-              remaining.push(item);
-              for (let j = i + 1; j < queue.length; j++) remaining.push(queue[j]);
-              break;
-            }
-          } else {
-            const res = await FOH.cloudSync.apiCall(item.method, item.path, item.body, false);
-            if (res === null && typeof navigator !== 'undefined' && !navigator.onLine) {
-              remaining.push(item);
-              for (let j = i + 1; j < queue.length; j++) remaining.push(queue[j]);
-              break;
-            }
-          }
-        } catch {
-          remaining.push(item);
-        }
+  function appendLog(item, res) {
+    const log = readList(logKey());
+    log.push({ ts: new Date().toISOString(), method: item.method, path: item.path, status: res.status,
+      code: (res.error && res.error.code) || null, requestId: res.requestId || null, opId: item.opId });
+    writeList(logKey(), log.slice(-LOG_MAX));
+  }
+
+  function moveToDeadLetter(item, res) {
+    const dead = readList(deadKey());
+    dead.push(Object.assign({}, item, { status: res.status, code: (res.error && res.error.code) || 'HTTP_' + res.status,
+      requestId: res.requestId || null, failedAt: new Date().toISOString() }));
+    writeList(deadKey(), dead.slice(-DEAD_MAX));
+  }
+
+  // Photos never sit in localStorage: compact ids are resolved from IndexedDB only at send time.
+  async function bodyWithPhoto(item) {
+    if (!FOH.photos || !FOH.photos.get || (!item.photoId && !item.linePhotoIds)) return item.body;
+    const body = Object.assign({}, item.body);
+    if (item.photoId) body[item.photoField] = (await FOH.photos.get(item.photoId)) || null;
+    if (item.linePhotoIds && body.lines) {
+      body.lines = Object.assign({}, body.lines);
+      for (const [vid, photoId] of Object.entries(item.linePhotoIds)) {
+        if (body.lines[vid]) body.lines[vid] = Object.assign({}, body.lines[vid], { photo: (await FOH.photos.get(photoId)) || '' });
       }
-      saveQueue(remaining);
-    } finally {
-      isFlushing = false;
+    }
+    return body;
+  }
+
+  function emitAck(item, res) {
+    if (FOH.photos && FOH.photos.remove && item.photoId) FOH.photos.remove(item.photoId);
+    if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('foh:outbox-ack', { detail: { opId: item.opId, path: item.path, data: res.data } }));
+    }
+  }
+
+  function backoffMs(attempts) {
+    return Math.min(300000, 2000 * Math.pow(2, Math.max(0, attempts - 1)));
+  }
+
+  function isPermanent(status) {
+    return PERMANENT.includes(status) || (status > 401 && status < 500 && status !== 429);
+  }
+
+  // One item → 'ack' | 'dead' | 'retry' (retry stops the pass to keep order).
+  async function sendItem(item) {
+    const res = await FOH.cloudSync.apiRequest(item.method, item.path, await bodyWithPhoto(item), {
+      enqueueIfOffline: false,
+      idempotencyKey: item.opId,
+    });
+    appendLog(item, res);
+    if (res.ok) {
+      emitAck(item, res);
+      return 'ack';
+    }
+    if (isPermanent(res.status)) {
+      moveToDeadLetter(item, res);
+      return 'dead';
+    }
+    return 'retry';
+  }
+
+  async function runFlush() {
+    const startPartition = partition();
+    const snapshot = loadQueue();
+    const startIds = new Set(snapshot.map((q) => q.opId));
+    const remaining = [];
+    let halted = false;
+    for (const item of snapshot) {
+      if (halted || Number(item.nextAttemptAt || 0) > Date.now()) {
+        remaining.push(item);
+        continue;
+      }
+      let outcome = 'retry';
+      try {
+        outcome = await sendItem(item);
+      } catch (err) {
+        /* Unexpected send failure: keep the item and retry later */
+        outcome = 'retry';
+      }
+      if (outcome === 'retry') {
+        item.attempts = Number(item.attempts || 0) + 1;
+        item.nextAttemptAt = Date.now() + backoffMs(item.attempts);
+        remaining.push(item);
+        halted = true;
+      }
+    }
+    if (partition() !== startPartition) return;
+    // Items enqueued while this pass was sending are kept after the unprocessed ones.
+    const late = loadQueue().filter((q) => !startIds.has(q.opId));
+    saveQueue(remaining.concat(late));
+  }
+
+  function flushOutbox() {
+    if (flushing) return flushing;
+    if (!loadQueue().length || !FOH.cloudSync || typeof FOH.cloudSync.apiRequest !== 'function') return Promise.resolve();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve();
+    flushing = runFlush().finally(() => {
+      flushing = null;
       updateOutboxBadge();
+    });
+    return flushing;
+  }
+
+  function getDeadLetters() {
+    return readList(deadKey());
+  }
+
+  function retryDeadLetter(opId) {
+    const dead = getDeadLetters();
+    const item = dead.find((d) => d.opId === opId);
+    if (!item) return false;
+    writeList(deadKey(), dead.filter((d) => d.opId !== opId));
+    const queue = loadQueue();
+    queue.push({ opId: item.opId, method: item.method, path: item.path, body: item.body, photoId: item.photoId,
+      photoField: item.photoField, linePhotoIds: item.linePhotoIds || null, businessDate: item.businessDate, sheetType: item.sheetType,
+      createdAt: item.createdAt, attempts: 0, nextAttemptAt: 0 });
+    saveQueue(queue);
+    return true;
+  }
+
+  function discardDeadLetter(opId) {
+    const dead = getDeadLetters();
+    const item = dead.find((d) => d.opId === opId);
+    if (item && item.photoId && FOH.photos && FOH.photos.remove) FOH.photos.remove(item.photoId);
+    writeList(deadKey(), dead.filter((d) => d.opId !== opId));
+    updateOutboxBadge();
+  }
+
+  function otherPartitionKeys() {
+    if (typeof localStorage === 'undefined' || typeof localStorage.length !== 'number') return [];
+    const own = [queueKey(), deadKey()];
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.indexOf(QUEUE_PREFIX) === 0 || k.indexOf(DEAD_PREFIX) === 0) && !own.includes(k)) keys.push(k);
+    }
+    return keys;
+  }
+
+  // Anonymous count of work parked by other actors on this shared phone (no identities exposed).
+  function getParkedOtherCount() {
+    return otherPartitionKeys().reduce((n, k) => n + readList(k).length, 0);
+  }
+
+  function cleanupStale(now = Date.now()) {
+    let removed = 0;
+    otherPartitionKeys().forEach((k) => {
+      const list = readList(k);
+      const fresh = list.filter((it) => now - Date.parse(it.createdAt || it.failedAt || 0) < STALE_MS);
+      removed += list.length - fresh.length;
+      if (fresh.length) writeList(k, fresh);
+      else localStorage.removeItem(k);
+    });
+    return removed;
+  }
+
+  function quarantineLegacy() {
+    try {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (!legacy) return;
+      localStorage.setItem(QUARANTINE_KEY, legacy);
+      localStorage.removeItem(LEGACY_KEY);
+    } catch (err) {
+      /* Legacy queue left in place when storage is read-only */
     }
   }
 
   function updateOutboxBadge() {
-    const count = getPendingCount();
-    if (typeof document === 'undefined') return;
-    const el = document.getElementById('cloudOutboxBadge');
-    if (!el) return;
-    if (count > 0) {
-      el.style.display = 'inline-flex';
-      el.textContent = '📤 ' + count;
-      el.title = `${count} pending offline actions queued for sync`;
-    } else {
-      el.style.display = 'none';
-    }
-  }
-
-  function getPendingCount() {
-    return loadQueue().length;
-  }
-
-  function getPendingOps() {
-    return loadQueue();
-  }
-
-  function clearQueue() {
-    saveQueue([]);
+    if (FOH.outboxDiagnostics && FOH.outboxDiagnostics.updateBadge) FOH.outboxDiagnostics.updateBadge();
   }
 
   function init() {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', () => {
-        flushOutbox();
-      });
-    }
+    quarantineLegacy();
     updateOutboxBadge();
   }
 
   FOH.cloudOutbox = {
     enqueue,
+    coalesceOp,
     flush: flushOutbox,
-    getPendingCount,
-    getPendingOps,
-    clear: clearQueue,
+    getPendingCount: () => loadQueue().length,
+    getPendingOps: loadQueue,
+    getDeadLetters,
+    getDeadLetterCount: () => getDeadLetters().length,
+    retryDeadLetter,
+    discardDeadLetter,
+    getParkedOtherCount,
+    cleanupStale,
+    getErrorLog: () => readList(logKey()),
+    clear: () => saveQueue([]),
+    partition,
     init,
   };
 
-  if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  } else {
+    quarantineLegacy();
   }
 })(window.FOH = window.FOH || {});

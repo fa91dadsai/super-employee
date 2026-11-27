@@ -1,12 +1,29 @@
 // foh-opening/js/domains/cloud/cloud-sync.js
-// Supabase Cloud Synchronizer & Operational Event Relay
+// Supabase Edge API client (token refresh, request ids, offline queueing) + roster/staff directory merge.
 (function (FOH) {
   'use strict';
 
-  const SUPABASE_URL = 'https://jncnbwwhjmouxptqfjaz.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1';
+  const CONFIG = (FOH.sessionAuth && FOH.sessionAuth.CONFIG) || {
+    url: 'https://jncnbwwhjmouxptqfjaz.supabase.co',
+    anonKey: 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1',
+  };
   const S = FOH.state;
+  const OFF_KINDS = ['off', 'leave', 'comp_off'];
+  const RETRYABLE = (status) => status === 0 || status === 401 || status === 429 || status >= 500;
   let cachedTodayRoster = null;
+  let syncing = null;
+  let resyncTimer = 0;
+
+  const normName = (v) => String(v || '').trim().toLowerCase();
+  const entryName = (e) => (e && (e.display_name ?? e.employee_display_name)) || '';
+
+  function getSession() {
+    return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+  }
+
+  function getSheetType() {
+    return FOH.threeShifts ? FOH.threeShifts.getActiveSheetType() : 'opening';
+  }
 
   function getTodayRoster() {
     return cachedTodayRoster;
@@ -14,36 +31,115 @@
 
   function clearSessionCache() {
     cachedTodayRoster = null;
+    clearTimeout(resyncTimer);
+    if (FOH.cloudHydrate && FOH.cloudHydrate.clear) FOH.cloudHydrate.clear();
+  }
+
+  function findEmployeeEntry(identifier) {
+    if (!cachedTodayRoster || !Array.isArray(cachedTodayRoster.entries) || !identifier) return null;
+    const needle = normName(identifier);
+    if (!needle) return null;
+    return cachedTodayRoster.entries.find((e) =>
+      normName(e.employee_id) === needle || normName(entryName(e)) === needle || normName(entryName(e)).startsWith(needle + ' ')
+    ) || null;
   }
 
   function getMyScheduleEntry() {
     if (!cachedTodayRoster) return null;
     if (cachedTodayRoster.my_entry) return cachedTodayRoster.my_entry;
     const sess = getSession();
-    const ident = (sess && (sess.employeeId || sess.displayName || sess.username)) || '';
-    return findEmployeeEntry(ident);
-  }
-
-  function findEmployeeEntry(identifier) {
-    if (!cachedTodayRoster || !Array.isArray(cachedTodayRoster.entries) || !identifier) return null;
-    const needle = String(identifier).trim().toLowerCase();
-    if (!needle) return null;
-    return cachedTodayRoster.entries.find((e) =>
-      String(e.employee_id || '').toLowerCase() === needle ||
-      String(e.employee_display_name || '').toLowerCase() === needle ||
-      String(e.employee_display_name || '').toLowerCase().startsWith(needle + ' ')
-    ) || null;
+    return findEmployeeEntry((sess && (sess.employeeId || sess.displayName || sess.username)) || '');
   }
 
   function getEmployeeOffKind(identifier, fallbackStaffId) {
     const entry = findEmployeeEntry(identifier);
-    if (entry && ['off', 'leave', 'comp_off'].includes(entry.preset_kind)) {
-      return entry.preset_name || String(entry.preset_kind).toUpperCase();
-    }
-    if (fallbackStaffId && FOH.dayOff && FOH.dayOff.isStaffOffToday && FOH.dayOff.isStaffOffToday(fallbackStaffId)) {
-      return 'OFF';
-    }
+    if (entry && OFF_KINDS.includes(entry.preset_kind)) return entry.preset_name || String(entry.preset_kind).toUpperCase();
+    if (fallbackStaffId && FOH.dayOff && FOH.dayOff.isStaffOffToday && FOH.dayOff.isStaffOffToday(fallbackStaffId)) return 'OFF';
     return null;
+  }
+
+  // ---- Cloud staff directory → local S.tpl.staff (cloud fields only; local HR fields stay) ----
+  function localStaffList() {
+    return S && S.tpl && Array.isArray(S.tpl.staff) ? S.tpl.staff : [];
+  }
+
+  function findLocalStaff(list, cloudId, name) {
+    const byCloud = cloudId ? list.find((p) => p.cloudEmployeeId === cloudId) : null;
+    if (byCloud) return byCloud;
+    const needle = normName(name);
+    return needle ? list.find((p) => !p.cloudEmployeeId && normName(p.name) === needle) || null : null;
+  }
+
+  function isArchivedRosterEntry(entry) {
+    if (entry.archived === true) return true;
+    const list = localStaffList();
+    const cloudId = entry.employee_id ? String(entry.employee_id) : '';
+    const person = (cloudId && list.find((p) => p.cloudEmployeeId === cloudId)) ||
+      list.find((p) => normName(p.name) === normName(entryName(entry)));
+    return Boolean(person && (person.active === false || person.archived === true));
+  }
+
+  function shiftTextFromEntry(entry) {
+    if (OFF_KINDS.includes(entry.preset_kind)) return entry.preset_name || String(entry.preset_kind).toUpperCase();
+    if (entry.start_time && entry.end_time) return String(entry.start_time).slice(0, 5) + '–' + String(entry.end_time).slice(0, 5);
+    return entry.preset_name || undefined;
+  }
+
+  function upsertCloudStaff(list, patch) {
+    const existing = findLocalStaff(list, patch.cloudEmployeeId, patch.name);
+    if (!existing) {
+      const id = FOH.store && FOH.store.uid ? FOH.store.uid() : 'cloud_' + patch.cloudEmployeeId;
+      list.push({ id, role: '', inv: true, active: true, ...patch });
+      return true;
+    }
+    let dirty = false;
+    Object.keys(patch).forEach((key) => {
+      if (patch[key] !== undefined && existing[key] !== patch[key]) {
+        existing[key] = patch[key];
+        dirty = true;
+      }
+    });
+    return dirty;
+  }
+
+  function directoryRowsOf(payload) {
+    if (Array.isArray(payload)) return payload;
+    return payload && Array.isArray(payload.items) ? payload.items : [];
+  }
+
+  // Syncs cloudEmployeeId / name / phone / active / today's shift; never touches lockerNumber,
+  // healthCert*, uniform, inviteCode, canEditChecklist, inv or nickname. Returns the change count.
+  function mergeCloudStaffIntoLocal(entries, directoryRows) {
+    if (!S || !S.tpl) return 0;
+    if (!Array.isArray(S.tpl.staff)) S.tpl.staff = [];
+    const list = S.tpl.staff;
+    let changed = 0;
+    directoryRowsOf(directoryRows).forEach((row) => {
+      const name = row && (row.display_name || row.name_en || row.name_ar || row.name);
+      if (!row || !row.id || !name) return;
+      const patch = { cloudEmployeeId: String(row.id), name };
+      // Only an explicit archive flag archives; a plain row never re-activates a locally archived person.
+      if (row.archived_at || row.archived === true) patch.active = false;
+      if (row.phone) patch.phone = row.phone;
+      if (upsertCloudStaff(list, patch)) changed += 1;
+    });
+    (Array.isArray(entries) ? entries : []).forEach((entry) => {
+      if (!entry || !entry.employee_id || !entryName(entry)) return;
+      const patch = { cloudEmployeeId: String(entry.employee_id), name: entryName(entry), shift: shiftTextFromEntry(entry) };
+      if (upsertCloudStaff(list, patch)) changed += 1;
+    });
+    return changed;
+  }
+
+  // Managers only; 401/403/404/offline are ignored and a GET is never queued to the outbox.
+  async function syncCloudStaffDirectory(roster) {
+    if (!S || !S.tpl) return;
+    const sess = getSession();
+    const res = sess && sess.isManager
+      ? await apiRequest('GET', '/v1/core/employees/directory', undefined, { enqueueIfOffline: false })
+      : null;
+    const changed = mergeCloudStaffIntoLocal(roster && roster.entries, res && res.ok ? res.data : []);
+    if (changed && FOH.store && FOH.store.saveTemplate) FOH.store.saveTemplate(S.tpl);
   }
 
   function applyTodayRosterToRun(roster) {
@@ -54,97 +150,93 @@
       if (roster.my_employee_id) sess.employeeId = roster.my_employee_id;
       if (roster.my_entry) sess.todayRosterEntry = roster.my_entry;
     }
-    const entries = Array.isArray(roster.entries) ? roster.entries.filter((e) => e.preset_kind === 'work') : [];
+    const entries = Array.isArray(roster.entries)
+      ? roster.entries.filter((e) => e.preset_kind === 'work' && !isArchivedRosterEntry(e))
+      : [];
     if (!entries.length || !S || !S.run) return;
-    const findLead = (kw) => entries.find((e) => String(e.position_name || '').toLowerCase().includes(kw));
+    const findLead = (kw) => entries.find((e) => normName(e.position_name).includes(kw));
     const sup = findLead('super') || findLead('مشرف');
     const cap = findLead('capt') || findLead('كابتن');
     const ast = entries.find((e) => e !== sup && e !== cap);
     let dirty = false;
-    if (!S.run.supervisor && sup) { S.run.supervisor = sup.employee_display_name; dirty = true; }
-    if (!S.run.captain && cap) { S.run.captain = cap.employee_display_name; dirty = true; }
-    if (!S.run.assistant && ast) { S.run.assistant = ast.employee_display_name; dirty = true; }
+    if (!S.run.supervisor && sup) { S.run.supervisor = entryName(sup); dirty = true; }
+    if (!S.run.captain && cap) { S.run.captain = entryName(cap); dirty = true; }
+    if (!S.run.assistant && ast) { S.run.assistant = entryName(ast); dirty = true; }
     if (dirty && FOH.store && FOH.store.saveRun) FOH.store.saveRun(S.date, S.run);
   }
 
-  function getSession() {
-    return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+  // ---- Cloud API Client (/v1/*) ----
+  function maybeEnqueue(req, shouldEnqueue) {
+    if (!shouldEnqueue || req.method === 'GET' || !FOH.cloudOutbox || typeof FOH.cloudOutbox.enqueue !== 'function') return false;
+    return Boolean(FOH.cloudOutbox.enqueue({ method: req.method, path: req.path, body: req.body, opId: req.idempotencyKey,
+      photoId: req.photoId, photoField: req.photoField }));
   }
 
-  function getSheetType() {
-    return FOH.threeShifts ? FOH.threeShifts.getActiveSheetType() : 'opening';
+  function newKey() {
+    return (typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID()) ||
+      'foh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
   }
 
-  function saveClaims(c) {
-    if (FOH.sectionClaims && FOH.sectionClaims.saveClaims) FOH.sectionClaims.saveClaims(c);
-    else if (FOH.sheetState && FOH.sheetState.saveClaims) FOH.sheetState.saveClaims(c);
+  function buildHeaders(session, req, extra) {
+    const headers = Object.assign({}, extra || {}, {
+      apikey: CONFIG.anonKey,
+      Authorization: 'Bearer ' + session.accessToken,
+      'x-tenant-id': session.tenantId,
+      'x-branch-id': session.branchId,
+    });
+    if (req.method !== 'GET') {
+      headers['Content-Type'] = 'application/json';
+      headers['Idempotency-Key'] = req.idempotencyKey;
+    }
+    return headers;
   }
 
-  function loadClaims() {
-    if (FOH.sectionClaims && FOH.sectionClaims.loadClaims) return FOH.sectionClaims.loadClaims();
-    return FOH.sheetState && FOH.sheetState.loadClaims ? FOH.sheetState.loadClaims() : {};
+  function requestIdOf(res, json) {
+    const fromBody = json && json.meta && json.meta.request_id;
+    const fromHeader = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('x-request-id') : null;
+    return fromBody || fromHeader || null;
   }
 
-  function saveDayOffList(list) {
-    if (FOH.dayOff && FOH.dayOff.saveDayOffList) FOH.dayOff.saveDayOffList(list);
-  }
-
-  function saveClosingRun(d, r) {
-    if (FOH.sheetState && FOH.sheetState.saveClosingRun) FOH.sheetState.saveClosingRun(d, r);
-  }
-
-  function saveMidRun(d, r) {
-    if (FOH.sheetState && FOH.sheetState.saveMidRun) FOH.sheetState.saveMidRun(d, r);
-  }
-
-  // ---- Cloud API Client (/v1/foh-opening/*) ----
-  function maybeEnqueueOffline(method, path, body, idempotencyKey, shouldEnqueue) {
-    if (!shouldEnqueue || method === 'GET' || !FOH.cloudOutbox || typeof FOH.cloudOutbox.enqueue !== 'function') return;
-    FOH.cloudOutbox.enqueue({ method, path, body, opId: idempotencyKey });
+  async function sendOnce(session, req, opts) {
+    let res;
+    try {
+      res = await fetch(CONFIG.url + '/functions/v1/api' + req.path, {
+        method: req.method,
+        headers: buildHeaders(session, req, opts.headers),
+        body: req.body !== undefined && req.body !== null ? JSON.stringify(req.body) : undefined,
+      });
+    } catch (err) {
+      return { ok: false, status: 0, data: null, requestId: null, error: { code: 'OFFLINE', message: 'Network unavailable' } };
+    }
+    const json = await res.json().catch(() => null);
+    const requestId = requestIdOf(res, json);
+    if (!res.ok) {
+      const message = (json && json.message) || res.statusText || 'Request failed';
+      return { ok: false, status: res.status, data: null, requestId, error: (json && json.error) || { code: 'HTTP_' + res.status, message } };
+    }
+    const data = json && Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json;
+    return { ok: true, status: res.status, data, requestId, error: null };
   }
 
   async function apiRequest(method, path, body, opts = {}) {
-    const cleanMethod = String(method || 'GET').toUpperCase();
-    const enqueueIfOffline = !!opts.enqueueIfOffline;
-    const session = getSession();
-    const idempotencyKey = opts.idempotencyKey || (
-      cleanMethod !== 'GET'
-        ? ((typeof crypto !== 'undefined' && crypto.randomUUID && crypto.randomUUID()) ||
-          'foh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10))
-        : null
-    );
+    const req = { method: String(method || 'GET').toUpperCase(), path, body, photoId: opts.photoId, photoField: opts.photoField };
+    req.idempotencyKey = opts.idempotencyKey || (req.method !== 'GET' ? newKey() : null);
+    const refresh = FOH.sessionRefresh;
+    if (refresh && refresh.ensureValidToken) await refresh.ensureValidToken();
+    let session = getSession();
+    // Writes are forbidden without a token; nothing is queued for anonymous devices.
     if (!session || !session.accessToken || !session.tenantId || !session.branchId) {
-      maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
-      return { ok: false, status: 401, data: null, error: { code: 'UNAUTHENTICATED', message: 'Missing active cloud session' } };
+      return { ok: false, status: 401, data: null, requestId: null, queued: false,
+        error: { code: 'UNAUTHENTICATED', message: 'Missing active cloud session' } };
     }
-    try {
-      const headers = {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${session.accessToken}`,
-        'x-tenant-id': session.tenantId,
-        'x-branch-id': session.branchId,
-      };
-      if (cleanMethod !== 'GET') {
-        headers['Content-Type'] = 'application/json';
-        if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
-      }
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/api${path}`, {
-        method: cleanMethod,
-        headers,
-        body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        if (res.status >= 500) maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
-        const errObj = (json && json.error) || { code: 'HTTP_' + res.status, message: (json && json.message) || res.statusText || 'Request failed' };
-        return { ok: false, status: res.status, data: null, error: errObj };
-      }
-      const data = json && Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json;
-      return { ok: true, status: res.status, data, error: null };
-    } catch {
-      maybeEnqueueOffline(cleanMethod, path, body, idempotencyKey, enqueueIfOffline);
-      return { ok: false, status: 0, data: null, error: { code: 'OFFLINE', message: 'Network unavailable' } };
+    let result = await sendOnce(session, req, opts);
+    if (result.status === 401 && refresh && refresh.refreshNow) {
+      const renewed = await refresh.refreshNow();
+      session = getSession();
+      if (renewed && renewed.ok && session) result = await sendOnce(session, req, opts);
     }
+    result.queued = !result.ok && RETRYABLE(result.status) ? maybeEnqueue(req, Boolean(opts.enqueueIfOffline)) : false;
+    return result;
   }
 
   async function apiCall(method, path, body, enqueueIfOffline = true) {
@@ -152,67 +244,48 @@
     return res.ok ? res.data : null;
   }
 
-  async function syncFromCloud() {
+  async function runBootstrap() {
     const sheetType = getSheetType();
-    const boot = await apiCall('GET', `/v1/foh-opening/bootstrap?date=${encodeURIComponent(S.date)}&sheet_type=${encodeURIComponent(sheetType)}`);
-    if (!boot) return;
-    if (boot.today_roster) {
-      applyTodayRosterToRun(boot.today_roster);
-    }
-    if (Array.isArray(boot.day_off_requests)) {
-      saveDayOffList(
-        boot.day_off_requests.map((r) => ({
-          id: r.id,
-          employeeId: r.employee_id || null,
-          staffId: r.staff_id,
-          staffName: r.staff_name,
-          date: r.business_date,
-          kind: r.request_kind,
-          preferredDow: r.preferred_dow,
-          reason: r.reason || '',
-          status: r.status,
-          syncedToSchedule: !!r.synced_to_schedule,
-          reviewedBy: r.reviewed_by_name || '',
-        }))
-      );
-    }
-    if (!boot.run) {
-      FOH.app.render();
-      return;
-    }
-    if (boot.run.checked && typeof boot.run.checked === 'object') {
-      Object.entries(boot.run.checked).forEach(([itemId, val]) => {
-        S.run.checked[itemId] = typeof val === 'object' && val !== null ? val.at || FOH.time.nowHM() : String(val);
-      });
-      if (sheetType === 'closing') saveClosingRun(S.date, S.run); else if (sheetType === 'mid') saveMidRun(S.date, S.run);
-      else FOH.store.saveRun(S.date, S.run);
-    }
-    const remoteClaims = boot.run.section_claims || boot.run.claimed_sections;
-    if (remoteClaims && typeof remoteClaims === 'object') {
-      const claims = loadClaims();
-      const runKey = S.date + '|' + sheetType;
-      claims[runKey] = claims[runKey] || {};
-      Object.entries(remoteClaims).forEach(([sid, val]) => {
-        const who = val && (val.user_name || val.by_name);
-        const at = val && (val.claimed_at || val.at || '');
-        if (who) claims[runKey][sid] = { by: who, at: at.slice(11, 16) };
-      });
-      saveClaims(claims);
-    }
-    FOH.app.render();
+    const query = '?date=' + encodeURIComponent(S.date) + '&sheet_type=' + encodeURIComponent(sheetType);
+    const res = await apiRequest('GET', '/v1/foh-opening/bootstrap' + query);
+    if (!res.ok || !res.data) return res;
+    await syncCloudStaffDirectory(res.data.today_roster);
+    if (FOH.cloudHydrate && FOH.cloudHydrate.applyBootstrap) FOH.cloudHydrate.applyBootstrap(res.data, sheetType);
+    else if (res.data.today_roster) applyTodayRosterToRun(res.data.today_roster);
+    if (FOH.app && FOH.app.render) FOH.app.render();
+    return res;
   }
 
+  // Single-flight bootstrap; hydration lives in cloud-hydrate.js.
+  function syncFromCloud() {
+    if (!syncing) {
+      syncing = runBootstrap().finally(() => {
+        syncing = null;
+      });
+    }
+    return syncing;
+  }
 
+  // Debounced refetch hint (realtime events never mutate state directly).
+  function scheduleResync(delayMs = 1500) {
+    clearTimeout(resyncTimer);
+    resyncTimer = setTimeout(() => {
+      syncFromCloud();
+    }, delayMs);
+  }
 
   FOH.cloudSync = {
     apiRequest,
     apiCall,
     clearSessionCache,
     syncFromCloud,
+    scheduleResync,
     getTodayRoster,
     getMyScheduleEntry,
     findEmployeeEntry,
     getEmployeeOffKind,
     applyTodayRosterToRun,
+    mergeCloudStaffIntoLocal,
+    entryName,
   };
 })(window.FOH = window.FOH || {});

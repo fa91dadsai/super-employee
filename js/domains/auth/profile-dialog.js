@@ -72,23 +72,38 @@
     return staffRec;
   }
 
-  function computeHealthCertMeta(staffRec, ar) {
+  function certDaysLeft(expiryIso) {
     const gov = FOH.gov || FOH.restaurantGov;
-    const hcDays = staffRec && staffRec.healthCertExpiry && gov && gov.calcDaysLeft
-      ? gov.calcDaysLeft(staffRec.healthCertExpiry)
-      : null;
-    let badgeTxt = ar ? '🏥 الشهادة: صالحة ✓' : '🏥 Cert: Valid ✓';
-    let badgeClass = 'valid';
-    if (hcDays !== null) {
-      if (hcDays < 0) {
-        badgeTxt = ar ? ('🏥 منتهية (' + Math.abs(hcDays) + ' ي)') : ('🏥 Expired (' + Math.abs(hcDays) + 'd)');
-        badgeClass = 'expired';
-      } else if (hcDays <= 30) {
-        badgeTxt = ar ? ('🏥 باقي ' + hcDays + ' يوم') : ('🏥 ' + hcDays + 'd left');
-        badgeClass = 'warning';
-      }
+    if (gov && gov.calcDaysLeft) return gov.calcDaysLeft(expiryIso);
+    const days = Math.ceil((Date.parse(expiryIso + 'T23:59:59Z') - Date.now()) / 86400000);
+    return Number.isNaN(days) ? null : days;
+  }
+
+  // Missing expiry → "Not Registered" (warning), never a green "Valid ✓".
+  function computeHealthCertMeta(staffRec, ar) {
+    const expiry = staffRec && staffRec.healthCertExpiry;
+    const certNo = (staffRec && (staffRec.healthCertNo || staffRec.healthCertNumber)) || '';
+    const hcDays = expiry ? certDaysLeft(expiry) : null;
+    if (hcDays === null) {
+      return { hcDays, certNo, status: 'missing', badgeClass: 'warning', badgeTxt: ar ? '🏥 الشهادة: غير مسجّلة' : '🏥 Cert: Not Registered' };
     }
-    return { hcDays, badgeTxt, badgeClass };
+    if (hcDays < 0) {
+      const overdue = Math.abs(hcDays);
+      return { hcDays, certNo, status: 'expired', badgeClass: 'expired', badgeTxt: ar ? ('🏥 منتهية منذ ' + overdue + ' يوم') : ('🏥 Expired ' + overdue + 'd ago') };
+    }
+    if (hcDays <= 30) {
+      return { hcDays, certNo, status: 'warning', badgeClass: 'warning', badgeTxt: ar ? ('🏥 باقي ' + hcDays + ' يوم') : ('🏥 ' + hcDays + 'd left') };
+    }
+    return { hcDays, certNo, status: 'valid', badgeClass: 'valid', badgeTxt: ar ? ('🏥 صالحة · باقي ' + hcDays + ' يوم') : ('🏥 Valid · ' + hcDays + 'd left') };
+  }
+
+  function renderStatusBadges(staffRec, ar) {
+    const archived = staffRec.active === false || staffRec.archived === true;
+    const statusTxt = archived ? (ar ? 'مؤرشف' : 'Archived') : (ar ? 'نشط' : 'Active');
+    const out = [el('span', 'prof-badge ' + (archived ? 'status-archived' : 'status-active'), statusTxt)];
+    const locker = staffRec.lockerNumber || staffRec.locker;
+    if (locker) out.push(el('span', 'prof-badge locker', '🔐 ' + locker));
+    return out;
   }
 
   // ---- Sub-Renderer 1: Hero Pass Card ----
@@ -108,7 +123,8 @@
       el('span', 'prof-badge', '🪪 ' + roleLabel),
       el('span', 'prof-badge', '🌿 ' + t('profBranch')),
       el('span', 'prof-badge cloud', '⚡ ' + (session.cloudConnected ? t('profCloudConnected') : t('profLocalSession'))),
-      el('span', 'prof-badge ' + hcMeta.badgeClass, hcMeta.badgeTxt)
+      el('span', 'prof-badge ' + hcMeta.badgeClass, hcMeta.badgeTxt),
+      ...renderStatusBadges(staffRec, ar)
     );
     info.append(badges);
     hero.append(av, info);
@@ -277,6 +293,7 @@
     openProfile,
     renderProfileBody,
     handleProfileSave,
+    computeHealthCertMeta,
   };
 
   FOH.openProfile = openProfile;

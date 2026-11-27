@@ -70,12 +70,18 @@
 
     const head = el('div', 'card tips-floor-week-banner');
     const left = el('div', '');
+    const methodLabel = FOH.fmt && FOH.fmt.glossary
+      ? FOH.fmt.glossary('distributionMethod', week.distribution_method || 'WEEKLY_POOL')
+      : (week.distribution_method || 'WEEKLY_POOL');
+    const statusLabel = FOH.fmt && FOH.fmt.glossary
+      ? FOH.fmt.glossary('tipStatus', week.status || 'OPEN')
+      : week.status;
     left.append(
       el('div', 'tips-floor-week-title', `${week.week_start} → ${week.week_end}`),
-      el('div', 'muted tips-floor-week-sub', `${week.distribution_method || 'WEEKLY_POOL'} · ${ar ? 'المطبخ' : 'Kitchen'} ${((week.kitchen_pct_bp || 0) / 100).toFixed(0)}%`)
+      el('div', 'muted tips-floor-week-sub', `${methodLabel} · ${ar ? 'المطبخ' : 'Kitchen'} ${((week.kitchen_pct_bp || 0) / 100).toFixed(0)}%`)
     );
     const right = el('div', 'tips-floor-actions');
-    const badge = el('span', 'tips-status-badge ' + String(week.status || '').toLowerCase(), week.status);
+    const badge = el('span', 'tips-status-badge ' + String(week.status || '').toLowerCase(), statusLabel);
     right.append(badge);
     if (isOpen) {
       const tipBtn = el('button', 'btn ok tiny', ar ? '💰 تبس اليوم' : '💰 Today Tips');
@@ -216,6 +222,45 @@
     return bar;
   }
 
+  function createVoidHandler(weekId, ar, onWeekUpdated) {
+    return async (adv, btn) => {
+      if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+        const ok = window.confirm(ar ? `تأكيد إلغاء سلفة ${fmtJod(adv.amount_fils)} د.أ؟` : `Void advance of ${fmtJod(adv.amount_fils)} JOD?`);
+        if (!ok) return;
+      }
+      const opKey = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' && crypto.randomUUID()) || ('void_' + adv.id + '_' + Date.now());
+      btn.disabled = true;
+      const res = await FOH.tipsCloudStore.voidCloudAdvance({
+        weekId, advanceId: adv.id, reason: ar ? 'إلغاء من موبايل الصالة' : 'Voided from mobile floor view', idempotencyKey: opKey,
+      });
+      btn.disabled = false;
+      if (res.ok && res.data) {
+        if (FOH.edit && FOH.edit.toast) FOH.edit.toast(ar ? 'تم إلغاء السلفة' : 'Advance voided');
+        onWeekUpdated(res.data);
+      } else if (FOH.edit && FOH.edit.toast) {
+        FOH.edit.toast((res.error && res.error.message) || 'Void failed');
+      }
+    };
+  }
+
+  function buildSettlementActionBtn(detail, ar, onWeekUpdated) {
+    const wizard = FOH.tipsSettlementWizard;
+    if (!wizard || !detail || !detail.week) return el('div', '');
+    if (detail.week.status === 'OPEN') {
+      const btn = el('button', 'btn primary', ar ? '⚖️ إقفال ونشر الأسبوع' : '⚖️ Close & Publish Week');
+      btn.type = 'button';
+      btn.addEventListener('click', () => wizard.openCloseWizard({ detail, onWeekUpdated }));
+      return btn;
+    }
+    if (detail.week.status === 'CLOSED' && !detail.week.staff_published_at) {
+      const btn = el('button', 'btn primary', ar ? '📢 نشر الأسبوع المغلق للموظفين' : '📢 Publish Closed Week');
+      btn.type = 'button';
+      btn.addEventListener('click', () => wizard.handlePublishClosedWeek({ detail, onWeekUpdated }));
+      return btn;
+    }
+    return el('div', '');
+  }
+
   function renderFloorPanel(container, opts) {
     const { bootstrap, detail, fromCache, onRefresh, onPickWeek, onWeekUpdated } = opts || {};
     const ar = isAr();
@@ -226,68 +271,48 @@
       const empty = el('div', 'card tips-cloud-empty');
       empty.append(
         el('h3', '', ar ? '📭 لا توجد أسابيع تبس مفتوحة' : '📭 No Tip Weeks Created Yet'),
-        el('p', 'muted', ar ? 'أنشئ أسبوع التبس الأول من مساحة عمل المدير (OpsFlow Desktop).' : 'Create the first tip week from OpsFlow Desktop manager workspace.')
+        el('p', 'muted', ar ? 'ابدأ بإنشاء أسبوع التبس مباشرة من الموبايل أو سطح المكتب.' : 'Create your first tip week directly from mobile or desktop.')
       );
+      if (FOH.tipsSettlementWizard && FOH.tipsSettlementWizard.openCreateWeekModal) {
+        const crtBtn = el('button', 'btn primary', ar ? '+ إنشاء أسبوع تبس جديد' : '+ Create Tip Week');
+        crtBtn.type = 'button';
+        crtBtn.addEventListener('click', () => FOH.tipsSettlementWizard.openCreateWeekModal({ onCreated: (w) => onWeekUpdated(w) }));
+        empty.append(crtBtn);
+      }
       container.append(empty);
       return;
     }
 
     const activeId = (detail && detail.week && detail.week.id) || (weeks[0] && weeks[0].id);
     container.append(renderWeekSelectorBar(weeks, activeId, fromCache, ar, { onPickWeek, onRefresh }));
-
     if (!detail || !detail.week) {
       container.append(el('div', 'card muted tips-cloud-empty', ar ? '⚠️ تعذر تحميل تفاصيل الأسبوع.' : '⚠️ Could not load week details.'));
       return;
     }
 
     const todayDate = todayISO();
+    const inWeek = detail.week.week_start <= todayDate && todayDate <= detail.week.week_end ? todayDate : detail.week.week_start;
     const openDailyModal = () => {
       const totals = resolveTodayTipsFils(detail, todayDate);
       FOH.tipsCloudModals.openCloudDailyTipModal({
-        weekId: detail.week.id,
-        entryDate: detail.week.week_start <= todayDate && todayDate <= detail.week.week_end ? todayDate : detail.week.week_start,
-        currentCashFils: totals.cashFils,
-        currentVisaFils: totals.visaFils,
-        onSuccess: onWeekUpdated,
+        weekId: detail.week.id, entryDate: inWeek, currentCashFils: totals.cashFils, currentVisaFils: totals.visaFils, onSuccess: onWeekUpdated,
       });
     };
-
     const openAdvance = (emp) => {
       FOH.tipsCloudModals.openCloudAdvanceModal({
-        weekId: detail.week.id,
-        emp,
-        employees: (detail.calculation && detail.calculation.employees) || [],
-        defaultDate: detail.week.week_start <= todayDate && todayDate <= detail.week.week_end ? todayDate : detail.week.week_start,
-        onSuccess: (nextDetail) => onWeekUpdated(nextDetail),
+        weekId: detail.week.id, emp, employees: (detail.calculation && detail.calculation.employees) || [], defaultDate: inWeek, onSuccess: onWeekUpdated,
       });
-    };
-
-    const handleVoid = async (adv, btn) => {
-      const opKey = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' && crypto.randomUUID()) || ('void_' + adv.id + '_' + Date.now());
-      btn.disabled = true;
-      const res = await FOH.tipsCloudStore.voidCloudAdvance({
-        weekId: detail.week.id,
-        advanceId: adv.id,
-        reason: ar ? 'إلغاء من موبايل الصالة' : 'Voided from mobile floor view',
-        idempotencyKey: opKey,
-      });
-      btn.disabled = false;
-      if (res.ok && res.data) {
-        if (FOH.edit && FOH.edit.toast) FOH.edit.toast(ar ? 'تم إلغاء السلفة' : 'Advance voided');
-        onWeekUpdated(res.data);
-      } else if (FOH.edit && FOH.edit.toast) {
-        FOH.edit.toast((res.error && res.error.message) || 'Void failed');
-      }
     };
 
     container.append(
       renderFloorKpis(detail, ar, openDailyModal),
+      buildSettlementActionBtn(detail, ar, onWeekUpdated),
       renderFloorQuickActionsBar(detail, ar, openDailyModal, openAdvance),
       renderStaffCards(detail, ar, { onOpenAdvance: openAdvance }),
-      renderAdvancesHistory(detail, ar, handleVoid),
+      renderAdvancesHistory(detail, ar, createVoidHandler(detail.week.id, ar, onWeekUpdated)),
       el('div', 'muted tips-desktop-note', ar
-        ? 'ℹ️ إغلاق الأسبوع، الصرف النهائي، وإعادة الفتح تتم حصراً من تطبيق سطح المكتب OpsFlow Schedule.'
-        : 'ℹ️ Closing weeks, final payouts, reopen, and roster sync are managed in OpsFlow Schedule desktop.')
+        ? 'ℹ️ إعادة الفتح وصرف المغلفات وتعديل النسب تتم من تطبيق سطح المكتب OpsFlow Schedule.'
+        : 'ℹ️ Reopening weeks, final payouts, and rate setup remain on OpsFlow Desktop.')
     );
   }
 

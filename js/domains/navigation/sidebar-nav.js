@@ -22,8 +22,6 @@
       return { enumerable: true, configurable: true, value: this.get(target, prop) };
     }
   });
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
   function isAr() {
     return FOH.i18n.lang === 'ar';
   }
@@ -41,7 +39,7 @@
   }
 
   function canCurrentUserAccessOrders() {
-    return FOH.roleIdentity ? FOH.roleIdentity.canCurrentUserAccessOrders() : true;
+    return FOH.roleIdentity ? FOH.roleIdentity.canCurrentUserAccessOrders() : false;
   }
 
   function loadGov() {
@@ -82,10 +80,6 @@
 
   function injectAssignTaskBtnIntoToolbarAndMine() {
     if (FOH.taskAssignment) FOH.taskAssignment.injectAssignTaskBtnIntoToolbarAndMine();
-  }
-
-  function quickSwitchEmployeeAccount(u) {
-    if (FOH.roleIdentity && FOH.roleIdentity.quickSwitchEmployeeAccount) FOH.roleIdentity.quickSwitchEmployeeAccount(u);
   }
 
   function relocateHeaderSubbarsToMain() {
@@ -148,7 +142,11 @@
   }
 
   function switchView(nextView) {
-    if (nextView === 'orders' && !canCurrentUserAccessOrders()) {
+    const sess = getSession();
+    const target = FOH.navCapabilities && FOH.navCapabilities.canonicalizeView
+      ? FOH.navCapabilities.canonicalizeView(nextView, sess)
+      : nextView;
+    if (target === 'orders' && !canCurrentUserAccessOrders()) {
       const ar = isAr();
       if (FOH.edit && FOH.edit.toast) {
         FOH.edit.toast(ar ? '⚠️ ليس لديك صلاحية الوصول إلى قسم الطلبيات والمستودع' : '⚠️ You do not have permission to access Bar & FOH Orders');
@@ -156,7 +154,7 @@
       return;
     }
     S.editing = false;
-    S.view = nextView;
+    S.view = target;
     closeSidebar();
     window.scrollTo(0, 0);
     FOH.app.render();
@@ -165,17 +163,19 @@
   function getSectionMeta(view) {
     const ar = isAr();
     const map = {
-      opening: { ico: '📋', title: ar ? 'شيتات الشفت (Opening · Mid · Closing)' : 'Shift Sheets (Opening · Mid · Closing)', sub: ar ? 'افتتاح (12–3) · منتصف الشفت (3–11) · إغلاق (11+)' : 'Time-scheduled: Opening · Mid-Shift · Closing' },
-      mine: { ico: '📋', title: ar ? 'مهامي اليومية' : 'My Tasks', sub: ar ? 'مهامك ومسؤوليات الشفت' : 'Personal daily shift tasks' },
-      dayoff: { ico: '🏖️', title: ar ? 'طلب عطلة / إجازة' : 'Day-Off & Leave', sub: ar ? 'طلب العطلة الأسبوعية والربط مع الجدول' : 'Weekly rest days & schedule leave' },
-      employees: { ico: '🪪', title: ar ? 'إدارة الموظفين والخزائن' : 'Employees, Certs & Lockers', sub: ar ? 'أسماء الشهادات الصحية وأرقام اللوكرز' : 'Health certificate names & locker numbers' },
-      orders: { ico: '🛒', title: ar ? 'طلبيات البار والصالة' : 'Bar & FOH Orders', sub: ar ? 'Step-by-step و Quick list' : 'Step-by-step & Quick list' },
+      opening: { ico: '📋', title: ar ? 'شيتات الشفت (Opening · Mid · Closing)' : 'Shift Sheets (Opening · Mid · Closing)', sub: ar ? 'افتتاح (12–3) · منتصف الشفت (3–11) · إغلاق (11+)' : 'Opening · Mid-Shift · Closing' },
+      floor: { ico: '🏛️', title: ar ? 'مركز الصالة والاعتماد' : 'Floor Command Hub', sub: ar ? 'التحضير، القرارات المعلقة وإغلاق الشفت' : 'Readiness, approvals & shift sign-off' },
+      mine: { ico: '📋', title: ar ? 'مهامي اليومية' : 'My Tasks', sub: ar ? 'مهامك وجردك الشخصي اليوم' : 'Assigned shift tasks & recounts' },
+      schedule: { ico: '📅', title: ar ? 'جدول الدوام والإجازات' : 'Schedule & Leave', sub: ar ? 'الجدول الأسبوعي وطلب العطلة' : 'Weekly shifts & day-off requests' },
+      team: { ico: '👥', title: ar ? 'الفريق والخزائن' : 'Team Directory', sub: ar ? 'الموظفون، الشهادات الصحية والخزائن' : 'Staff directory, certs & lockers' },
+      orders: { ico: '🛒', title: ar ? 'طلبيات البار والصالة' : 'Bar & FOH Orders', sub: ar ? 'الطلب المباشر للمستودع وسجل المتابعة' : 'Direct dispatch & tracking log' },
       inv: { ico: '📦', title: ar ? 'الجرد وبلاغات التالف' : 'Inventory & Breakage', sub: ar ? 'الجرد الأعمى وإدارة الأصناف' : 'Blind counts & breakage reports' },
-      academy: { ico: '🎓', title: ar ? 'أكاديمية المنيو والاختبارات' : 'Menu Academy & Quiz', sub: ar ? 'تعلّم الأطباق والمشروبات واكسب نقاطاً' : 'Learn dishes & drinks + 3-choice quiz' },
-      tips: { ico: '💰', title: ar ? 'التبس والنقاط وأيام العمل' : 'Tips, Points & Days', sub: ar ? 'حصتك، المسحوبات وأيام الدوام' : 'Your share, advances & worked days' },
-      dashboard: { ico: '📊', title: ar ? 'لوحة التحكم والتحليلات' : 'Dashboard & Analytics', sub: ar ? 'إحصائيات الشفت والامتثال' : 'Shift KPIs & compliance analytics' },
-      profile: { ico: '👤', title: ar ? 'البروفايل والشهادة الصحية' : 'Profile & Health Cert', sub: ar ? 'بياناتك وتنبيه الشهادة الصحية' : 'Personal info & health certificate' },
-      settings: { ico: '⚙️', title: ar ? 'إعدادات المدير والصلاحيات' : 'Settings & Permissions', sub: ar ? 'قفل الشيك ليست وصلاحيات التبس' : 'Checklist lock & tip visibility' },
+      breakage: { ico: '⚠️', title: ar ? 'إبلاغ عن كسر / صيانة' : 'Report Breakage / Repair', sub: ar ? 'تسجيل تلف فوري مرتبط بالجرد' : 'Log broken or repairable equipment' },
+      academy: { ico: '🎓', title: ar ? 'أكاديمية المنيو والتدريب' : 'Training & Menu Academy', sub: ar ? 'أطباق ومشروبات واختبارات سريعة' : 'Dishes, drinks & quick quiz' },
+      tips: { ico: '💰', title: ar ? 'التبس وأيام العمل' : 'Tips & Worked Days', sub: ar ? 'السلف، الحضور وأسابيع التبس' : 'Attendance, advances & payouts' },
+      profile: { ico: '👤', title: ar ? 'ملفي الشخصي والإعدادات' : 'Profile & Account', sub: ar ? 'المعلومات الشخصية وتبديل الفرع' : 'Account info & branch switch' },
+      settings: { ico: '⚙️', title: ar ? 'إعدادات المدير والصلاحيات' : 'Settings & Permissions', sub: ar ? 'هوية الفرع، الساعات وواتساب المستودع' : 'Branch config, hours & warehouse phone' },
+      diagnostics: { ico: '🩺', title: ar ? 'حالة المزامنة والطابور' : 'Sync Status & Queue', sub: ar ? 'العمليات المعلقة وتشخيص الاتصال' : 'Pending queue & offline diagnostics' },
     };
     return map[view] || map.opening;
   }
@@ -199,7 +199,7 @@
     const initials = dispName.slice(0, 2).toUpperCase();
 
     const staffRec = (S.tpl.staff || []).find(
-      (p) => (sess && p.id === sess.staffId) || (p.name || '').toLowerCase().startsWith((sess && sess.username ? sess.username : 'fadi').toLowerCase())
+      (p) => (sess && p.id === sess.staffId) || Boolean(sess && sess.username && (p.name || '').toLowerCase().startsWith(sess.username.toLowerCase()))
     );
     const hcDays = staffRec ? calcDaysLeft(staffRec.healthCertExpiry) : null;
     const hcTxt = hcDays === null
@@ -252,26 +252,49 @@
     return b;
   }
 
+  function createActionItem(meta, badge, onClick) {
+    const b = el('button', 'sb-nav-btn');
+    b.type = 'button';
+    const txt = el('span', 'sb-nav-txt');
+    txt.append(el('b', '', meta.title), el('small', '', meta.sub));
+    b.append(el('span', 'sb-nav-ico', meta.ico), txt);
+    if (badge) b.append(el('span', 'sb-nav-badge', badge));
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
   function renderSidebarNavList(nav, isMgr, ar) {
     nav.replaceChildren();
     const ordCount = $('badgeOrders') ? Number($('badgeOrders').textContent || '0') : 0;
+    const pinned = new Set(
+      FOH.bottomBar && FOH.bottomBar.getActiveTabs ? FOH.bottomBar.getActiveTabs().map((t) => t.view) : []
+    );
 
-    // Secondary / Overflow views only - de-duplicated from Bottom Tab Bar (#tabBar)
     const items = [
+      ['opening', ''],
       ['closing_sheet', '🌙'],
       ['orders', ordCount > 0 ? String(ordCount) : ''],
       ['inv', '📦'],
-      ['dashboard', '📊'],
+      ['academy', '🎓'],
       ['profile', '👤'],
     ];
-    if (isMgr) items.push(['employees', '🪪'], ['settings', '⚙️']);
+    if (isMgr) items.push(['team', '👥'], ['settings', '⚙️']);
 
     const allowedViews = getAppRoleIdentity().allowedViews || [];
     items.forEach(([v, badge]) => {
+      if (pinned.has(v)) return;
       if (v === 'inv' && S.previewEmployee) return;
       if (allowedViews.length && !allowedViews.includes(v)) return;
       nav.append(createSidebarNavItem(v, badge, ar));
     });
+    const addAction = (key, badge, openFn) => nav.append(createActionItem(getSectionMeta(key), badge, () => {
+      closeSidebar();
+      if (openFn) openFn();
+    }));
+    addAction('breakage', '', FOH.invBreak && FOH.invBreak.open);
+    const ob = FOH.cloudOutbox || {};
+    const qTotal = (ob.getPendingCount ? ob.getPendingCount() : 0) + (ob.getDeadLetterCount ? ob.getDeadLetterCount() : 0);
+    addAction('diagnostics', qTotal ? String(qTotal) : '', FOH.outboxDiagnostics && FOH.outboxDiagnostics.open);
     delete nav.dataset.v10Scoped;
     enhanceSidebarAndInventory();
   }
@@ -280,37 +303,31 @@
     const ar = isAr();
     const gov = loadGov();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
-
-    if ($('sbRestaurantName')) {
-      $('sbRestaurantName').textContent = '🍽 ' + (ar ? gov.restaurantNameAr : gov.restaurantName);
-    }
-    if ($('sbNavTitle')) {
-      $('sbNavTitle').textContent = ar ? 'أقسام إضافية · اختر للتركيز' : 'MORE SECTIONS · TAP TO FOCUS';
-    }
-
+    const isMgr = Boolean(sess && sess.isManager);
+    if ($('sbRestaurantName')) $('sbRestaurantName').textContent = '🍽 ' + (ar ? gov.restaurantNameAr : gov.restaurantName);
+    if ($('sbNavTitle')) $('sbNavTitle').textContent = ar ? 'أقسام إضافية · اختر للتركيز' : 'MORE SECTIONS · TAP TO FOCUS';
     const profBox = $('sbProfileCard');
     if (profBox) renderSidebarProfileCard(profBox, sess, ar);
-
     const nav = $('sbNavList');
     if (nav) renderSidebarNavList(nav, isMgr, ar);
   }
 
-
-
-
-  // Security Hardening: Wrap switchView with strict allowedViews check
+  // Security Hardening: Wrap switchView with strict allowedViews check after canonicalizing legacy aliases
   const origSwitchView = switchView;
   function secureSwitchView(nextView) {
+    const sess = getSession();
+    const target = FOH.navCapabilities && FOH.navCapabilities.canonicalizeView
+      ? FOH.navCapabilities.canonicalizeView(nextView, sess)
+      : nextView;
     const roleIdent = getAppRoleIdentity();
     const ar = isAr();
-    if (roleIdent && roleIdent.allowedViews && !roleIdent.allowedViews.includes(nextView)) {
+    if (roleIdent && roleIdent.allowedViews && !roleIdent.allowedViews.includes(target)) {
       if (FOH.edit && FOH.edit.toast) {
         FOH.edit.toast(ar ? '⚠️ ليس لديك صلاحية الوصول إلى هذه الصفحة' : '⚠️ Access restricted for your role');
       }
       return;
     }
-    origSwitchView(nextView);
+    origSwitchView(target);
   }
 
   FOH.navigation = {

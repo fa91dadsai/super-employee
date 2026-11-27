@@ -64,13 +64,6 @@
             <button type="button" id="inviteSubmitBtn" class="btn primary invite-submit-btn">🚀 تفعيل الحساب والدخول للبروفايل</button>
             <button type="button" id="cancelInviteCodeBtn" class="btn small invite-cancel-btn">العودة للدخول بكلمة المرور</button>
           </div>
-          <div class="login-demo-box">
-            <p class="login-demo-title">
-              <span id="loginDemoTitle">Quick Staff Login (Oasis Branch)</span>
-              <small>1-Tap</small>
-            </p>
-            <div class="login-demo-grid" id="loginDemoGrid"></div>
-          </div>
         </div>
       </div>
     </section>
@@ -121,6 +114,7 @@
           <span class="autosave edit-only" data-i18n="autosave" hidden></span>
         </div>
         <div class="top-right-actions">
+          <button type="button" id="cloudOutboxBadge" class="outbox-badge-pill" hidden aria-label="Sync queue status"></button>
           <button type="button" id="notifBellBtn" class="notif-bell-btn" aria-label="Notifications">
             🔔<span id="notifRedDot" class="notif-bell-red-dot" hidden></span><span id="notifCountBadge" class="notif-bell-badge" hidden>0</span>
           </button>
@@ -136,16 +130,6 @@
       </div>
       <div id="healthAlertBanner" class="health-banner" hidden></div>
       <p class="banner" id="banner" role="status" hidden></p>
-      <nav class="tabs run-only" aria-label="Views" hidden>
-        <button type="button" data-view="opening"><span data-i18n="tabOpening">Opening</span><b id="badgeOpening"></b></button>
-        <button type="button" data-view="mine"><span data-i18n="tabMine">My Tasks</span><b id="badgeMine"></b></button>
-        <button type="button" data-view="orders" id="ordersTab"><span id="ordersTabLbl">🛒 Orders</span><b id="badgeOrders" hidden>0</b></button>
-        <button type="button" data-view="inv" id="invTab"><span data-i18n="tabInv">Inventory</span></button>
-        <button type="button" data-view="tips" id="tipsTab"><span>💰 Tips</span></button>
-        <button type="button" data-view="dashboard" id="dashTab"><span>📊 Dashboard</span></button>
-        <button type="button" data-view="profile" id="profTab"><span>👤 Profile</span></button>
-        <button type="button" data-view="settings" id="setTab"><span>⚙️ Settings</span></button>
-      </nav>
       <nav class="tabs edit-only" aria-label="Edit">
         <button type="button" data-etab="list" data-i18n="tabChecklist">Checklist</button>
         <button type="button" data-etab="sched" data-i18n="tabScheduled">Scheduled</button>
@@ -170,11 +154,12 @@
       <div id="ordersView" hidden></div>
       <div id="academyView" hidden></div>
       <div id="tipsView" hidden></div>
-      <div id="dashboardView" hidden></div>
+      <div id="floorView" hidden></div>
       <div id="profilePageView" hidden></div>
       <div id="settingsView" hidden></div>
-      <div id="employeesView" hidden></div>
-      <div id="dayoffView" class="run-only" hidden></div>
+      <div id="teamView" hidden></div>
+      <div id="scheduleView" class="run-only" hidden></div>
+      <div id="ordersLogView" hidden></div>
       <div id="sched" hidden></div>
       <div id="rolesView" hidden></div>
       <div id="inv" hidden></div>
@@ -360,6 +345,7 @@
           <label><span id="stHealthNameLbl">🏷️ اسم الشهادة الصحية / Health Cert Name</span><input id="stHealthName" class="in" maxlength="80" placeholder="Food Handler / شهادة صحية" /></label>
           <label><span id="stLockerLbl">🔐 رقم اللوكر / Locker #</span><div style="display:flex;gap:6px;align-items:center;"><input id="stLocker" class="in" maxlength="20" placeholder="L-101" style="flex:1;min-width:0;" /><button type="button" id="stPickLockerBtn" class="btn small">📋</button></div></label>
         </div>
+        <div id="stLockerError" class="st-locker-error" role="alert" aria-live="polite" hidden></div>
         <div class="two">
           <label><span id="stHealthNoLbl">🪪 رقم الشهادة الصحية / Health Cert #</span><input id="stHealthNo" class="in" maxlength="60" placeholder="HC-2026-..." /></label>
           <label><span id="stHealthExpLbl">📅 تاريخ انتهاء الشهادة / Expiry Date</span><input id="stHealthExp" type="date" class="in" /></label>
@@ -448,6 +434,8 @@
       </div>
       <div id="profSheetBody"></div>
     </dialog>
+    <dialog id="tipWizardSheet" class="sheet tip-wizard-sheet"></dialog>
+    <dialog id="diagnosticsDialog" class="sheet"></dialog>
 
     <!-- JS_PLACEHOLDER -->
 

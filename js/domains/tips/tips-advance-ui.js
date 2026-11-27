@@ -144,66 +144,6 @@
     return card;
   }
 
-  function createWithdrawalRow(opts) {
-    const { w, emp, isMgr, activeKey, onRefresh, ar } = opts;
-    const row = el('div', 'dayoff-item');
-    row.style.cssText = 'margin-top:8px;display:flex;justify-content:space-between;align-items:center;';
-    const left = el('div', '');
-    const amtBold = el('b', '', '💸 ' + Number(w.amountJOD).toFixed(3) + ' JOD');
-    const noteSub = el('small', '', `${w.date} ${w.timeHM || ''} · ${w.note || (ar ? 'سلفة نقدية' : 'Advance')}`);
-    noteSub.style.cssText = 'display:block;color:var(--ink2);';
-    left.append(amtBold, noteSub);
-
-    const actions = el('div', '');
-    actions.style.cssText = 'display:flex;gap:6px;';
-    const shareBtn = el('button', 'btn btn-sm', '🧾 ' + (ar ? 'سند' : 'Receipt'));
-    shareBtn.type = 'button';
-    shareBtn.title = ar ? 'مشاركة سند السلفة' : 'Share receipt voucher';
-    shareBtn.addEventListener('click', () => {
-      FOH.tipsModal.shareVoucherWhatsApp({
-        emp, amountJOD: w.amountJOD, note: w.note, recordedBy: w.recordedBy, date: w.date, timeHM: w.timeHM,
-      });
-    });
-    actions.append(shareBtn);
-    if (isMgr) {
-      const delB = el('button', 'gov-btn', '✕');
-      delB.type = 'button';
-      delB.title = ar ? 'حذف السلفة' : 'Delete advance';
-      delB.addEventListener('click', () => {
-        if (confirm(ar ? 'هل أنت متأكد من حذف هذه السلفة؟' : 'Delete this advance?')) {
-          FOH.tipsStore.deleteAdvance({ staffKey: activeKey, advanceId: w.id });
-          onRefresh();
-        }
-      });
-      actions.append(delB);
-    }
-    row.append(left, actions);
-    return row;
-  }
-
-  function renderWithdrawalsCard(opts) {
-    const { emp, isMgr, activeKey, onRefresh, ar } = opts;
-    const wCard = el('section', 'card');
-    wCard.style.padding = '14px 16px';
-    const wHead = el('div', '');
-    wHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
-    wHead.append(el('h3', '', ar ? '🧾 سجل السحوبات وسندات السلف النقدية' : '🧾 Tip Advances & Vouchers Ledger'));
-    if (isMgr) {
-      const addWBtn = el('button', 'gov-btn primary', ar ? '+ تسجيل سلفة نقدية' : '+ Record Cash Advance');
-      addWBtn.type = 'button';
-      addWBtn.addEventListener('click', () => FOH.tipsModal.openTipAdvanceModal({ emp, staffKey: activeKey, onSaved: onRefresh }));
-      wHead.append(addWBtn);
-    }
-    wCard.append(wHead);
-    const withdrawals = emp.withdrawals || [];
-    if (!withdrawals.length) {
-      wCard.append(el('p', 'empty', ar ? 'لا توجد أي سحوبات من التبس هذا الأسبوع ✓' : 'No advances recorded this week ✓'));
-    } else {
-      withdrawals.forEach((w) => wCard.append(createWithdrawalRow({ w, emp, isMgr, activeKey, onRefresh, ar })));
-    }
-    return wCard;
-  }
-
   FOH.tipsAdvanceUi = {
     toFils,
     formatJod,
@@ -213,6 +153,5 @@
     renderTeamBalanceRow,
     renderHatTabs,
     renderTeamBalancesCard,
-    renderWithdrawalsCard,
   };
 })(window.FOH = window.FOH || {});

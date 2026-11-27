@@ -6,56 +6,11 @@
   const store = () => FOH.scheduleMatrixStore;
   const DEDUCTION_PCT_OPTIONS = [25, 50, 75, 100];
   const VALID_STATUSES = ['WORKED', 'NO_SHOW', 'VACATION', 'SICK', 'LATE'];
-  const FALLBACK_ROSTER = [
-    { employee_id: 'staff_ali', staff_name: 'Ali (Captain)', position_code: 'CAPTAIN', shift_label: '4:00 PM', start_time: '16:00' },
-    { employee_id: 'staff_captain_omar', staff_name: 'Omar Captain', position_code: 'CAPTAIN', shift_label: '5:00 PM', start_time: '17:00' },
-    { employee_id: 'staff_sara', staff_name: 'Sara (Waiter)', position_code: 'WAITER', shift_label: '4:00 PM', start_time: '16:00' },
-    { employee_id: 'staff_maher', staff_name: 'Maher (Bartender)', position_code: 'BARTENDER', shift_label: '5:00 PM', start_time: '17:00' },
-  ];
-
   const todayISO = () => (FOH.time && FOH.time.todayISO ? FOH.time.todayISO() : new Date().toISOString().slice(0, 10));
   const notifyCloud = (method, url, body) => { if (FOH.cloudSync && FOH.cloudSync.apiCall) FOH.cloudSync.apiCall(method, url, body); };
   const newUuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
     : '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12));
-
-  function dayCodeFromISO(iso) {
-    const [y, m, d] = String(iso || todayISO()).split('-').map(Number);
-    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()] || 'Sun';
-  }
-
-  function resolveTipsStaffKey(db, employeeId, staffName) {
-    if (!db || !db.staff) return null;
-    if (db.staff[employeeId]) return employeeId;
-    const shortId = String(employeeId || '').replace(/^staff_/, '');
-    if (db.staff[shortId]) return shortId;
-    const lower = String(staffName || '').toLowerCase();
-    return Object.keys(db.staff).find((k) => k === lower || (lower && String((db.staff[k] && db.staff[k].name) || '').toLowerCase().includes(lower.split(' ')[0]))) || null;
-  }
-
-  function setTipsWorkedDay(db, empKey, dayCode, worked) {
-    if (!empKey || !db.staff || !db.staff[empKey]) return null;
-    const emp = db.staff[empKey];
-    const days = Array.isArray(emp.workedDays) ? emp.workedDays : [];
-    emp.workedDays = worked ? (days.includes(dayCode) ? days : days.concat([dayCode])) : days.filter((d) => d !== dayCode);
-    emp.hours = emp.workedDays.length * 8;
-    return emp;
-  }
-
-  function applyAttendanceToTipsStore(p) {
-    if (!FOH.tipsStore || !FOH.tipsStore.loadTipsData || !FOH.tipsStore.saveTipsData) return;
-    const db = FOH.tipsStore.loadTipsData();
-    const dayCode = dayCodeFromISO(p.businessDate);
-    const empKey = resolveTipsStaffKey(db, p.employeeId, p.staffName);
-    if (empKey && db.staff[empKey]) {
-      const isAbs = p.deductTip && p.effectivePct > 0 && ['NO_SHOW', 'VACATION', 'SICK'].includes(p.attendanceStatus);
-      const emp = setTipsWorkedDay(db, empKey, dayCode, p.attendanceStatus === 'WORKED' ? true : !isAbs);
-      if (isAbs) emp.tipDeductions = Object.assign({}, emp.tipDeductions, { [p.businessDate]: { status: p.attendanceStatus, pct: p.effectivePct } });
-      emp.points = Math.max(0, Number(emp.points || 0) + Number(p.pointsDelta || 0));
-    }
-    if (p.coverEmployeeId) setTipsWorkedDay(db, resolveTipsStaffKey(db, p.coverEmployeeId, ''), dayCode, true);
-    FOH.tipsStore.saveTipsData(db);
-  }
 
   function applySwitchesToMap(map, logs, businessDate) {
     (logs || []).filter((l) => l.business_date === businessDate && !l.applied_to_picks).forEach((sw) => {
@@ -73,15 +28,20 @@
     const s = store();
     const state = s.loadMatrixState();
     const cloud = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
-    const base = (cloud && Array.isArray(cloud.entries) && cloud.entries.length) ? cloud.entries : FALLBACK_ROSTER;
+    const base = (cloud && Array.isArray(cloud.entries) && cloud.entries.length) ? cloud.entries : [];
     const map = {};
     base.forEach((r) => {
       const id = String(r.employee_id || r.staff_id);
+      const kind = String(r.preset_kind || '').toLowerCase();
+      const isOff = r.is_off != null ? Boolean(r.is_off) : (kind === 'off' || kind === 'leave' || kind === 'comp_off');
+      const label = r.preset_name || r.shift_label || r.start_time || '4:00 PM';
       map[id] = {
-        employee_id: id, staff_name: String(r.staff_name || r.display_name || id),
+        employee_id: id,
+        staff_name: String(r.display_name || r.employee_display_name || r.staff_name || id),
         position_code: s.normalizeRoleCode(r.position_code || 'WAITER'),
-        shift_label: r.is_off ? 'OFF' : String(r.shift_label || r.start_time || '4:00 PM'),
-        start_time: r.start_time || '16:00', is_off: Boolean(r.is_off),
+        shift_label: isOff ? 'OFF' : String(label),
+        start_time: r.start_time || '16:00',
+        is_off: isOff,
       };
     });
     (state.weekly_picks || []).filter((p) => p.status !== 'rejected').forEach((p) => {
@@ -128,10 +88,6 @@
     state.points_by_employee = state.points_by_employee || {};
     state.points_by_employee[p.employeeId] = Math.max(0, Number(state.points_by_employee[p.employeeId] || 0) + pointsDelta);
     store().saveMatrixState(state);
-    applyAttendanceToTipsStore({
-      businessDate, employeeId: p.employeeId, staffName: entry.staff_name,
-      attendanceStatus: p.attendanceStatus, deductTip: entry.deduct_tip, effectivePct, pointsDelta, coverEmployeeId: p.coverEmployeeId,
-    });
     notifyCloud('POST', '/v1/foh-opening/schedule/live-attendance', cloudBody);
     return { ok: true, entry };
   }
@@ -177,13 +133,6 @@
     const switchEntry = Object.assign({ id: newUuid(), applied_to_picks: swapped.applied, created_at: new Date().toISOString() }, cloudBody, { reason: p.reason || null });
     state.live_switch_logs = (state.live_switch_logs || []).slice(-199).concat([switchEntry]);
     store().saveMatrixState(state);
-    if (p.transferTipPointToB && FOH.tipsStore && FOH.tipsStore.loadTipsData && FOH.tipsStore.saveTipsData) {
-      const db = FOH.tipsStore.loadTipsData();
-      const dayCode = dayCodeFromISO(businessDate);
-      setTipsWorkedDay(db, resolveTipsStaffKey(db, p.employeeAId, ''), dayCode, false);
-      setTipsWorkedDay(db, resolveTipsStaffKey(db, p.employeeBId, ''), dayCode, true);
-      FOH.tipsStore.saveTipsData(db);
-    }
     notifyCloud('POST', '/v1/foh-opening/schedule/live-switch', cloudBody);
     return { ok: true, switchEntry };
   }

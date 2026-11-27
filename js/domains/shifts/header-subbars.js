@@ -7,8 +7,6 @@
   const S = FOH.state;
   const { t } = FOH.i18n;
   const { el } = FOH.view;
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
   const isAr = () => FOH.i18n.lang === 'ar';
   const getSession = () => (FOH.sessionAuth ? FOH.sessionAuth.getSession() : null);
   const loadGov = () => (FOH.gov ? FOH.gov.loadGov() : {});
@@ -19,8 +17,7 @@
   const getEffectiveNowHM = () => (FOH.opsLifecycle ? FOH.opsLifecycle.getEffectiveNowHM() : '12:00');
   const formatTime12Ar = (hm) => (FOH.opsLifecycle ? FOH.opsLifecycle.formatTime12Ar(hm) : hm);
   const getAppRoleIdentity = () => (FOH.roleIdentity ? FOH.roleIdentity.getAppRoleIdentity() : {});
-  const quickSwitchEmployeeAccount = (u) => { if (FOH.roleIdentity && FOH.roleIdentity.quickSwitchEmployeeAccount) FOH.roleIdentity.quickSwitchEmployeeAccount(u); };
-  const hasSuperPerm = (p) => (FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : true);
+  const hasSuperPerm = (p) => (FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : false);
   const closeSidebar = () => { if (FOH.navigation) FOH.navigation.closeSidebar(); };
   const isClosingSheetActive = () => (FOH.opsLifecycle && FOH.opsLifecycle.isClosingSheetActive ? FOH.opsLifecycle.isClosingSheetActive() : (FOH.threeShifts && FOH.threeShifts.getActiveSheetType ? FOH.threeShifts.getActiveSheetType() === 'closing' : false));
   const toBizMinutes = (hm) => (FOH.opsLifecycle && FOH.opsLifecycle.toBizMinutes ? FOH.opsLifecycle.toBizMinutes(hm) : (FOH.opsConfigStore && FOH.opsConfigStore.toBizMinutes ? FOH.opsConfigStore.toBizMinutes(hm) : 0));
@@ -234,7 +231,7 @@
     const ar = isAr();
     const gov = loadGov();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
+    const isMgr = Boolean(sess && sess.isManager);
     const canEdit = canCurrentUserEditChecklist();
     const ident = getAppRoleIdentity();
 
@@ -258,46 +255,11 @@
     if (sugBox) govBar.append(sugBox);
   }
 
+  // Phase 1A: the 1-tap role/account switcher is removed (it spoofed sessions). Kept as a no-op
+  // export so existing callers stay valid; it only clears a switcher left by an older build.
   function injectRoleSwitcherInSidebar() {
-    const sb = $('appSidebar');
-    const profCard = $('sbProfileCard');
-    if (!sb || !profCard) return;
-    let switcher = $('sbRoleQuickSwitcher');
-    if (!switcher) {
-      switcher = el('div', '');
-      switcher.id = 'sbRoleQuickSwitcher';
-      switcher.style.marginBottom = '10px';
-      profCard.insertAdjacentElement('afterend', switcher);
-    }
-    switcher.replaceChildren();
-    const ar = isAr();
-    const sess = getSession();
-    if (sess && sess.cloudConnected) {
-      switcher.hidden = true;
-      return;
-    }
-    switcher.hidden = false;
-    const curUser = (sess && sess.username ? sess.username.toLowerCase() : '');
-
-    const lbl = el('div', 'sb-sec-label', ar ? 'معاينة التطبيق حسب المنصب (تجربة فورية)' : 'SWITCH ROLE VIEW (1-TAP)');
-    switcher.append(lbl);
-
-    const pills = el('div', 'role-switch-pills');
-    [
-      ['sara', '⭐ Waiter'],
-      ['maher', '🍸 Bartender'],
-      ['ali', '🎖️ Captain'],
-      ['fadi', '👑 Manager'],
-    ].forEach(([uname, label]) => {
-      const b = el('button', 'role-switch-pill' + (curUser === uname ? ' on' : ''), label);
-      b.type = 'button';
-      b.addEventListener('click', () => {
-        quickSwitchEmployeeAccount(uname);
-        closeSidebar();
-      });
-      pills.append(b);
-    });
-    switcher.append(pills);
+    const stale = $('sbRoleQuickSwitcher');
+    if (stale) stale.remove();
   }
 
 

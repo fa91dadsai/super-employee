@@ -82,18 +82,6 @@
     const auditDigest = await computeSha256Digest(rawPayload);
     const sealId = 'seal_' + auditDigest.slice(0, 12);
 
-    // If petty cash advance requested, record it cleanly against the weekly tips store
-    if (advanceFils > 0 && FOH.tipsStore && FOH.tipsStore.addAdvance) {
-      const staffKey = (session && session.username) ? session.username.toLowerCase() : outgoingUser.toLowerCase().replace(/\s+/g, '_');
-      const amountJOD = advanceFils / 1000;
-      FOH.tipsStore.addAdvance({
-        staffKey,
-        amountJOD,
-        note: advanceNote || 'Shift Handover Petty Advance',
-        recordedBy: managerName || 'Manager',
-      });
-    }
-
     const record = {
       sealId,
       runKey,

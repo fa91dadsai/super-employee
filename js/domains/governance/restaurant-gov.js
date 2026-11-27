@@ -19,7 +19,7 @@
   }
 
   function hasSuperPerm(p) {
-    return FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : true;
+    return FOH.roleIdentity ? FOH.roleIdentity.hasSuperPerm(p) : false;
   }
 
   // ---- 1. Governance & Restaurant Settings ----
@@ -35,7 +35,7 @@
       checklistLocked: false,
       lockedBy: '',
       lockedAt: '',
-      editorUsernames: ['fadi', 'ali'],
+      editorUsernames: [],
       tipsVisibility: {
         enabledForStaff: true,
         showPoints: true,
@@ -81,12 +81,8 @@
   // ---- 2. Seed Default Health Certificates & Permissions on Staff ----
   function ensureStaffHealthAndPerms() {
     const gov = loadGov();
-    const defaultsByName = {
-      fadi: { no: 'HC-2026-101', exp: '2027-06-30', edit: true, nickname: 'Fadi', phone: '+962 7 9000 1001', email: 'fadi.m@ceenlounge.com', inviteCode: 'CEEN-1001' },
-      ali: { no: 'HC-2026-104', exp: '2027-04-15', edit: true, nickname: 'Ali', phone: '+962 7 9000 2002', email: 'ali.h@ceenlounge.com', inviteCode: 'CEEN-2002' },
-      sara: { no: 'HC-2026-209', exp: '2026-11-12', edit: false, nickname: 'Sara', phone: '+962 7 9000 3003', email: 'sara.k@ceenlounge.com', inviteCode: 'CEEN-3003' },
-      maher: { no: 'HC-2025-882', exp: '2026-10-25', edit: false, nickname: 'Leo', phone: '+962 7 9000 4004', email: 'maher.z@ceenlounge.com', inviteCode: 'CEEN-4004' },
-    };
+    // Phase 1A: no name-keyed seed (it granted checklist edit rights and fake HR data by first name).
+    const defaultsByName = {};
     let changed = false;
     (S.tpl.staff || []).forEach((p) => {
       const key = (p.name || '').toLowerCase().split(' ')[0];
@@ -121,12 +117,13 @@
     const sess = getSession();
     const gov = loadGov();
     if (S.previewEmployee) return false;
-    const isMgr = !sess || !!sess.isManager;
+    if (!sess) return false;
+    const isMgr = Boolean(sess.isManager);
     if (gov.checklistLocked && !isMgr) return false;
     if (isMgr) return !gov.checklistLocked;
     const uname = (sess.username || '').toLowerCase();
     const staffRec = (S.tpl.staff || []).find(
-      (p) => p.id === sess.staffId || (p.name || '').toLowerCase().startsWith(uname)
+      (p) => p.id === sess.staffId || Boolean(uname && (p.name || '').toLowerCase().startsWith(uname))
     );
     return hasSuperPerm('canEditChecklist') || (staffRec && !!staffRec.canEditChecklist) || gov.editorUsernames.includes(uname);
   }
@@ -143,7 +140,7 @@
   function getHealthAlerts() {
     ensureStaffHealthAndPerms();
     const sess = getSession();
-    const isMgr = !sess || !!sess.isManager;
+    const isMgr = Boolean(sess && sess.isManager);
     const alerts = [];
     const today = FOH.time.todayISO();
     const nowMin = Number(FOH.time.nowHM().slice(0, 2)) * 60 + Number(FOH.time.nowHM().slice(3));
@@ -247,12 +244,14 @@
 
     const ar = isAr();
     const msg = el('div', '');
-    const sName = FOH.escapeHtml(top.staff ? top.staff.name : '');
-    const sExpiry = FOH.escapeHtml(top.staff ? top.staff.healthCertExpiry : '');
+    const sName = String(top.staff ? top.staff.name || '' : '');
+    const sExpiry = String(top.staff ? top.staff.healthCertExpiry || '' : '');
     const statusTxt = top.expired
       ? (ar ? '🚨 تنبيه الشهادة الصحية: شهادة (' + sName + ') منتهية منذ ' + Math.abs(top.days) + ' يوم (' + sExpiry + ')!' : '🚨 Health Certificate Expired: ' + sName + ' expired ' + Math.abs(top.days) + 'd ago (' + sExpiry + ')!')
       : (ar ? '⚠️ تنبيه الشهادة الصحية: شهادة (' + sName + ') تنتهي خلال ' + top.days + ' يوم (' + sExpiry + ')' : '⚠️ Health Certificate Warning: ' + sName + ' expires in ' + top.days + ' days (' + sExpiry + ')');
-    msg.innerHTML = '<b>' + statusTxt + '</b>' + (alerts.length > 1 ? (ar ? ' <small>(+' + (alerts.length - 1) + ' تنبيه آخر)</small>' : ' <small>(+' + (alerts.length - 1) + ' more)</small>') : '');
+    // Text nodes only: staff names / dates never reach innerHTML.
+    msg.append(el('b', '', statusTxt));
+    if (alerts.length > 1) msg.append(' ', el('small', '', ar ? '(+' + (alerts.length - 1) + ' تنبيه آخر)' : '(+' + (alerts.length - 1) + ' more)'));
 
     const acts = el('div', 'health-banner-actions');
     const sess = getSession();

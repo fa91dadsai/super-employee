@@ -16,7 +16,7 @@
   }
 
   function getCurrentSuperRoleKey() {
-    return FOH.roleIdentity ? FOH.roleIdentity.getCurrentSuperRoleKey() : 'super_manager';
+    return FOH.roleIdentity ? FOH.roleIdentity.getCurrentSuperRoleKey() : 'staff';
   }
 
   function switchView(viewName) {
@@ -25,7 +25,7 @@
   }
 
   function canCurrentUserAssignTasks() {
-    return FOH.roleIdentity ? FOH.roleIdentity.canCurrentUserAssignTasks() : true;
+    return FOH.roleIdentity ? FOH.roleIdentity.canCurrentUserAssignTasks() : false;
   }
 
   function openAssignTaskToStaffOrRoleModal() {
@@ -70,6 +70,8 @@
       e.stopPropagation();
       S.run.checked[task.id] = FOH.time.nowHM();
       if (FOH.store && FOH.store.saveRun) FOH.store.saveRun(S.date, S.run);
+      // Same outbox lane as checklist checkboxes, so a 1-tap tick is never lost locally.
+      if (FOH.cloudSyncListeners && FOH.cloudSyncListeners.queueTick) FOH.cloudSyncListeners.queueTick([task.id], true, true);
       if (navigator.vibrate) navigator.vibrate(15);
       FOH.app.render();
     });
@@ -105,10 +107,10 @@
         bAsg.addEventListener('click', () => openAssignTaskToStaffOrRoleModal());
         actions.append(bAsg);
       }
-      const bDash = el('button', 'rlh-btn', ar ? '📊 لوحة التحليلات' : '📊 Analytics');
-      bDash.type = 'button';
-      bDash.addEventListener('click', () => switchView('dashboard'));
-      actions.append(bDash);
+      const bSched = el('button', 'rlh-btn', ar ? '📅 الجدول' : '📅 Schedule');
+      bSched.type = 'button';
+      bSched.addEventListener('click', () => switchView('schedule'));
+      actions.append(bSched);
     }
     return actions;
   }

@@ -1,162 +1,184 @@
-// ============================================================================
-// 17. SUPER EMPLOYEE v15: SUPABASE REALTIME MULTI-DEVICE CLOUD SYNC ENGINE
-//     Instant cross-device push notifications, live task ticks & Last Order
-// ============================================================================
+// foh-opening/js/domains/cloud/realtime-broadcast.js
+// Supabase Realtime (Phoenix) client: post-login only, user-JWT authorized, tenant+branch topic, clean teardown.
 (function (FOH) {
   'use strict';
-  function getSession() {
-    return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
-  }
-  const REALTIME_WS_URL = 'wss://jncnbwwhjmouxptqfjaz.supabase.co/realtime/v1/websocket?apikey=sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1&vsn=1.0.0';
-  const REALTIME_TOPIC = 'realtime:oasis_ceen_shift_live';
+
+  const WS_BASE = 'wss://jncnbwwhjmouxptqfjaz.supabase.co/realtime/v1/websocket';
+  const ANON_KEY = 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1';
+  const HEARTBEAT_MS = 25000;
+  const RECONNECT_MS = 5000;
 
   let ws = null;
   let wsConnected = false;
-  let wsConnecting = false;
   let heartbeatInterval = 0;
   let reconnectTimeout = 0;
   let msgRef = 0;
+  let joinedTopic = '';
+  let stopped = true;
 
-  function nextRef() {
-    return String(++msgRef);
+  const nextRef = () => String(++msgRef);
+
+  function getSession() {
+    return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
   }
 
-  function updateRealtimeIndicator(status) {
-    const el = document.getElementById('cloudRealtimeIndicator');
+  // No global/unauthenticated fallback topic: without an actor there is no channel at all.
+  function getRealtimeTopic(sess = getSession()) {
+    if (!sess || !sess.accessToken || !sess.tenantId || !sess.branchId) return '';
+    return 'realtime:foh-opening:' + sess.tenantId + ':' + sess.branchId;
+  }
+
+  function setIndicator(status) {
+    const el = typeof document !== 'undefined' ? document.getElementById('cloudRealtimeIndicator') : null;
     if (!el) return;
     const ar = FOH.i18n ? FOH.i18n.lang === 'ar' : true;
+    const labels = {
+      online: [ar ? '⚡ متصل لحظياً' : '⚡ Live Cloud', ar ? 'متصل لحظياً بالسحابة' : 'Connected live to staff devices'],
+      connecting: [ar ? '⏳ جاري الاتصال...' : '⏳ Connecting...', ar ? 'جاري الاتصال بالسحابة...' : 'Connecting to cloud...'],
+      offline: [ar ? '📡 وضع أوفلاين' : '📡 Offline Mode', ar ? 'يعمل دون إنترنت وسيتم المزامنة تلقائياً' : 'Working offline; auto-reconnects'],
+    };
+    const [label, title] = labels[status] || labels.offline;
     el.className = 'realtime-status-pill ' + status;
-    if (status === 'online') {
-      el.innerHTML = '<span class="realtime-dot"></span> ' + (ar ? '⚡ متصل لحظياً' : '⚡ Live Cloud');
-      el.title = ar ? 'متصل لحظياً بالسحابة مع جميع هواتف الفريق (Supabase Realtime)' : 'Connected live to all staff devices';
-    } else if (status === 'connecting') {
-      el.innerHTML = '<span class="realtime-dot"></span> ' + (ar ? '⏳ جاري الاتصال...' : '⏳ Connecting...');
-      el.title = ar ? 'جاري الاتصال بالسحابة...' : 'Connecting to cloud...';
-    } else {
-      el.innerHTML = '<span class="realtime-dot"></span> ' + (ar ? '📡 وضع أوفلاين' : '📡 Offline Mode');
-      el.title = ar ? 'يعمل دون إنترنت وسيتم المزامنة تلقائياً عند الاتصال' : 'Working offline; auto-reconnects when online';
-    }
+    const dot = document.createElement('span');
+    dot.className = 'realtime-dot';
+    el.replaceChildren(dot, document.createTextNode(' ' + label));
+    el.title = title;
   }
 
-  function getRealtimeTopic() {
-    const sess = typeof getSession === 'function' ? getSession() : null;
-    if (sess && sess.tenantId && sess.branchId) {
-      return `realtime:oasis_${sess.tenantId}_${sess.branchId}_shift_live`;
-    }
-    return REALTIME_TOPIC;
+  function send(frame) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
   }
 
-  function handleSocketOpen(socket) {
-    wsConnecting = false;
+  function handleSocketOpen() {
+    const sess = getSession();
+    joinedTopic = getRealtimeTopic(sess);
+    if (!joinedTopic) {
+      disconnect();
+      return;
+    }
     wsConnected = true;
-    updateRealtimeIndicator('online');
-
-    // Join the CEEN Restaurant live shift broadcast topic
-    socket.send(JSON.stringify({
-      topic: getRealtimeTopic(),
+    setIndicator('online');
+    send({
+      topic: joinedTopic,
       event: 'phx_join',
-      payload: { config: { broadcast: { self: false } } },
+      payload: { config: { broadcast: { self: false }, private: true }, access_token: sess.accessToken },
       ref: nextRef(),
-    }));
-
-    if (FOH.cloudOutbox && typeof FOH.cloudOutbox.flush === 'function') {
-      FOH.cloudOutbox.flush();
-    }
-
+    });
+    if (FOH.cloudOutbox && typeof FOH.cloudOutbox.flush === 'function') FOH.cloudOutbox.flush();
     clearInterval(heartbeatInterval);
-    heartbeatInterval = setInterval(() => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          topic: 'phoenix',
-          event: 'heartbeat',
-          payload: {},
-          ref: nextRef(),
-        }));
-      }
-    }, 25000);
+    heartbeatInterval = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() }), HEARTBEAT_MS);
+  }
+
+  function handleMessage(event) {
+    let msg = null;
+    try {
+      msg = JSON.parse(event.data);
+    } catch (err) {
+      /* Malformed websocket frame: ignore */
+      return;
+    }
+    if (!msg || msg.event !== 'broadcast' || !msg.payload || !msg.payload.payload) return;
+    // Frames for any other topic (stale join after a branch switch, spoofed relay) are dropped.
+    if (!joinedTopic || msg.topic !== joinedTopic || msg.topic !== getRealtimeTopic()) return;
+    if (FOH.realtimeHandlers && typeof FOH.realtimeHandlers.handleIncomingBroadcast === 'function') {
+      FOH.realtimeHandlers.handleIncomingBroadcast(msg.payload.payload, { topic: msg.topic, event: msg.payload.event });
+    }
   }
 
   function setupWebSocketHandlers(socket) {
-    socket.onopen = () => handleSocketOpen(socket);
-
-    socket.onmessage = (event) => {
-      try {
-        const msg = JSON.parse(event.data);
-        if (msg.event === 'broadcast' && msg.payload && msg.payload.payload) {
-          if (FOH.realtimeHandlers && typeof FOH.realtimeHandlers.handleIncomingBroadcast === 'function') {
-            FOH.realtimeHandlers.handleIncomingBroadcast(msg.payload.payload);
-          }
-        }
-      } catch (err) { /* Malformed websocket payload */ }
-    };
-
+    socket.onopen = handleSocketOpen;
+    socket.onmessage = handleMessage;
     socket.onerror = () => {
       wsConnected = false;
-      updateRealtimeIndicator('offline');
+      setIndicator('offline');
     };
-
     socket.onclose = () => {
       wsConnected = false;
-      wsConnecting = false;
-      updateRealtimeIndicator('offline');
+      joinedTopic = '';
       clearInterval(heartbeatInterval);
-      scheduleReconnect();
+      setIndicator('offline');
+      if (!stopped) scheduleReconnect();
     };
   }
 
   function connect() {
+    if (!getRealtimeTopic() || typeof WebSocket === 'undefined') return;
+    stopped = false;
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
-    wsConnecting = true;
-    updateRealtimeIndicator('connecting');
-
+    setIndicator('connecting');
     try {
-      ws = new WebSocket(REALTIME_WS_URL);
+      ws = new WebSocket(WS_BASE + '?apikey=' + encodeURIComponent(ANON_KEY) + '&vsn=1.0.0');
     } catch (err) {
-      wsConnecting = false;
+      /* Socket construction failed (offline / blocked): retry later */
       wsConnected = false;
-      updateRealtimeIndicator('offline');
+      setIndicator('offline');
       scheduleReconnect();
       return;
     }
-
     setupWebSocketHandlers(ws);
   }
 
   function scheduleReconnect() {
     clearTimeout(reconnectTimeout);
     reconnectTimeout = setTimeout(() => {
-      if (!wsConnected) connect();
-    }, 5000);
+      if (!wsConnected && !stopped) connect();
+    }, RECONNECT_MS);
+  }
+
+  function disconnect() {
+    stopped = true;
+    clearTimeout(reconnectTimeout);
+    clearInterval(heartbeatInterval);
+    if (ws && joinedTopic) send({ topic: joinedTopic, event: 'phx_leave', payload: {}, ref: nextRef() });
+    if (ws) {
+      try {
+        ws.close();
+      } catch (err) {
+        /* Socket already closed */
+      }
+    }
+    ws = null;
+    wsConnected = false;
+    joinedTopic = '';
+    setIndicator('offline');
   }
 
   function broadcast(eventType, payloadData) {
+    const sess = getSession();
+    const topic = getRealtimeTopic(sess);
+    if (!topic) return;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       connect();
+      return;
     }
-    const pkt = {
-      topic: getRealtimeTopic(),
+    send({
+      topic,
       event: 'broadcast',
       payload: {
         type: 'broadcast',
         event: eventType,
         payload: Object.assign({}, payloadData, {
+          type: eventType,
+          _tenantId: sess.tenantId,
+          _branchId: sess.branchId,
+          _senderUserId: sess.userId || null,
           _sentAt: Date.now(),
-          _senderUsername: (FOH.state && FOH.state.me && FOH.state.me.name) || 'Staff',
         }),
       },
       ref: nextRef(),
-    };
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(pkt));
-    }
+    });
   }
 
   FOH.realtime = FOH.cloudRealtime = {
     connect,
+    disconnect,
     broadcast,
+    getRealtimeTopic,
     isConnected: () => wsConnected,
-    updateRealtimeIndicator,
+    updateRealtimeIndicator: setIndicator,
   };
 
-  document.addEventListener('DOMContentLoaded', connect);
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', connect);
+  }
 })(window.FOH = window.FOH || {});

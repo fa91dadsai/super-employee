@@ -169,4 +169,53 @@
   }
 
   FOH.schedule = { stateOn, upcoming, week, weekStart, toggle, lastDone, addDays, weekday, diffDays };
+
+  // ---- Asia/Amman business clock (mirrors server helpers_time.ts) ----
+  // A service day that crosses midnight belongs to the opening date until the
+  // branch cutoff (default 06:00 Amman). The server-sent operational date wins.
+  const ZONE = 'Asia/Amman';
+  const DEFAULT_CUTOFF = '06:00';
+  const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+  let branchCutoff = DEFAULT_CUTOFF;
+  let serverBusinessDate = '';
+
+  function zonedParts(now) {
+    const d = now instanceof Date ? now : new Date(now === undefined ? Date.now() : now);
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      });
+      const parts = {};
+      fmt.formatToParts(d).forEach((p) => { parts[p.type] = p.value; });
+      return { date: parts.year + '-' + parts.month + '-' + parts.day, hm: parts.hour + ':' + parts.minute };
+    } catch (err) {
+      /* Intl timezone data missing: fall back to the device clock */
+      return { date: toIso(new Date(d.getTime() - d.getTimezoneOffset() * 60000)), hm: d.toTimeString().slice(0, 5) };
+    }
+  }
+
+  // businessDateISO(cutoffHM?, now?) — also accepts the legacy businessDateISO(now) form.
+  function businessDateISO(cutoffOrNow, maybeNow) {
+    const legacyNow = cutoffOrNow instanceof Date || typeof cutoffOrNow === 'number';
+    const cutoff = !legacyNow && HM_RE.test(String(cutoffOrNow || '')) ? cutoffOrNow : branchCutoff;
+    const now = legacyNow ? cutoffOrNow : maybeNow;
+    if (now === undefined && serverBusinessDate) return serverBusinessDate;
+    const z = zonedParts(now);
+    return minutes(z.hm) < minutes(cutoff) ? addDays(z.date, -1) : z.date;
+  }
+
+  function setBusinessContext(ctx = {}) {
+    if (HM_RE.test(String(ctx.cutoffHM || ''))) branchCutoff = ctx.cutoffHM;
+    serverBusinessDate = ISO_RE.test(String(ctx.operationalDate || '')) ? ctx.operationalDate : '';
+  }
+
+  FOH.time = Object.assign(FOH.time || {}, {
+    ZONE,
+    zonedParts,
+    businessDateISO,
+    setBusinessContext,
+    ammanNowHM: () => zonedParts().hm,
+    getBranchCutoff: () => branchCutoff,
+  });
 })(window.FOH = window.FOH || {});

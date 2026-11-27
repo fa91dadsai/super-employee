@@ -148,24 +148,30 @@
     passBtn.addEventListener('click', async () => {
       const np = passIn.value.trim();
       if (np.length < 4) return;
-      localStorage.setItem('foh-opening.pass.' + session.username, np);
-      if (session.accessToken) {
-        try {
-          await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-            method: 'PUT',
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${session.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ password: np }),
-          });
-        } catch (err) {
-          /* Supabase password sync fallback */
-        }
+      if (!session || !session.accessToken) {
+        FOH.edit.toast(isAr() ? 'يتطلب تحديث كلمة المرور اتصالاً بحساب السحابة.' : 'Cloud session required to update password.');
+        return;
       }
-      passIn.value = '';
-      FOH.edit.toast(t('profPassChanged'));
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+          method: 'PUT',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${session.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ password: np }),
+        });
+        if (!res.ok) {
+          FOH.edit.toast(isAr() ? 'تعذر تحديث كلمة المرور. حاول لاحقاً.' : 'Failed to update password.');
+          return;
+        }
+        passIn.value = '';
+        FOH.edit.toast(t('profPassChanged'));
+      } catch (err) {
+        /* Network failure updating cloud password */
+        FOH.edit.toast(isAr() ? 'تعذر الاتصال بالخادم لتحديث كلمة المرور.' : 'Network error updating password.');
+      }
     });
     passWrap.append(passIn, passBtn);
     return passWrap;
@@ -224,11 +230,12 @@
     const outBtn = el('button', 'btn danger', '🚪 ' + t('profLogout'));
     outBtn.type = 'button';
     outBtn.style.cssText = 'width:100%;margin-top:8px;';
-    outBtn.addEventListener('click', () => {
+    outBtn.addEventListener('click', async () => {
+      const cleared = FOH.sessionAuth && FOH.sessionAuth.clearSession
+        ? await FOH.sessionAuth.clearSession()
+        : true;
+      if (cleared === false) return;
       $('profileSheet').close();
-      if (FOH.sessionAuth && FOH.sessionAuth.saveSession) {
-        FOH.sessionAuth.saveSession(null, { remember: false });
-      }
       if (FOH.sessionAuth && FOH.sessionAuth.applyAuthUI) {
         FOH.sessionAuth.applyAuthUI();
       }
@@ -255,12 +262,71 @@
     renderSystemPreferences(container, { session, isMgr, ar });
   }
 
+  // ---- Sub-Renderer 6: Unified Standalone #profilePageView (Reuses Personal Card + Settings Tab) ----
+  async function handleBranchSwitch(ar) {
+    if (!FOH.sessionRefresh || !FOH.sessionAuth) return;
+    const sess = getSession();
+    if (!sess || !sess.accessToken) return;
+    try {
+      const options = await FOH.sessionRefresh.fetchMemberships(sess.accessToken);
+      if (!options || options.length < 2) {
+        FOH.edit.toast(ar ? 'حسابك مرتبط بفرع واحد حالياً.' : 'Your account has a single branch.');
+        return;
+      }
+      const picked = await FOH.sessionRefresh.chooseMembership(options, '');
+      if (!picked || picked.branchId === sess.branchId) return;
+      const ok = await FOH.sessionAuth.switchBranch(picked.branchId);
+      if (ok && FOH.cloudSync && FOH.cloudSync.syncFromCloud) await FOH.cloudSync.syncFromCloud();
+      if (ok && FOH.app && FOH.app.render) FOH.app.render();
+    } catch (err) {
+      /* User cancelled picker or offline */
+      if (String(err && err.message) !== 'BRANCH_SELECTION_REQUIRED' && FOH.edit) {
+        FOH.edit.toast(ar ? 'تعذر تبديل الفرع أثناء عدم الاتصال.' : 'Unable to switch branch offline.');
+      }
+    }
+  }
+
+  function renderProfilePageView(container) {
+    if (!container) return;
+    container.replaceChildren();
+    const sess = getSession() || {};
+    const ar = isAr();
+    const wrap = el('div', 'profile-page-shell');
+
+    if (FOH.personalEmployeeCard && FOH.personalEmployeeCard.render) {
+      wrap.append(FOH.personalEmployeeCard.render({
+        sess, ar, showHrMeta: false,
+        onOpenSchedule: () => FOH.navigation && FOH.navigation.switchView && FOH.navigation.switchView('schedule'),
+      }));
+    }
+
+    const quickRow = el('div', 'hub-quick-grid');
+    const langBtn = el('button', 'btn', ar ? '🌐 English' : '🌐 العربية');
+    langBtn.type = 'button';
+    langBtn.addEventListener('click', () => {
+      if (FOH.i18n && FOH.i18n.setLang) FOH.i18n.setLang(ar ? 'en' : 'ar');
+      if (FOH.app && FOH.app.render) FOH.app.render();
+    });
+    const acadBtn = el('button', 'btn', ar ? '🎓 التدريب' : '🎓 Training');
+    acadBtn.type = 'button';
+    acadBtn.addEventListener('click', () => FOH.navigation && FOH.navigation.switchView && FOH.navigation.switchView('academy'));
+    const branchBtn = el('button', 'btn', ar ? '🏢 تبديل الفرع' : '🏢 Switch Branch');
+    branchBtn.type = 'button';
+    branchBtn.addEventListener('click', () => handleBranchSwitch(ar));
+    quickRow.append(langBtn, acadBtn, branchBtn);
+    wrap.append(quickRow);
+
+    renderSystemPreferences(wrap, { session: sess, isMgr: Boolean(sess.isManager), ar });
+    container.append(wrap);
+  }
+
   // ---- Main Profile Sheet Coordinator ----
 
   FOH.profileDialogSettings = {
     renderSettingsTab,
     renderIdentityForm,
     renderSystemPreferences,
-    renderPasswordChangeBox
+    renderPasswordChangeBox,
+    renderProfilePageView,
   };
 })(window.FOH = window.FOH || {});

@@ -9,11 +9,11 @@
   const { el } = FOH.view;
 
   const FOH_TABS = [
-    { id: 'mine', view: 'mine', ico: '📋', labelAr: 'مهامي', labelEn: 'My Tasks', badgeId: 'botBadgeMine' },
-    { id: 'dayoff', view: 'dayoff', ico: '📅', labelAr: 'الدوام', labelEn: 'Schedule', badgeId: 'botBadgeDayoff' },
-    { id: 'opening', view: 'opening', ico: '🏠', labelAr: 'الرئيسية', labelEn: 'Home', isCenter: true, isHeroBubble: true, badgeId: 'botBadgeOpening' },
+    { id: 'opening', view: 'opening', ico: '📋', labelAr: 'الشيتات', labelEn: 'Sheets', badgeId: 'botBadgeOpening' },
+    { id: 'schedule', view: 'schedule', ico: '📅', labelAr: 'الدوام', labelEn: 'Schedule', badgeId: 'botBadgeSchedule' },
+    { id: 'mine', view: 'mine', ico: '✅', labelAr: 'مهامي', labelEn: 'Today', isCenter: true, isHeroBubble: true, badgeId: 'botBadgeMine' },
     { id: 'tips', view: 'tips', ico: '💰', labelAr: 'التبس', labelEn: 'Tips', badgeId: 'botBadgeTips' },
-    { id: 'academy', view: 'academy', ico: '🎓', labelAr: 'الأكاديمية', labelEn: 'Academy', badgeId: 'botBadgeAcademy' },
+    { id: 'profile', view: 'profile', ico: '👤', labelAr: 'ملفي', labelEn: 'Profile' },
   ];
 
   const ORDERS_TABS = [
@@ -25,29 +25,37 @@
   ];
 
   let currentBarMode = 'foh'; // 'foh' | 'orders'
+  let currentBarKey = '';
+
+  function resolveActiveFohTabs() {
+    const sess = FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null;
+    const myWeeks = FOH.tipsCloudStore && FOH.tipsCloudStore.getState ? FOH.tipsCloudStore.getState().myWeeksData : null;
+    const isLinkedTipEmployee = Boolean((sess && sess.employeeId) || (myWeeks && myWeeks.linked_employee_id));
+    if (FOH.navCapabilities && FOH.navCapabilities.getBottomBarTabs) {
+      return FOH.navCapabilities.getBottomBarTabs(sess, { isLinkedTipEmployee });
+    }
+    return FOH_TABS;
+  }
 
   function getUnfinishedChecklistCount() {
     try {
       const all = FOH.model.progress(FOH.model.allLeaves({ sections: FOH.preview.sections() }), S().run.checked);
       return Math.max(0, (all.total || 0) - (all.done || 0));
-    } catch { return 0; }
+    } catch (err) {
+      /* Safe zero fallback when model is not mounted */
+      return 0;
+    }
   }
 
   function getMyTasksRemainingCount() {
     try {
-      const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
-      const curUser = (sess && sess.username ? sess.username.toLowerCase() : 'fadi');
-      const curRole = FOH.roleIdentity ? FOH.roleIdentity.getCurrentSuperRoleKey() : 'staff';
       const states = FOH.tasksView ? FOH.tasksView.todayStates().filter((st) => FOH.tasksView.isMine(st.task) && !st.doneEntry) : [];
-      let rem = states.length;
-      const checked = (S().run && S().run.checked) || {};
-      (S().tpl.sections || []).forEach((sec) => {
-        (sec.items || []).forEach((it) => {
-          if (!checked[it.id] && ((it.assignedUsername && it.assignedUsername.toLowerCase() === curUser) || (!it.assignedUsername && it.assignedRoleKey === curRole))) rem++;
-        });
-      });
-      return rem;
-    } catch { return 0; }
+      const recounts = FOH.invCount && FOH.invCount.pending ? FOH.invCount.pending() : 0;
+      return states.length + Number(recounts || 0);
+    } catch (err) {
+      /* Safe zero fallback when task state is unavailable */
+      return 0;
+    }
   }
 
   function getDayOffBadgeCount() {
@@ -55,7 +63,8 @@
       if (!FOH.dayOff || !FOH.dayOff.loadDayOffList) return 0;
       const list = FOH.dayOff.loadDayOffList() || [];
       const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
-      if (!sess || !!sess.isManager) return list.filter((r) => r.status === 'pending').length;
+      if (!sess) return 0;
+      if (sess.isManager) return list.filter((r) => r.status === 'pending').length;
       const myName = (sess && sess.displayName) || (FOH.state && FOH.state.me && FOH.state.me.name) || '';
       return list.filter((r) => r.status === 'pending' && (!myName || (r.staffName || '').toLowerCase().includes(myName.toLowerCase()))).length;
     } catch { return 0; }
@@ -87,9 +96,11 @@
       if (FOH.ordersViewReview && FOH.ordersViewReview.openReceivingModal) FOH.ordersViewReview.openReceivingModal();
       else if (OV && OV.go) OV.go('review');
     } else if (action === 'exit_home') {
-      if (FOH.superEmployee && FOH.superEmployee.switchView) FOH.superEmployee.switchView('opening');
-      else if (FOH.navigation && FOH.navigation.switchView) FOH.navigation.switchView('opening');
-      else { S().view = 'opening'; FOH.app.render(); }
+      const sess = FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null;
+      const home = FOH.navCapabilities && FOH.navCapabilities.getRoleHomeView ? FOH.navCapabilities.getRoleHomeView(sess) : 'opening';
+      if (FOH.navigation && FOH.navigation.switchView) FOH.navigation.switchView(home);
+      else if (FOH.superEmployee && FOH.superEmployee.switchView) FOH.superEmployee.switchView(home);
+      else { S().view = home; FOH.app.render(); }
     }
   }
 
@@ -180,7 +191,8 @@
     currentBarMode = isOrdersMode ? 'orders' : 'foh';
 
     bar.classList.toggle('orders-mode', isOrdersMode);
-    const activeTabs = isOrdersMode ? ORDERS_TABS : FOH_TABS;
+    const activeTabs = isOrdersMode ? ORDERS_TABS : resolveActiveFohTabs();
+    currentBarKey = currentBarMode + '|' + activeTabs.map((t) => t.view || t.ordAction).join(',');
 
     activeTabs.forEach((tb) => {
       bar.append(renderBottomTabItem(tb, isOrdersMode, curView, ar));
@@ -207,11 +219,18 @@
       bOpen.hidden = left <= 0;
     }
 
-    const bDayoff = $('botBadgeDayoff');
-    if (bDayoff) {
+    const bSched = $('botBadgeSchedule');
+    if (bSched) {
       const cnt = getDayOffBadgeCount();
-      bDayoff.textContent = String(cnt);
-      bDayoff.hidden = cnt <= 0;
+      bSched.textContent = String(cnt);
+      bSched.hidden = cnt <= 0;
+    }
+
+    const bFloor = $('botBadgeFloor');
+    if (bFloor && FOH.floorPulseView && FOH.floorPulseView.buildPendingDecisionsCount) {
+      const floorCnt = FOH.floorPulseView.buildPendingDecisionsCount();
+      bFloor.textContent = String(floorCnt);
+      bFloor.hidden = floorCnt <= 0;
     }
 
     const bCart = $('botBadgeOrdCart');
@@ -241,8 +260,10 @@
 
     const curView = S().view;
     const targetMode = curView === 'orders' ? 'orders' : 'foh';
+    const nextTabs = targetMode === 'orders' ? ORDERS_TABS : resolveActiveFohTabs();
+    const nextKey = targetMode + '|' + nextTabs.map((t) => t.view || t.ordAction).join(',');
 
-    if (!bar || currentBarMode !== targetMode) {
+    if (!bar || currentBarMode !== targetMode || currentBarKey !== nextKey) {
       buildBottomBar();
       bar = $('appBottomBar');
     }
@@ -255,9 +276,8 @@
 
     const ar = isAr();
     const isOrdersMode = targetMode === 'orders';
-    const activeTabs = isOrdersMode ? ORDERS_TABS : FOH_TABS;
 
-    activeTabs.forEach((tb) => {
+    nextTabs.forEach((tb) => {
       const sel = isOrdersMode ? `.tab-item[data-ord-action="${tb.ordAction}"]` : `.tab-item[data-view="${tb.view}"]`;
       const btn = bar.querySelector(sel);
       if (!btn) return;
@@ -280,6 +300,7 @@
     syncBottomBar,
     updateBadges,
     buildBottomBar,
+    getActiveTabs: () => (currentBarMode === 'orders' ? ORDERS_TABS : resolveActiveFohTabs()),
     TABS: FOH_TABS,
     FOH_TABS,
     ORDERS_TABS,

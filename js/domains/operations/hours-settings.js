@@ -203,15 +203,15 @@
 
     const assignBox = el('div', 'super-role-card');
     assignBox.innerHTML = '<div class="super-role-card-head"><b>👥 ' + (ar ? 'تعيين المناصب (Super Roles) للموظفين' : 'Assign Super Roles to Staff') + '</b></div>';
-    const staffAccounts = [
-      ['fadi', 'Fadi Al-Masri (فادي)'],
-      ['ali', 'Ali Hassan (علي)'],
-      ['maher', 'Maher Zaid (ماهر)'],
-      ['sara', 'Sara Khoury (سارة)'],
-    ];
-    staffAccounts.forEach(([uname, fullLabel]) => {
-      assignBox.append(renderStaffRoleRow({ uname, fullLabel, cfg, ar }));
-    });
+    const ds = FOH.delegationSettings;
+    const staffAccounts = ds && ds.getOperationalStaffList ? ds.getOperationalStaffList(ar) : [];
+    if (!staffAccounts.length) {
+      assignBox.append(el('p', 'setting-note', ar ? 'تظهر قائمة الموظفين تلقائياً بعد مزامنة دليل الفرع.' : 'Staff rows populate once branch directory syncs.'));
+    } else {
+      staffAccounts.forEach(([uname, fullLabel]) => {
+        assignBox.append(renderStaffRoleRow({ uname, fullLabel, cfg, ar }));
+      });
+    }
     rolesCard.append(assignBox);
 
     ['super_manager', 'super_captain', 'super_bartender', 'super_waiter'].forEach((rKey) => {

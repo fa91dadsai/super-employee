@@ -87,8 +87,9 @@
     const TV = FOH.tasksView;
     document.body.classList.toggle('view-mine', !S.editing && S.view !== 'opening'); // hides opening-only parts
     document.body.classList.toggle('view-orders', !S.editing && S.view === 'orders');
-    $('invTab').hidden = !!S.previewEmployee || !FOH.invManage.visible();
-    document.querySelector('[data-view=opening] [data-i18n]').textContent = t(S.previewEmployee ? 'employeeChecklist' : 'tabOpening');
+    if ($('invTab')) $('invTab').hidden = !!S.previewEmployee || !FOH.invManage.visible();
+    const openLbl = document.querySelector('[data-view=opening] [data-i18n]');
+    if (openLbl) openLbl.textContent = t(S.previewEmployee ? 'employeeChecklist' : 'tabOpening');
     document.body.classList.toggle('etab-other', S.editing && S.editTab !== 'list');
     document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === S.view));
     document.querySelectorAll('[data-etab]').forEach((b) => b.classList.toggle('on', b.dataset.etab === S.editTab));
@@ -96,9 +97,11 @@
       TV.todayStates().filter((st) => TV.isMine(st.task) && st.status !== 'done').length +
       TV.myOpeningItems().filter((it) => !S.run.checked[it.id]).length +
       FOH.invCount.pending();
-    $('badgeOpening').textContent = String(all.total - all.done);
-    $('badgeMine').textContent = String(mineLeft);
-    $('badgeMine').hidden = !mineLeft;
+    if ($('badgeOpening')) $('badgeOpening').textContent = String(all.total - all.done);
+    if ($('badgeMine')) {
+      $('badgeMine').textContent = String(mineLeft);
+      $('badgeMine').hidden = !mineLeft;
+    }
   }
 
   function render() {
@@ -113,13 +116,14 @@
       today: false, // Scheduled tasks are accessed via 'mine' tab & Next Urgent Task hero widget
       mine: run && S.view === 'mine',
       ordersView: run && S.view === 'orders',
+      ordersLogView: run && S.view === 'ordersLog',
       academyView: run && S.view === 'academy',
       tipsView: run && S.view === 'tips',
-      dashboardView: run && S.view === 'dashboard',
+      floorView: run && S.view === 'floor',
       profilePageView: run && S.view === 'profile',
       settingsView: run && S.view === 'settings',
-      dayoffView: run && S.view === 'dayoff',
-      employeesView: run && S.view === 'employees',
+      scheduleView: run && (S.view === 'schedule' || S.view === 'dayoff'),
+      teamView: run && (S.view === 'team' || S.view === 'employees'),
       inv: run && S.view === 'inv',
       sched: S.editing && S.editTab === 'sched',
       rolesView: S.editing && S.editTab === 'roles',

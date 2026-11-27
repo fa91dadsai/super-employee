@@ -3,12 +3,9 @@
 (function (FOH) {
   'use strict';
 
-  const S = FOH.state;
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
-  function isAr() {
-    return FOH.i18n.lang === 'ar';
-  }
+  const POSITION_SUPER_ROLE = { CAPTAIN: 'super_captain', BARTENDER: 'super_bartender', WAITER: 'super_waiter' };
+  // A device-local ops config may scope a non-manager's workspace but can never grant leadership.
+  const LOCAL_ASSIGNABLE_ROLES = ['super_waiter', 'super_bartender', 'staff'];
 
   function getSession() {
     return FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
@@ -24,17 +21,23 @@
       : ((FOH.threeShifts && FOH.threeShifts.getActiveSheetType) ? FOH.threeShifts.getActiveSheetType() === 'closing' : false);
   }
 
+  const positionOf = (sess) => String((sess && sess.positionCode) || '').toUpperCase();
+  const isCaptainSession = (sess) => Boolean(sess && (sess.isCaptain || positionOf(sess) === 'CAPTAIN'));
+
+  function serverCapabilities(sess) {
+    return sess && sess.capabilities && typeof sess.capabilities === 'object' ? sess.capabilities : null;
+  }
+
   function getCurrentSuperRoleKey() {
     const sess = getSession();
     if (!sess) return 'staff';
+    if (sess.isManager) return 'super_manager';
+    if (isCaptainSession(sess)) return 'super_captain';
     const cfg = loadOpsConfig();
     const uname = (sess.username ? sess.username.toLowerCase() : '');
-    if (uname && cfg.staffSuperRoles && cfg.staffSuperRoles[uname]) {
-      return cfg.staffSuperRoles[uname];
-    }
-    if (sess.isManager) return 'super_manager';
-    if (sess.isCaptain) return 'super_captain';
-    return 'staff';
+    const local = uname && cfg.staffSuperRoles ? cfg.staffSuperRoles[uname] : '';
+    if (LOCAL_ASSIGNABLE_ROLES.includes(local)) return local;
+    return POSITION_SUPER_ROLE[positionOf(sess)] || 'staff';
   }
 
   function hasSuperPerm(permKey) {
@@ -44,12 +47,15 @@
     return !!(rolePerms && rolePerms[permKey]);
   }
 
+  // Server capabilities win when the bootstrap sent them; the delegation config is a legacy fallback only.
   function canCurrentUserAccessOrders() {
     const sess = getSession();
     if (!sess) return false;
     if (sess.isManager) return true;
+    const caps = serverCapabilities(sess);
+    if (caps) return caps.dispatch_orders === true;
     const cfg = loadOpsConfig();
-    const del = cfg.orderingDelegation || { roles: ['super_manager', 'super_bartender'], staffUsernames: ['sara'] };
+    const del = cfg.orderingDelegation || { roles: ['super_manager', 'super_bartender'], staffUsernames: [] };
     const rKey = getCurrentSuperRoleKey();
     if (Array.isArray(del.roles) && del.roles.includes(rKey)) return true;
     const uname = (sess.username || '').toLowerCase().trim();
@@ -61,8 +67,10 @@
     const sess = getSession();
     if (!sess) return false;
     if (sess.isManager) return true;
+    const caps = serverCapabilities(sess);
+    if (caps) return caps.manage_checklist === true;
     const cfg = loadOpsConfig();
-    const del = cfg.taskAssignmentDelegation || { roles: ['super_manager', 'super_captain'], staffUsernames: ['ali'] };
+    const del = cfg.taskAssignmentDelegation || { roles: ['super_manager', 'super_captain'], staffUsernames: [] };
     const rKey = getCurrentSuperRoleKey();
     if (Array.isArray(del.roles) && del.roles.includes(rKey)) return true;
     const uname = (sess.username || '').toLowerCase().trim();
@@ -116,15 +124,16 @@
     if (!sess) return null;
     const cfg = loadOpsConfig();
     const uname = String(sess.username || '').toLowerCase().trim();
-    if (LEADERSHIP_ROLES.includes(sess.leadershipRole)) return sess.leadershipRole;
-    if (uname && cfg.staffLeadershipRoles && LEADERSHIP_ROLES.includes(cfg.staffLeadershipRoles[uname])) {
-      return cfg.staffLeadershipRoles[uname];
+    const localLead = uname && cfg.staffLeadershipRoles ? cfg.staffLeadershipRoles[uname] : '';
+    // Manager-tier roles need a verified session; the device-local map can only assign floor leadership.
+    if (!sess.isManager && localLead && LEADERSHIP_ROLES.includes(localLead) && !['manager', 'assistant_manager'].includes(localLead)) {
+      return localLead;
     }
-    const superRole = (cfg.staffSuperRoles && uname && cfg.staffSuperRoles[uname]) || '';
-    if (sess.isManager || superRole === 'super_manager' || uname === 'fadi') return 'manager';
-    if (sess.isAssistantManager || superRole === 'assistant_manager' || uname === 'assistant') return 'assistant_manager';
-    if (sess.isSupervisor || superRole === 'supervisor' || uname === 'supervisor') return 'supervisor';
-    if (sess.isCaptain || superRole === 'super_captain' || uname === 'ali') return 'captain';
+    // Verified session facts only (membership role / server position); no username or local-role grants.
+    if (sess.isManager) return 'manager';
+    if (sess.isAssistantManager || sess.roleCode === 'assistant_manager') return 'assistant_manager';
+    if (sess.isSupervisor || sess.roleCode === 'supervisor') return 'supervisor';
+    if (isCaptainSession(sess)) return 'captain';
     return null;
   }
 
@@ -165,7 +174,7 @@
       titleAr: '👑 Super Manager · سوبر مانجر',
       subEn: 'Full Restaurant & Bar Management Workspace',
       subAr: 'منصة الإدارة الشاملة للمطعم والبار والتحليلات',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'employees', 'orders', 'inv', 'academy', 'tips', 'dashboard', 'profile', 'settings'],
+      allowedViews: ['floor', 'opening', 'closing_sheet', 'mine', 'schedule', 'dayoff', 'team', 'employees', 'orders', 'ordersLog', 'inv', 'academy', 'tips', 'profile', 'settings'],
       openingKeywords: null, // all sections
       closingDept: 'all',
     },
@@ -174,7 +183,7 @@
       titleAr: '🎖️ Super Captain · سوبر كابتن',
       subEn: 'Floor Leadership, Last Order & Closing Sign-off',
       subAr: 'قيادة الصالة، إعلان الـ Last Order واعتماد الإغلاق',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'orders', 'academy', 'tips', 'profile'],
+      allowedViews: ['floor', 'opening', 'closing_sheet', 'mine', 'schedule', 'dayoff', 'orders', 'ordersLog', 'academy', 'tips', 'profile'],
       openingKeywords: null, // all floor & station sections
       closingDept: 'all',
     },
@@ -183,7 +192,7 @@
       titleAr: '🍸 Super Bartender · سوبر بارتندر',
       subEn: 'Bar Prep, Cocktails, Beverage Orders & Bar Closing',
       subAr: 'واجهة ومهام البار المخصصة · المشروبات، الطلبيات وإغلاق البار',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'orders', 'inv', 'academy', 'tips', 'profile'],
+      allowedViews: ['opening', 'closing_sheet', 'mine', 'schedule', 'dayoff', 'orders', 'inv', 'academy', 'tips', 'profile'],
       openingKeywords: ['bar', 'station', 'clean', 'staff', 'music', 'بار', 'محطات', 'نظافة', 'موظف'],
       closingDept: 'bar',
     },
@@ -192,7 +201,7 @@
       titleAr: '⭐ Super Waiter · سوبر ويتر',
       subEn: 'Floor Tables, Terrace, Waiter Stations & Menu Academy',
       subAr: 'واجهة ومهام الويتر المخصصة · تجهيز الطاولات، الصالة والأكاديمية',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'orders', 'academy', 'tips', 'profile'],
+      allowedViews: ['opening', 'closing_sheet', 'mine', 'schedule', 'dayoff', 'orders', 'academy', 'tips', 'profile'],
       openingKeywords: ['table', 'floor', 'terrace', 'clean', 'staff', 'music', 'station', 'طاولات', 'صالة', 'تراس', 'نظافة', 'محطات'],
       closingDept: 'floor',
     },
@@ -201,7 +210,7 @@
       titleAr: '⭐ Super Waiter · سوبر ويتر',
       subEn: 'Assigned Shift Tasks, Tables & Menu Academy',
       subAr: 'مهام الشفت الموكلة لك، الصالة والأكاديمية',
-      allowedViews: ['opening', 'closing_sheet', 'mine', 'dayoff', 'academy', 'tips', 'profile'],
+      allowedViews: ['opening', 'closing_sheet', 'mine', 'schedule', 'dayoff', 'academy', 'tips', 'profile'],
       openingKeywords: ['table', 'floor', 'terrace', 'clean', 'staff', 'طاولات', 'صالة', 'نظافة'],
       closingDept: 'floor',
     },
@@ -217,54 +226,7 @@
     return copy;
   }
 
-  // Switch active employee account in 1 tap (for testing & quick terminal handoff)
-  function getQuickSwitchAccounts(ar) {
-    return {
-      fadi: { username: 'fadi', firstName: 'Fadi', lastName: 'Al-Masri', nickname: 'Fadi', phone: '+962 7 9000 1001', email: 'fadi.m@ceenlounge.com', inviteCode: 'CEEN-1001', displayName: ar ? 'فادي (سوبر مانجر)' : 'Fadi (Super Manager)', roleName: '👑 Super Manager', roleAr: '👑 سوبر مانجر', isManager: true, shift: '12:00 – 02:00 · Restaurant Manager' },
-      ali: { username: 'ali', firstName: 'Ali', lastName: 'Hassan', nickname: 'Ali', phone: '+962 7 9000 2002', email: 'ali.h@ceenlounge.com', inviteCode: 'CEEN-2002', displayName: ar ? 'علي (سوبر كابتن)' : 'Ali (Super Captain)', roleName: '🎖️ Super Captain', roleAr: '🎖️ سوبر كابتن', isManager: false, isCaptain: true, shift: '12:00 – 02:00 · Floor Captain' },
-      maher: { username: 'maher', firstName: 'Maher', lastName: 'Zaid', nickname: 'Leo', phone: '+962 7 9000 4004', email: 'maher.z@ceenlounge.com', inviteCode: 'CEEN-4004', displayName: ar ? 'ماهر (سوبر بارتندر)' : 'Maher (Super Bartender)', roleName: '🍸 Super Bartender', roleAr: '🍸 سوبر بارتندر', isManager: false, isCaptain: false, shift: '12:00 – 02:00 · Main Bar Lead' },
-      sara: { username: 'sara', firstName: 'Sara', lastName: 'Khoury', nickname: 'Sara', phone: '+962 7 9000 3003', email: 'sara.k@ceenlounge.com', inviteCode: 'CEEN-3003', displayName: ar ? 'سارة (سوبر ويتر)' : 'Sara (Super Waiter)', roleName: '⭐ Super Waiter', roleAr: '⭐ سوبر ويتر', isManager: false, isCaptain: false, shift: '12:00 – 02:00 · Indoor & Terrace Waiter' },
-    };
-  }
-
-  function bindStaffAndRoleToTemplate(username) {
-    const targetRoleName = username === 'fadi' ? 'Supervisor' : username === 'ali' ? 'Captain' : username === 'maher' ? 'Bartender' : 'Waiter';
-    const roleObj = (S.tpl.roles || []).find((r) => (r.name || '').toLowerCase().includes(targetRoleName.toLowerCase())) || S.tpl.roles[0];
-    const person = (S.tpl.staff || []).find((p) => (p.name || '').toLowerCase().startsWith(username));
-    if (person && roleObj) {
-      person.role = roleObj.id;
-      S.me = { staffId: person.id, role: roleObj.id, name: person.name };
-      FOH.store.saveMe(S.me);
-    }
-  }
-
-  function quickSwitchEmployeeAccount(username) {
-    const ar = isAr();
-    const accounts = getQuickSwitchAccounts(ar);
-    const target = accounts[username] || accounts.fadi;
-    const prevSess = getSession() || {};
-    const nextSess = { ...prevSess, ...target };
-    try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(nextSess));
-      sessionStorage.removeItem(SESSION_KEY);
-    } catch (err) {
-      /* Storage quota exceeded or disabled in private browsing */
-    }
-
-    bindStaffAndRoleToTemplate(username);
-
-    roleScopeOnly = username === 'sara' || username === 'maher';
-    const ident = ROLE_APP_IDENTITY[getCurrentSuperRoleKey()] || ROLE_APP_IDENTITY.super_waiter;
-    if (isClosingSheetActive()) {
-      if (FOH.opsLifecycle && FOH.opsLifecycle.setActiveClosingDeptFilter) FOH.opsLifecycle.setActiveClosingDeptFilter(ident.closingDept || 'all');
-    }
-    if (!ident.allowedViews.includes(S.view)) {
-      S.view = 'opening';
-    }
-    location.reload();
-  }
-
-
+  // Phase 1A: the 1-tap account switcher (session spoofing) is removed; identity comes from login only.
 
   FOH.roleIdentity = {
     ROLE_APP_IDENTITY,
@@ -276,7 +238,6 @@
     canCurrentUserAccessOrders,
     canCurrentUserAssignTasks,
     getAppRoleIdentity,
-    quickSwitchEmployeeAccount,
     isRoleScopeOnly: () => roleScopeOnly,
     setRoleScopeOnly: (v) => { roleScopeOnly = v; },
   };

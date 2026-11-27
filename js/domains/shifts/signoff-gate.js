@@ -7,9 +7,7 @@
   const S = FOH.state;
   const { t } = FOH.i18n;
   const { el } = FOH.view;
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
-
-  const SIGNOFF_KEY = 'foh-opening.signoffs.v1';
+  const signKeyOf = (sheetType) => S.date + '::' + (sheetType || 'opening');
 
   function isAr() {
     return FOH.i18n.lang === 'ar';
@@ -63,8 +61,26 @@
     if (FOH.cloudSync) FOH.cloudSync.syncFromCloud();
   }
 
-  function apiCall(u, m, d) {
-    return FOH.cloudSync ? FOH.cloudSync.apiCall(u, m, d) : Promise.resolve(null);
+  // Signoff is governance: online-only, never queued; a failed call rolls the local card back.
+  async function postSignoff(body, rollback) {
+    const res = FOH.cloudSync && FOH.cloudSync.apiRequest
+      ? await FOH.cloudSync.apiRequest('POST', '/v1/foh-opening/runs/signoff', body, { enqueueIfOffline: false })
+      : { ok: false, status: 0, error: { code: 'OFFLINE' } };
+    if (res.ok) return;
+    rollback();
+    const code = (res.error && res.error.code) || 'HTTP_' + res.status;
+    const msg = res.status === 0
+      ? (isAr() ? 'لا يوجد اتصال — الاعتماد يتطلب الإنترنت' : 'Offline — sign-off needs a connection')
+      : (isAr() ? 'تعذّر الاعتماد: ' : 'Sign-off failed: ') + code;
+    if (FOH.edit && FOH.edit.toast) FOH.edit.toast(msg);
+    if (res.status === 409 && FOH.cloudSync.syncFromCloud) FOH.cloudSync.syncFromCloud();
+    renderSignoffCard();
+  }
+
+  function canSignoff() {
+    const sess = getSession();
+    const capable = FOH.sessionAuth && FOH.sessionAuth.hasCapability && FOH.sessionAuth.hasCapability('signoff_shift');
+    return Boolean(sess && (sess.isManager || capable));
   }
 
   function loadBatches() {
@@ -96,7 +112,7 @@
   }
 
   function renderSignedCard(opts) {
-    const { signKey, record, signoffs, sheetType, session, left, row } = opts;
+    const { signKey, record, signoffs, sheetType, left, row } = opts;
     const info = el('div', 'signoff-info');
     info.append(el('h3', '', '🛡 ' + t(sheetType === 'closing' ? 'signoffClosingTitle' : 'signoffReadyTitle')));
     info.append(el('p', '', t('signoffSignedBy', { by: record.by, at: record.at })));
@@ -105,18 +121,24 @@
     }
     row.append(info);
 
-    if (session && session.isManager) {
+    if (canSignoff()) {
       const unlock = el('button', 'btn', t('signoffReopenBtn'));
       unlock.type = 'button';
       unlock.addEventListener('click', () => {
+        const sess = getSession();
+        if (!canSignoff()) return;
+        const previous = signoffs[signKey];
         delete signoffs[signKey];
         saveSignoffs(signoffs);
-        apiCall('POST', '/v1/foh-opening/runs/signoff', {
+        postSignoff({
           business_date: S.date,
           sheet_type: sheetType,
           signed_off: false,
-          by_name: (session && session.displayName) || 'Supervisor',
+          by_name: String((sess && sess.displayName) || 'Supervisor').slice(0, 120),
           incomplete_count: left,
+        }, () => {
+          signoffs[signKey] = previous;
+          saveSignoffs(signoffs);
         });
         renderSignoffCard();
       });
@@ -125,16 +147,18 @@
   }
 
   function renderUnsignedCard(opts) {
-    const { signKey, signoffs, sheetType, session, left, row } = opts;
+    const { signKey, signoffs, sheetType, left, row } = opts;
     const info = el('div', 'signoff-info');
     info.append(el('h3', '', '🛡 ' + t(sheetType === 'closing' ? 'signoffClosingTitle' : 'signoffReadyTitle')));
     info.append(el('p', '', t('signoffReadySub')));
     row.append(info);
 
-    if (session && session.isManager) {
+    if (canSignoff()) {
       const signBtn = el('button', 'btn primary', t(sheetType === 'closing' ? 'signoffClosingBtn' : 'signoffBtn'));
       signBtn.type = 'button';
       signBtn.addEventListener('click', () => {
+        const session = getSession();
+        if (!canSignoff()) return;
         let reason = '';
         if (left > 0) {
           const input = prompt(t('signoffReasonPrompt', { left }));
@@ -148,13 +172,11 @@
           reason,
         };
         saveSignoffs(signoffs);
-        apiCall('POST', '/v1/foh-opening/runs/signoff', {
-          business_date: S.date,
-          sheet_type: sheetType,
-          signed_off: true,
-          by_name: signoffs[signKey].by,
-          incomplete_count: left,
-          override_reason: reason || null,
+        const body = { business_date: S.date, sheet_type: sheetType, signed_off: true, by_name: String(signoffs[signKey].by).slice(0, 120), incomplete_count: left };
+        if (reason) body.override_reason = reason.slice(0, 300);
+        postSignoff(body, () => {
+          delete signoffs[signKey];
+          saveSignoffs(signoffs);
         });
         if (FOH.pointsMeritEngine && FOH.pointsMeritEngine.awardChecklistSignoffPoints) {
           FOH.pointsMeritEngine.awardChecklistSignoffPoints({
@@ -173,7 +195,6 @@
 
   function renderSignoffCard() {
     const sheetType = getSheetType();
-    const session = getSession();
     const box = $('signoffBox');
     if (!box) return;
     if (S.editing || S.view !== 'opening') {
@@ -184,14 +205,14 @@
     box.replaceChildren();
 
     const signoffs = loadSignoffs();
-    const signKey = sheetType === 'closing' ? S.date + '|closing' : S.date;
+    const signKey = signKeyOf(sheetType);
     const record = signoffs[signKey];
     const all = FOH.model.progress(FOH.model.allLeaves({ sections: FOH.preview.sections() }), S.run.checked);
     const left = all.total - all.done;
 
     box.classList.toggle('signed', !!record);
     const row = el('div', 'signoff-row');
-    const opts = { signKey, record, signoffs, sheetType, session, left, row };
+    const opts = { signKey, record, signoffs, sheetType, left, row };
     if (record) {
       renderSignedCard(opts);
     } else {
@@ -220,39 +241,29 @@
     };
   }
 
-  function wireChecklistCloudSync(sess) {
-    if (FOH.cloudSyncListeners && FOH.cloudSyncListeners.wireChecklistCloudSync) {
-      FOH.cloudSyncListeners.wireChecklistCloudSync(sess);
-    }
-  }
-
-  function wireInventoryCloudSync(sess) {
-    if (FOH.cloudSyncListeners && FOH.cloudSyncListeners.wireInventoryCloudSync) {
-      FOH.cloudSyncListeners.wireInventoryCloudSync(sess);
-    }
-  }
-
-  function wireAuthAndProfileUI(sess) {
-    if (FOH.cloudSyncListeners && FOH.cloudSyncListeners.wireAuthAndProfileUI) {
-      FOH.cloudSyncListeners.wireAuthAndProfileUI(sess);
-    }
+  // Listeners read FOH.sessionAuth.getSession() at event time; no session is captured here.
+  function wireCloudListeners() {
+    const L = FOH.cloudSyncListeners;
+    if (!L) return;
+    if (L.wireChecklistCloudSync) L.wireChecklistCloudSync();
+    if (L.wireInventoryCloudSync) L.wireInventoryCloudSync();
+    if (L.wireAuthAndProfileUI) L.wireAuthAndProfileUI();
   }
 
   function init() {
-    const session = getSession();
     setTheme(loadTheme());
-
     hookAppRender();
-    wireChecklistCloudSync(session);
-    wireInventoryCloudSync(session);
-    wireAuthAndProfileUI(session);
-
+    wireCloudListeners();
     applyAuthUI();
     renderSheetSwitcher();
     injectSectionClaims();
     renderSignoffCard();
     updateOrderBadge();
-    if (session && session.accessToken) syncFromCloud();
+    const session = getSession();
+    if (session && session.accessToken && !session.authExpired) {
+      if (FOH.sessionRefresh && FOH.sessionRefresh.scheduleProactive) FOH.sessionRefresh.scheduleProactive();
+      syncFromCloud();
+    }
   }
 
   FOH.signoffGate = {

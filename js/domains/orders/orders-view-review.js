@@ -80,10 +80,6 @@
       '<summary>' + (ar ? 'تفاصيل وملاحظات الطلبية' : 'Order details') + ' <span>' + FOH.escapeHtml(requester) + ' · ' + FOH.escapeHtml(m.orderDate || '') + '</span></summary>' +
       '<div class="review-meta-fields">' +
       '<div class="field">' +
-      '<label for="requester">' + (ar ? 'معدّ الطلبية:' : 'Prepared by:') + '</label>' +
-      '<input id="requester" value="' + FOH.escapeHtml(requester) + '">' +
-      '</div>' +
-      '<div class="field">' +
       '<label for="orderNote">' + (ar ? 'ملاحظة عامة على الطلبية:' : 'General note:') + '</label>' +
       '<textarea id="orderNote" rows="2" placeholder="' + (ar ? 'ملاحظات تسليم، وقت مطلوب...' : 'e.g. Please deliver before 5 pm') + '">' + FOH.escapeHtml(m.orderNote || '') + '</textarea>' +
       '</div>' +
@@ -95,6 +91,8 @@
       waBtn.addEventListener('click', () => {
         const msg = dispatch().buildOrdWhatsAppText(false);
         dispatch().openWhatsApp(msg);
+        const host = (layout.closest && layout.closest('#ordersView')) || document.getElementById('ordersView');
+        if (host && FOH.ordersView && FOH.ordersView.renderOrdersView) FOH.ordersView.renderOrdersView(host);
       });
     }
 
@@ -146,7 +144,7 @@
         '<div class="review-line-main">' +
         '<b class="review-name">' + FOH.escapeHtml(ar && i.ar ? i.ar + ' · ' + i.name : i.name) + (l.note ? ' <span class="note-mark" title="Note added">•</span>' : '') + '</b>' +
         '<div class="review-quantity">' +
-        '<div><strong>' + l.qty + '</strong><span> / ' + FOH.escapeHtml(store().ordStockDenominator(i)) + '</span></div>' +
+        '<div><strong>' + FOH.escapeHtml(String(Number(l.qty || 0))) + '</strong><span> / ' + FOH.escapeHtml(store().ordStockDenominator(i)) + '</span></div>' +
         '<small>' + FOH.escapeHtml(store().ordUnitText(l.qty, l.unit || i.unit)) + '</small>' +
         '</div>' +
         '<button type="button" class="review-edit" aria-label="Edit">' +
@@ -185,10 +183,9 @@
   function renderOrderReview(root) {
     const ar = isAr();
     const list = store().ordSelectedItems();
-
-    if (FOH.ordersView && FOH.ordersView.buildOrdBreadcrumbs) {
-      root.append(FOH.ordersView.buildOrdBreadcrumbs(null, null, ar ? 'مراجعة الطلبية' : 'Review order'));
-    }
+    if (FOH.ordersView && FOH.ordersView.buildOrdBreadcrumbs) root.append(FOH.ordersView.buildOrdBreadcrumbs(null, null, ar ? 'مراجعة الطلبية' : 'Review order'));
+    const pBanner = dispatch() && dispatch().renderPendingDispatchBanner ? dispatch().renderPendingDispatchBanner(() => { root.replaceChildren(); renderOrderReview(root); }) : null;
+    if (pBanner) root.append(pBanner);
 
     const compRev = el('section', 'compact-review');
     compRev.innerHTML =
@@ -228,6 +225,44 @@
     root.append(compRev);
   }
 
+  function buildReceivingRow(i, receivedMap, ar) {
+    const line = store().ordLine(i.id);
+    receivedMap[i.id] = line.qty;
+    const row = el('div', 'ord-receiving-item');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);';
+    const info = el('div', '');
+    info.innerHTML = '<b>' + FOH.escapeHtml(ar && i.ar ? i.ar + ' · ' + i.name : i.name) + '</b><small style="display:block;color:var(--muted);">' +
+      (ar ? 'المطلوب: ' : 'Requested: ') + FOH.escapeHtml(String(Number(line.qty || 0))) + ' ' + FOH.escapeHtml(line.unit || i.unit || '') + '</small>';
+
+    const ctr = el('div', '');
+    ctr.style.cssText = 'display:flex;align-items:center;gap:6px;';
+    const decBtn = el('button', 'btn tiny ord-stepper-btn', '−');
+    decBtn.type = 'button';
+    const qtyBadge = el('span', 'ord-receiving-qty-badge', String(line.qty));
+    qtyBadge.style.cssText = 'min-width:32px;text-align:center;font-weight:700;';
+    const incBtn = el('button', 'btn tiny ord-stepper-btn', '+');
+    incBtn.type = 'button';
+
+    decBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (receivedMap[i.id] > 0) {
+        receivedMap[i.id]--;
+        qtyBadge.textContent = String(receivedMap[i.id]);
+        qtyBadge.style.color = receivedMap[i.id] < line.qty ? 'var(--danger)' : '';
+      }
+    });
+    incBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      receivedMap[i.id]++;
+      qtyBadge.textContent = String(receivedMap[i.id]);
+      qtyBadge.style.color = receivedMap[i.id] < line.qty ? 'var(--danger)' : '';
+    });
+
+    ctr.append(decBtn, qtyBadge, incBtn);
+    row.append(info, ctr);
+    return row;
+  }
+
   function openReceivingModal() {
     const ar = isAr();
     const list = store().ordSelectedItems();
@@ -245,45 +280,7 @@
     itemsBox.style.cssText = 'max-height:280px;overflow-y:auto;';
 
     const receivedMap = {};
-    list.forEach((i) => {
-      const line = store().ordLine(i.id);
-      receivedMap[i.id] = line.qty;
-      const row = el('div', 'ord-receiving-item');
-      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);';
-      const info = el('div', '');
-      info.innerHTML = '<b>' + FOH.escapeHtml(ar && i.ar ? i.ar + ' · ' + i.name : i.name) + '</b><small style="display:block;color:var(--muted);">' +
-        (ar ? 'المطلوب: ' : 'Requested: ') + line.qty + ' ' + FOH.escapeHtml(line.unit || i.unit || '') + '</small>';
-
-      const ctr = el('div', '');
-      ctr.style.cssText = 'display:flex;align-items:center;gap:6px;';
-      const decBtn = el('button', 'btn tiny', '−');
-      decBtn.type = 'button';
-      decBtn.style.cssText = 'width:32px;height:32px;padding:0;min-height:unset;line-height:30px;';
-      const qtyBadge = el('span', 'ord-receiving-qty-badge', String(line.qty));
-      qtyBadge.style.cssText = 'min-width:32px;text-align:center;font-weight:700;';
-      const incBtn = el('button', 'btn tiny', '+');
-      incBtn.type = 'button';
-      incBtn.style.cssText = 'width:32px;height:32px;padding:0;min-height:unset;line-height:30px;';
-
-      decBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (receivedMap[i.id] > 0) {
-          receivedMap[i.id]--;
-          qtyBadge.textContent = String(receivedMap[i.id]);
-          qtyBadge.style.color = receivedMap[i.id] < line.qty ? 'var(--danger)' : '';
-        }
-      });
-      incBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        receivedMap[i.id]++;
-        qtyBadge.textContent = String(receivedMap[i.id]);
-        qtyBadge.style.color = receivedMap[i.id] < line.qty ? 'var(--danger)' : '';
-      });
-
-      ctr.append(decBtn, qtyBadge, incBtn);
-      row.append(info, ctr);
-      itemsBox.append(row);
-    });
+    list.forEach((i) => itemsBox.append(buildReceivingRow(i, receivedMap, ar)));
 
     const btnRow = el('div', '');
     btnRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;';

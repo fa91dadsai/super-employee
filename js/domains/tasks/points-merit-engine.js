@@ -22,24 +22,43 @@
     HOSTESS: { ar: 'الاستقبال (Hostesses)', en: 'Hostess Cluster' },
     MANAGEMENT: { ar: 'الإدارة (Management)', en: 'Management Cluster' },
   };
-  const STAFF_DIRECTORY = [
-    { staffKey: 'ali', employeeId: 'staff_ali', staffName: 'Ali (Captain)', positionCode: 'CAPTAIN' },
-    { staffKey: 'omar', employeeId: 'staff_captain_omar', staffName: 'Omar Captain', positionCode: 'CAPTAIN' },
-    { staffKey: 'sara', employeeId: 'staff_sara', staffName: 'Sara (Waiter)', positionCode: 'WAITER' },
-    { staffKey: 'zaid', employeeId: 'staff_waiter_zaid', staffName: 'Zaid (Waiter)', positionCode: 'WAITER' },
-    { staffKey: 'maher', employeeId: 'staff_maher', staffName: 'Maher (Bartender)', positionCode: 'BARTENDER' },
-    { staffKey: 'fadi', employeeId: 'staff_fadi', staffName: 'Fadi (Supervisor)', positionCode: 'MANAGEMENT' },
-  ];
 
   const store = () => FOH.scheduleMatrixStore;
   const el = (tag, cls, text) => (FOH.view && FOH.view.el ? FOH.view.el(tag, cls, text) : Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' }));
   const todayISO = () => (FOH.time && FOH.time.todayISO ? FOH.time.todayISO() : new Date().toISOString().slice(0, 10));
   const normRole = (c) => (store() ? store().normalizeRoleCode(c) : String(c || 'WAITER').trim().toUpperCase());
 
+  function isMeritEnabled() {
+    if (!FOH.cloudHydrate || !FOH.cloudHydrate.getSchedulePolicy) return true;
+    const pol = FOH.cloudHydrate.getSchedulePolicy() || { mode: 'simple' };
+    return pol.mode === 'matrix_gamified' || pol.enable_levels_points === true;
+  }
+
+  function resolveBranchStaffDirectory() {
+    const out = [];
+    const tplStaff = (FOH.state && FOH.state.tpl && Array.isArray(FOH.state.tpl.staff)) ? FOH.state.tpl.staff : [];
+    tplStaff.forEach((p) => {
+      if (!p || p.active === false || p.archived === true) return;
+      const key = String(p.username || (p.name || '').split(' ')[0] || p.id || '').toLowerCase().trim();
+      out.push({ staffKey: key, employeeId: p.cloudEmployeeId || p.id, staffName: p.name || key, positionCode: normRole(p.role || 'WAITER') });
+    });
+    const roster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
+    ((roster && roster.entries) || []).forEach((r) => {
+      out.push({
+        staffKey: String(r.display_name || r.employee_id || '').split(' ')[0].toLowerCase(),
+        employeeId: String(r.employee_id),
+        staffName: String(r.display_name || r.employee_display_name || r.employee_id),
+        positionCode: normRole(r.position_code || 'WAITER'),
+      });
+    });
+    return out;
+  }
+
   function resolveStaffIdentity(opts = {}) {
     const rawId = String(opts.employeeId || opts.staffId || '').trim();
     const rawKey = String(opts.staffKey || '').trim().toLowerCase();
-    const found = STAFF_DIRECTORY.find((d) =>
+    const dir = resolveBranchStaffDirectory();
+    const found = dir.find((d) =>
       (rawId && (d.employeeId === rawId || d.staffKey === rawId.toLowerCase())) ||
       (rawKey && (d.staffKey === rawKey || d.employeeId === rawKey)),
     );
@@ -85,18 +104,8 @@
     };
   }
 
-  function syncPointsToTipsStore(identity, totalPoints, level) {
-    if (!FOH.tipsStore || !FOH.tipsStore.loadTipsData) return;
-    const db = FOH.tipsStore.loadTipsData();
-    if (!db || !db.staff) return;
-    const target = db.staff[identity.staffKey] || db.staff[identity.employeeId];
-    if (!target) return;
-    target.clusterLevel = level;
-    target.meritTotalPoints = totalPoints;
-    FOH.tipsStore.saveTipsData(db);
-  }
-
   function recordPointsEvent(opts = {}) {
+    if (!isMeritEnabled()) return { ok: false, code: 'FEATURE_DISABLED', message: 'Points disabled in simple schedule mode' };
     const st = store();
     if (!st) return { ok: false, code: 'NO_STORE', message: 'Schedule store not loaded' };
     const idn = resolveStaffIdentity(opts);
@@ -129,7 +138,6 @@
     st.saveMatrixState(state);
 
     const lvlInfo = resolveClusterLevel(nextPts, idn.positionCode);
-    syncPointsToTipsStore(idn, nextPts, lvlInfo.level);
     if (FOH.cloudSync && FOH.cloudSync.apiCall) {
       FOH.cloudSync.apiCall('POST', '/v1/foh-opening/points/events', {
         employee_id: idn.employeeId, staff_name: idn.staffName, position_code: idn.positionCode,
@@ -200,13 +208,14 @@
       const idn = resolveStaffIdentity(raw);
       if (!map.has(idn.employeeId)) map.set(idn.employeeId, { ...idn, totalPoints: Number((state.points_by_employee && state.points_by_employee[idn.employeeId]) || 0) });
     };
-    STAFF_DIRECTORY.forEach((d) => put(d));
+    resolveBranchStaffDirectory().forEach((d) => put(d));
     Object.keys(state.points_by_employee || {}).forEach((empId) => put({ employeeId: empId }));
     (state.points_ledger || []).forEach((ev) => put({ employeeId: ev.employee_id, staffKey: ev.staff_key, staffName: ev.staff_name, positionCode: ev.position_code }));
     return [...map.values()];
   }
 
   function computeClusterScoresAndMeritPool(opts = {}) {
+    if (!isMeritEnabled()) return { scores: [], starEmployeeId: null, starEmployee: null, meritPoolFils: 0, meritPoolJOD: '0.000', minEligibleLevel: 2 };
     const st = store();
     const state = st ? st.loadMatrixState() : { points_by_employee: {}, points_ledger: [], live_attendance_logs: [] };
     const weekSet = opts.weekStart && st ? new Set(st.datesInIsoWeek(opts.weekStart).map((d) => d.date)) : null;

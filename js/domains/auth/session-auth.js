@@ -1,71 +1,57 @@
 // foh-opening/js/domains/auth/session-auth.js
-// Authentication, Session Storage & Oasis Staff Directory Access
+// Supabase password login, branch-scoped session v2, staff binding and safe logout / branch purge.
 (function (FOH) {
   'use strict';
 
-  const SUPABASE_URL = 'https://jncnbwwhjmouxptqfjaz.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1';
-  const TENANT_SLUG = 'odyssey';
-  const TENANT_NAME = 'Oasis';
-  const SESSION_KEY = 'foh-opening.erpSession.v1';
+  const CONFIG = {
+    url: 'https://jncnbwwhjmouxptqfjaz.supabase.co',
+    anonKey: 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1',
+  };
+  const SESSION_KEY = 'foh-opening.erpSession.v2';
+  const LEGACY_SESSION_KEY = 'foh-opening.erpSession.v1';
+  const LAST_BRANCH_KEY = 'foh-opening.lastBranchId';
   const THEME_KEY = 'foh-opening.theme';
-  const SIGNOFF_KEY = 'foh-opening.signoffs.v1';
-  const BATCH_KEY = 'foh-opening.batches.v1';
-  const PENDING_CHANGES_KEY = 'super-employee.pendingNameChanges.v1';
+  const KEEP_PREFIXES = ['foh-opening.outbox.', 'foh-opening.pendingDispatch.'];
+  const KEEP_KEYS = [THEME_KEY, 'foh-opening.lang', LAST_BRANCH_KEY];
+  const MANAGER_ROLES = ['org_owner', 'company_admin', 'branch_manager', 'assistant_manager', 'manager'];
 
-  
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
   const S = FOH.state;
-  const { t } = FOH.i18n;
-  const { el, btn } = FOH.view;
-  const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : false);
-
-  const DEMO_ACCOUNTS = FOH.authAccountsData || [];
-  let showPreviewBar = false;
+  const t = (k) => (FOH.i18n && FOH.i18n.t ? FOH.i18n.t(k) : k);
+  const pick = (en, ar) => (FOH.fmt ? FOH.fmt.pick(en, ar) : en);
+  const refresher = () => FOH.sessionRefresh || {};
   let session = null;
 
-  function cleanRoleParens(str) {
-    return typeof str === 'string' ? str.replace(/\s*\([^)]*\)/g, '').trim() : str;
-  }
-
-  function loadSession() {
+  function storageGet(key) {
     try {
-      const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
-      if (s) {
-        if (s.user) s.user = cleanRoleParens(s.user);
-        if (s.displayName) s.displayName = cleanRoleParens(s.displayName);
-        if (s.displayNameAr) s.displayNameAr = cleanRoleParens(s.displayNameAr);
-      }
-      return s;
+      return localStorage.getItem(key) || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null);
     } catch (err) {
-      /* Session load storage fallback */
+      /* Storage disabled (private mode): treat as logged out */
       return null;
     }
   }
 
-  session = loadSession();
+  function loadSession() {
+    const raw = storageGet(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = FOH.safeJsonParse ? FOH.safeJsonParse(raw, 'null') : JSON.parse(raw);
+    return parsed && parsed.accessToken ? parsed : null;
+  }
 
   function saveSession(next, opts = {}) {
     session = next;
-    const remember = typeof opts === 'boolean' ? opts : (opts && typeof opts.remember === 'boolean' ? opts.remember : true);
+    const remember = typeof opts === 'boolean' ? opts : opts.remember !== false;
     try {
       localStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(SESSION_KEY);
-      if (next) {
-        (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(next));
-      }
-    } catch (err) { /* Session parse/storage fallback */ }
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(SESSION_KEY);
+      if (next) (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(Object.assign({}, next, { remember })));
+    } catch (err) {
+      /* Storage quota or private mode: session stays in memory only */
+    }
   }
 
   function loadTheme() {
-    try {
-      return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
-    } catch (err) {
-      /* Theme load storage fallback */
-      return 'light';
-    }
+    return storageGet(THEME_KEY) === 'dark' ? 'dark' : 'light';
   }
 
   function setTheme(mode) {
@@ -73,272 +59,271 @@
     document.body.classList.toggle('dark', dark);
     try {
       localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-    } catch (err) { /* Session parse/storage fallback */ }
+    } catch (err) {
+      /* Theme preference not persisted in private mode */
+    }
     if ($('loginThemeBtn')) $('loginThemeBtn').textContent = dark ? '☀️' : '🌙';
   }
 
-  // Ensure the logged-in user exists in S.tpl.staff & S.tpl.roles so tasks and blind counts link seamlessly
+  // Links the signed-in user to a local staff row so tasks and blind counts resolve (no demo fallbacks).
   function bindSessionToStaff(sess) {
-    if (!sess) return;
-    let roleObj = S.tpl.roles.find((r) => r.name.toLowerCase() === (sess.roleName || '').toLowerCase());
+    if (!sess || !S || !S.tpl) return;
+    const roles = S.tpl.roles || (S.tpl.roles = []);
+    const staff = S.tpl.staff || (S.tpl.staff = []);
+    let roleObj = roles.find((r) => String(r.name || '').toLowerCase() === String(sess.roleName || '').toLowerCase()) || roles[0];
     if (!roleObj) {
-      roleObj = S.tpl.roles[0] || { id: FOH.store.uid(), name: sess.roleName || 'Waiter' };
-      if (!S.tpl.roles.length) S.tpl.roles.push(roleObj);
+      roleObj = { id: FOH.store.uid(), name: sess.roleName || 'Staff' };
+      roles.push(roleObj);
     }
-    let person = S.tpl.staff.find(
-      (p) => p.id === sess.staffId || (sess.inviteCode && p.inviteCode === sess.inviteCode) || p.name.toLowerCase() === (sess.displayName || '').toLowerCase() || p.name.toLowerCase() === (sess.firstName || '').toLowerCase()
-    );
+    const display = String(sess.displayName || '').toLowerCase();
+    let person = staff.find((p) => p.id === sess.staffId || (sess.employeeId && p.cloudEmployeeId === sess.employeeId) ||
+      (display && String(p.name || '').toLowerCase() === display));
     if (!person) {
-      person = {
-        id: sess.staffId || 'staff_' + sess.username,
-        name: sess.displayName || sess.firstName || sess.username,
-        nickname: sess.nickname || sess.firstName || sess.username,
-        email: sess.email || '',
-        phone: sess.phone || '',
-        inviteCode: sess.inviteCode || ('CEEN-' + Math.floor(1000 + Math.random() * 9000)),
-        role: roleObj.id,
-        inv: true,
-        active: true,
-      };
-      S.tpl.staff.push(person);
+      person = { id: sess.staffId || 'staff_' + (sess.userId || sess.username), name: sess.displayName || sess.username,
+        email: sess.email || '', role: roleObj.id, inv: true, active: true };
+      staff.push(person);
       FOH.store.saveTemplate(S.tpl);
-    } else {
-      if (sess.nickname && !person.nickname) person.nickname = sess.nickname;
-      if (sess.phone && !person.phone) person.phone = sess.phone;
-      if (sess.email && !person.email) person.email = sess.email;
-      if (sess.inviteCode && !person.inviteCode) person.inviteCode = sess.inviteCode;
-      sess.nickname = person.nickname || sess.nickname || '';
-      sess.phone = person.phone || sess.phone || '';
-      sess.email = person.email || sess.email || '';
-      sess.inviteCode = person.inviteCode || sess.inviteCode || '';
-      person.name = sess.displayName || person.name;
     }
     sess.staffId = person.id;
     sess.roleId = person.role || roleObj.id;
     S.me = { staffId: person.id, role: sess.roleId, name: person.name };
     FOH.store.saveMe(S.me);
-
-    // Auto-fill demo supervisors ONLY in offline demo mode (cloud mode populates from today_roster)
-    if (!session || !session.cloudConnected) {
-      if (!S.run.supervisor) S.run.supervisor = 'Fadi Al-Masri';
-      if (!S.run.captain) S.run.captain = 'Ali Hassan';
-      if (!S.run.assistant) S.run.assistant = 'Sara Khoury';
-      FOH.store.saveRun(S.date, S.run);
-    }
   }
 
-  function authenticateDemoAccount(opts) {
-    if (FOH.demoAuth && FOH.demoAuth.authenticateDemoAccount) {
-      return FOH.demoAuth.authenticateDemoAccount({ ...opts, bindSessionToStaff, saveSession, TENANT_SLUG, TENANT_NAME });
-    }
-    return null;
+  // Fail-closed: only verified membership roles, company-wide scope or the server checklist capability grant manager.
+  function resolveRoleMeta(roleCode, companyWide, caps) {
+    const isManager = Boolean(companyWide || MANAGER_ROLES.includes(roleCode) || (caps && caps.manage_checklist === true));
+    if (isManager) return { isManager, roleName: 'Manager', roleAr: 'مدير' };
+    if (roleCode === 'supervisor') return { isManager, roleName: 'Supervisor', roleAr: 'مشرف' };
+    return { isManager, roleName: 'Staff', roleAr: 'موظف' };
   }
 
-  async function fetchCloudProfileAndMemberships(token) {
-    let profile = null;
-    let tenantId = null;
-    let branchId = null;
-    let roleCode = null;
+  async function fetchProfile(token) {
     try {
-      const [profRes, memRes] = await Promise.all([
-        fetch(`${SUPABASE_URL}/functions/v1/api/v1/me/profile`, {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
-        }),
-        fetch(`${SUPABASE_URL}/functions/v1/api/v1/me/memberships`, {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
-        }),
-      ]);
-      if (profRes.ok) {
-        const pj = await profRes.json();
-        profile = pj.data || pj;
-      }
-      if (memRes.ok) {
-        const mj = await memRes.json();
-        const payload = mj.data || mj;
-        const list = Array.isArray(payload) ? payload : (payload.memberships || []);
-        const oasis = list.find((m) => m.tenant_slug === TENANT_SLUG) || list[0];
-        if (oasis) {
-          tenantId = oasis.tenant_id;
-          const firstBranch = (oasis.branches && oasis.branches[0]) || null;
-          branchId = (firstBranch && (firstBranch.branch_id || firstBranch.id)) || oasis.branch_id || null;
-          roleCode = (firstBranch && firstBranch.role_code) || oasis.role_code || null;
-        }
-      }
-    } catch (err) { /* Session parse/storage fallback */ }
-    return { profile, tenantId, branchId, roleCode };
-  }
-
-  function resolveCloudRoleMeta(roleCode) {
-    if (roleCode === 'org_owner' || roleCode === 'company_admin' || roleCode === 'branch_manager') {
-      return { isManager: true, roleName: 'Manager', roleAr: 'مدير' };
-    }
-    if (roleCode === 'supervisor') {
-      return { isManager: false, roleName: 'Supervisor', roleAr: 'مشرف' };
-    }
-    return { isManager: false, roleName: 'Staff', roleAr: 'موظف' };
-  }
-
-  async function authenticateSupabase(opts) {
-    const { cleanUser, pass, remember } = opts;
-    const email = cleanUser.includes('@') ? cleanUser : `${cleanUser}@oasis.erp.local`;
-    try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password: pass }),
+      const res = await fetch(CONFIG.url + '/functions/v1/api/v1/me/profile', {
+        headers: { apikey: CONFIG.anonKey, Authorization: 'Bearer ' + token },
       });
-      if (res.ok) {
-        const authData = await res.json();
-        const token = authData.access_token;
-        const { profile, tenantId, branchId, roleCode } = await fetchCloudProfileAndMemberships(token);
-        const userId = (authData.user && authData.user.id) || (profile && (profile.id || profile.user_id)) || null;
-        const roleMeta = resolveCloudRoleMeta(roleCode);
-        const demoMatch = DEMO_ACCOUNTS.find((d) => d.username === cleanUser.split('@')[0]);
-        const nextSess = {
-          userId,
-          username: cleanUser.split('@')[0],
-          email,
-          accessToken: token,
-          tenantId,
-          branchId,
-          roleCode,
-          cloudConnected: true,
-          firstName: (profile && profile.first_name) || (demoMatch && demoMatch.firstName) || cleanUser.split('@')[0],
-          lastName: (profile && profile.last_name) || (demoMatch && demoMatch.lastName) || '',
-          displayName: (profile && profile.display_name) || (demoMatch && demoMatch.displayName) || cleanUser.split('@')[0],
-          roleName: roleMeta.roleName,
-          roleAr: roleMeta.roleAr,
-          isManager: roleMeta.isManager,
-          shift: (demoMatch && demoMatch.shift) || '12:00 – 02:00',
-          locker: (demoMatch && demoMatch.locker) || '#Staff',
-          uniform: (demoMatch && demoMatch.uniform) || 'Standard',
-          healthCert: (demoMatch && demoMatch.healthCert) || 'Valid',
-          tenantSlug: TENANT_SLUG,
-          tenantName: TENANT_NAME,
-        };
-        bindSessionToStaff(nextSess);
-        saveSession(nextSess, remember);
-        return nextSess;
-      }
-    } catch {
-      /* Fallback to local Oasis verification when offline */
+      const json = res.ok ? await res.json() : null;
+      return (json && (json.data || json)) || null;
+    } catch (err) {
+      /* Profile is cosmetic: login continues with the email name */
+      return null;
     }
-    return null;
   }
 
-  // Authenticate against Supabase Auth (https://jncnbwwhjmouxptqfjaz.supabase.co) or local Oasis staff account
+  function buildSession(authData, member, profile, email, remember) {
+    const username = email.split('@')[0];
+    const meta = resolveRoleMeta(member.roleCode, member.companyWide, null);
+    return Object.assign({
+      userId: (authData.user && authData.user.id) || (profile && (profile.id || profile.user_id)) || null,
+      username, email, remember, cloudConnected: true,
+      tenantId: member.tenantId, tenantName: member.tenantName, branchId: member.branchId, branchName: member.branchName,
+      roleCode: member.roleCode, companyWide: member.companyWide, capabilities: null, employeeId: null, positionCode: null,
+      firstName: (profile && profile.first_name) || username, lastName: (profile && profile.last_name) || '',
+      displayName: (profile && profile.display_name) || username,
+      roleName: meta.roleName, roleAr: meta.roleAr, isManager: meta.isManager,
+    }, refresher().tokenFields(authData));
+  }
+
   async function authenticate(usernameInput, passwordInput, remember) {
     const cleanUser = String(usernameInput || '').trim().toLowerCase();
     const pass = String(passwordInput || '');
     if (!cleanUser || !pass) throw new Error(t('loginInvalid'));
-
-    if (cleanUser.includes('@')) {
-      const cloudSess = await authenticateSupabase({ cleanUser, pass, remember });
-      if (cloudSess) return cloudSess;
+    const email = cleanUser.includes('@') ? cleanUser : cleanUser + '@oasis.erp.local';
+    let res;
+    try {
+      res = await fetch(CONFIG.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: CONFIG.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pass }),
+      });
+    } catch (err) {
+      throw new Error(pick('You are offline. Connect to sign in.', 'أنت غير متصل. اتصل بالإنترنت لتسجيل الدخول.'));
     }
+    if (!res.ok) throw new Error(t('loginInvalid'));
+    const authData = await res.json();
+    const options = await refresher().fetchMemberships(authData.access_token);
+    const member = await refresher().chooseMembership(options, storageGet(LAST_BRANCH_KEY));
+    const prev = session || loadSession();
+    const sameActor = prev && prev.userId === (authData.user && authData.user.id) && prev.branchId === member.branchId;
+    if (prev && !sameActor) purgeLocalState();
+    const next = buildSession(authData, member, await fetchProfile(authData.access_token), email, remember !== false);
+    saveSession(next, { remember: next.remember });
+    rememberBranch(member.branchId);
+    bindSessionToStaff(next);
+    if (refresher().scheduleProactive) refresher().scheduleProactive();
+    return next;
+  }
 
-    const demoSess = authenticateDemoAccount({ cleanUser, pass, remember });
-    if (demoSess) return demoSess;
-
-    if (!cleanUser.includes('@')) {
-      const cloudSess = await authenticateSupabase({ cleanUser, pass, remember });
-      if (cloudSess) return cloudSess;
+  function rememberBranch(branchId) {
+    try {
+      localStorage.setItem(LAST_BRANCH_KEY, branchId);
+    } catch (err) {
+      /* Branch preference not persisted */
     }
+  }
 
-    throw new Error(t('loginInvalid'));
+  // Server bootstrap is the only source of capability booleans and actor identity.
+  function applyServerCapabilities(boot) {
+    if (!session || !boot) return;
+    const caps = boot.capabilities && typeof boot.capabilities === 'object' ? boot.capabilities : null;
+    const roster = boot.today_roster || {};
+    const meta = resolveRoleMeta(session.roleCode, session.companyWide, caps);
+    saveSession(Object.assign({}, session, {
+      capabilities: caps,
+      isManager: meta.isManager,
+      roleName: meta.roleName,
+      roleAr: meta.roleAr,
+      employeeId: roster.my_employee_id || session.employeeId || null,
+      positionCode: roster.my_position_code || boot.my_position_code || session.positionCode || null,
+    }), { remember: session.remember !== false });
+  }
+
+  function hasCapability(key) {
+    return Boolean(session && session.capabilities && session.capabilities[key] === true);
   }
 
   function applyAuthUI() {
-    const loggedIn = !!session;
-    $('loginScreen').hidden = loggedIn;
+    const loggedIn = Boolean(session && !session.authExpired);
+    if ($('loginScreen')) $('loginScreen').hidden = loggedIn;
     document.body.classList.toggle('login-open', !loggedIn);
-    document.body.classList.toggle('auth-locked', loggedIn && (!session.isManager || !showPreviewBar));
+    document.body.classList.toggle('auth-locked', loggedIn && !session.isManager);
     document.body.classList.toggle('auth-staff', loggedIn && !session.isManager);
-
     if (!loggedIn) {
-      if (FOH.bottomBar && FOH.bottomBar.syncBottomBar) {
-        FOH.bottomBar.syncBottomBar();
-      }
+      if (FOH.bottomBar && FOH.bottomBar.syncBottomBar) FOH.bottomBar.syncBottomBar();
       renderLoginScreen();
       return;
     }
-
     bindSessionToStaff(session);
     const initials = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
-    $('headerAvatar').textContent = initials;
-    $('headerUserName').textContent = session.displayName || session.firstName;
+    if ($('headerAvatar')) $('headerAvatar').textContent = initials;
+    if ($('headerUserName')) $('headerUserName').textContent = session.displayName || session.firstName;
+  }
+
+  function setText(id, value) {
+    if ($(id)) $(id).textContent = value;
+  }
+
+  function renderExpiredNotice() {
+    if (!session || !session.authExpired || !$('loginError')) return;
+    const pending = FOH.cloudOutbox && FOH.cloudOutbox.getPendingCount ? FOH.cloudOutbox.getPendingCount() : 0;
+    $('loginError').textContent = pick('Session expired. Sign in again — ' + pending + ' queued actions are kept.',
+      'انتهت الجلسة. سجّل الدخول مجدداً — تم حفظ ' + pending + ' عملية بالانتظار.');
+    $('loginError').hidden = false;
+    if ($('loginUser') && !$('loginUser').value) $('loginUser').value = session.email || '';
   }
 
   function renderLoginScreen() {
-    $('loginTitle').textContent = t('loginTitle');
-    $('loginSubtitle').textContent = t('loginSubtitle');
-    $('loginUserLbl').textContent = t('loginUserLbl');
-    $('loginPassLbl').textContent = t('loginPassLbl');
-    $('loginRememberLbl').textContent = t('loginRememberLbl');
-    $('loginSubmitBtn').textContent = t('loginSubmit');
-    $('loginDemoTitle').textContent = t('loginDemoTitle');
-    $('loginLangBtn').textContent = FOH.i18n.lang === 'ar' ? 'EN' : 'ع';
-
-    if (FOH.demoAuth) {
-      if (FOH.demoAuth.wireInviteCodeForm) FOH.demoAuth.wireInviteCodeForm();
-      if (FOH.demoAuth.renderLoginDemoGrid) {
-        FOH.demoAuth.renderLoginDemoGrid(async (uname, p, rem) => {
-          await authenticate(uname, p, rem);
-          applyAuthUI();
-          if (session && !session.isManager) S.view = 'mine';
-          FOH.app.render();
-        });
-      }
-    }
+    setText('loginTitle', t('loginTitle'));
+    setText('loginSubtitle', t('loginSubtitle'));
+    setText('loginUserLbl', t('loginUserLbl'));
+    setText('loginPassLbl', t('loginPassLbl'));
+    setText('loginRememberLbl', t('loginRememberLbl'));
+    setText('loginSubmitBtn', t('loginSubmit'));
+    setText('loginLangBtn', FOH.i18n && FOH.i18n.lang === 'ar' ? 'EN' : 'ع');
+    // Phase 1A: demo grid and invite-code shortcuts are unhooked (markup removed in Phase 1B).
+    document.querySelectorAll('.login-demo-box, #inviteCodeBox').forEach((node) => {
+      node.hidden = true;
+    });
+    renderExpiredNotice();
   }
 
+  function shouldKeepKey(key) {
+    return KEEP_KEYS.includes(key) || KEEP_PREFIXES.some((p) => key.indexOf(p) === 0);
+  }
 
+  function isAppKey(key) {
+    return Boolean(key) && (key.indexOf('foh-opening.') === 0 || key.indexOf('super-employee.') === 0);
+  }
 
-  function clearSession() {
-    session = null;
-    try {
-      localStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(SESSION_KEY);
-    } catch { /* Storage cleanup fallback */ }
+  // Wipes every non-outbox foh-opening.* / super-employee.* key (tips cache, blind-count targets, legacy passwords).
+  function purgeLocalState() {
+    const stores = [typeof localStorage !== 'undefined' ? localStorage : null, typeof sessionStorage !== 'undefined' ? sessionStorage : null];
+    stores.forEach((store) => {
+      if (!store || typeof store.length !== 'number') return;
+      const doomed = [LEGACY_SESSION_KEY];
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i);
+        if (isAppKey(key) && !shouldKeepKey(key)) doomed.push(key);
+      }
+      doomed.forEach((key) => store.removeItem(key));
+    });
+  }
+
+  // Returns false when the user chooses to stay and sync instead of parking queued work.
+  async function prepareExit(force) {
+    const outbox = FOH.cloudOutbox;
+    if (!outbox || !outbox.getPendingCount || !outbox.getPendingCount()) return true;
+    if (typeof navigator !== 'undefined' && navigator.onLine && outbox.flush) {
+      await Promise.race([outbox.flush(), new Promise((r) => setTimeout(r, 3000))]);
+    }
+    if (force || !outbox.getPendingCount()) return true;
+    const park = typeof confirm === 'function' && confirm(pick(
+      'Some actions are not synced yet. OK = keep them parked on this phone and sign out. Cancel = stay and sync now.',
+      'توجد عمليات لم تُرسل بعد. موافق = إبقاؤها محفوظة على الهاتف وتسجيل الخروج. إلغاء = البقاء والمزامنة الآن.'));
+    if (!park && outbox.flush) outbox.flush();
+    return Boolean(park);
+  }
+
+  function teardownRuntime() {
+    if (FOH.cloudRealtime && FOH.cloudRealtime.disconnect) FOH.cloudRealtime.disconnect();
+    if (refresher().cancelProactive) refresher().cancelProactive();
     if (FOH.tipsCloudStore && FOH.tipsCloudStore.clearCache) FOH.tipsCloudStore.clearCache();
     if (FOH.cloudSync && FOH.cloudSync.clearSessionCache) FOH.cloudSync.clearSessionCache();
   }
 
+  async function clearSession({ force = false } = {}) {
+    if (!(await prepareExit(force))) return false;
+    teardownRuntime();
+    saveSession(null);
+    purgeLocalState();
+    return true;
+  }
+
+  async function switchBranch(branchId) {
+    if (!session || !(await prepareExit(false))) return false;
+    const options = await refresher().fetchMemberships(session.accessToken);
+    const member = options.find((o) => o.branchId === branchId);
+    if (!member) return false;
+    teardownRuntime();
+    purgeLocalState();
+    const meta = resolveRoleMeta(member.roleCode, member.companyWide, null);
+    saveSession(Object.assign({}, session, member, meta, { capabilities: null, employeeId: null, positionCode: null }));
+    rememberBranch(member.branchId);
+    return true;
+  }
+
+  try {
+    localStorage.removeItem(LEGACY_SESSION_KEY);
+  } catch (err) {
+    /* Legacy v1 session cleanup skipped in restricted storage */
+  }
+  session = loadSession();
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('foh:auth-expired', () => applyAuthUI());
+  }
+
   FOH.sessionAuth = {
+    CONFIG,
     loadSession,
     saveSession,
     clearSession,
+    switchBranch,
+    purgeLocalState,
     loadTheme,
     setTheme,
     bindSessionToStaff,
     authenticate,
+    applyServerCapabilities,
+    hasCapability,
     applyAuthUI,
     renderLoginScreen,
-    DEMO_ACCOUNTS,
     getSession: () => session,
-    showPreviewBar: () => showPreviewBar,
-    getShowPreviewBar: () => showPreviewBar,
-    setShowPreviewBar: (v) => { showPreviewBar = !!v; },
   };
 
   FOH.loadSession = loadSession;
   FOH.saveSession = saveSession;
   FOH.setTheme = setTheme;
   FOH.applyAuthUI = applyAuthUI;
-
-  try {
-    Object.defineProperty(window, 'session', {
-      get() {
-        return session || loadSession();
-      },
-      set(val) {
-        session = val;
-        if (val) saveSession(val);
-      },
-      configurable: true,
-    });
-  } catch (err) { /* Session parse/storage fallback */ }
 })(window.FOH = window.FOH || {});

@@ -6,22 +6,28 @@
   const { el } = FOH.view;
   const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
   const store = () => FOH.scheduleMatrixStore;
-  const bridge = () => FOH.schedulePresetBridge;
+  const helper = () => FOH.scheduleHelpers;
   const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
 
   let activeWeek = null;
   let activeDate = null;
   let activeRole = 'ALL';
-  let viewMode = 'day'; // 'day' | 'employee'
+  let viewMode = 'day'; // 'day' | 'employee' | 'cloud'
+
+  const canBuildRoster = () => {
+    const sess = FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null;
+    const caps = (sess && sess.capabilities) || {};
+    return Boolean(FOH.scheduleRosterBuilderUi && sess && (sess.isManager || caps.manage_roster));
+  };
 
   const toast = (m) => { if (FOH.edit && FOH.edit.toast) FOH.edit.toast(m); };
 
   function dayParts(iso, ar) {
-    return bridge() && bridge().formatDayParts ? bridge().formatDayParts(iso, ar) : { dowLabel: iso.slice(5), dateLabel: '', fullLabel: iso };
+    return helper() && helper().formatDayParts ? helper().formatDayParts(iso, ar) : { dowLabel: iso.slice(5), dateLabel: '', fullLabel: iso };
   }
 
   function shiftWeek(iso, delta) {
-    return bridge() && bridge().shiftWeekISO ? bridge().shiftWeekISO(iso, delta) : iso;
+    return helper() && helper().shiftWeekISO ? helper().shiftWeekISO(iso, delta) : iso;
   }
 
   function statusChipMeta(cell, ar) {
@@ -36,10 +42,12 @@
   }
 
   function renderHeaderControls({ rosterData, ar, onRerender }) {
-    const wrap = el('div', 'mgr-roster-controls');
+    const wrap = el('div', 'mgr-roster-controls roster-compact-head');
     const titleRow = el('div', 'emp-week-head');
     const modeSwitch = el('div', 'mgr-mode-switch');
-    [['day', ar ? '📅 حسب اليوم والشفت' : '📅 By Day & Shift'], ['employee', ar ? '👥 جدول الموظفين' : '👥 By Employee']].forEach(([m, lbl]) => {
+    const modes = [['day', ar ? '📅 حسب اليوم' : '📅 By Day'], ['employee', ar ? '👥 جدول الموظفين' : '👥 By Employee']];
+    if (canBuildRoster()) modes.push(['cloud', ar ? '✏️ منشئ السحابة' : '✏️ Cloud Builder']);
+    modes.forEach(([m, lbl]) => {
       const btn = el('button', 'mgr-mode-btn' + (viewMode === m ? ' is-active' : ''), lbl);
       btn.type = 'button';
       btn.addEventListener('click', (e) => { e.stopPropagation(); viewMode = m; onRerender(); });
@@ -69,7 +77,8 @@
       roleBar.append(b);
     });
 
-    wrap.append(titleRow, nav, roleBar);
+    if (viewMode === 'cloud') wrap.append(titleRow);
+    else wrap.append(titleRow, nav, roleBar);
     return wrap;
   }
 
@@ -198,8 +207,8 @@
     const liveRoster = FOH.liveTodayAttendance && FOH.liveTodayAttendance.getTodayLiveRoster
       ? FOH.liveTodayAttendance.getTodayLiveRoster(todayDate) : [];
     const ws = activeWeek || s.nextWeekStartISO();
-    const rosterData = bridge() && bridge().resolveTeamWeekRoster
-      ? bridge().resolveTeamWeekRoster({ weekStart: ws, matrixState: state, todayDate, liveRoster, authAccounts: FOH.authAccountsData })
+    const rosterData = helper() && helper().resolveTeamWeekRoster
+      ? helper().resolveTeamWeekRoster({ weekStart: ws, matrixState: state, todayDate, liveRoster })
       : { weekStart: ws, weekDates: s.datesInIsoWeek(ws).map((d) => d.date), staffRows: [] };
 
     const filteredStaff = rosterData.staffRows.filter((r) => activeRole === 'ALL' || r.position_code === activeRole);
@@ -209,7 +218,11 @@
     else if (Array.isArray(root.children)) root.children.length = 0;
 
     root.append(renderHeaderControls({ rosterData, ar, onRerender: redraw }));
-    if (viewMode === 'employee') {
+    if (viewMode === 'cloud' && canBuildRoster()) {
+      const builderBox = el('div', 'mgr-roster-panel');
+      root.append(builderBox);
+      FOH.scheduleRosterBuilderUi.renderCloudBuilder(builderBox);
+    } else if (viewMode === 'employee') {
       root.append(renderByEmployeePanel({ weekDates: rosterData.weekDates, filteredStaff, ar, onInspectDay: redraw }));
     } else {
       root.append(renderByDayPanel({ weekDates: rosterData.weekDates, filteredStaff, ar, onSelectDay: (dt) => { activeDate = dt; redraw(); }, onRefresh: refreshAll }));

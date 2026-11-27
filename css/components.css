@@ -308,6 +308,21 @@ body.dark .toast button {
 .preview-toolbar p { font-size:.75rem; line-height:1.6; color:#4f6474; margin:8px 0 0; }
 body.employee-preview #modeBtn, body.employee-preview #invTab, body.employee-preview #clearDayBtn, body.employee-preview #metaPanel, body.employee-preview .me-row .pick { display:none !important; }
 .count-action { display:block; margin-top:8px; font-weight:700; color:var(--accent); font-size:.85rem; }
+
+/* Phase 1A: Outbox status badge pill & diagnostics dialog (token-based Dark/Light parity) */
+.outbox-badge-pill {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 10px;
+  border-radius: 999px; border: 1px solid var(--amber); background: var(--amber-soft); color: var(--amber);
+  font-size: .78rem; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+.outbox-badge-pill.has-dead { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.diag-sheet { max-width: 520px; width: calc(100% - 24px); padding: 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.diag-sheet h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--ink); }
+.diag-sum { margin: 0 0 14px; font-size: .86rem; color: var(--ink2); line-height: 1.5; }
+.diag-row { padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.diag-meta { font-size: .8rem; font-family: ui-monospace, monospace; color: var(--ink); margin-bottom: 8px; overflow-wrap: anywhere; }
+.diag-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.diag-actions .btn { min-height: 40px; padding: 6px 12px; font-size: .82rem; }
 .task-row:disabled { cursor:default; color:inherit; opacity:1; }
 .count-status-note { color:#657167; font-size:.82rem; line-height:1.6; margin:0; padding:0 14px 14px; }
 @media print { .preview-toolbar { display:none !important; } }

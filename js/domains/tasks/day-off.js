@@ -34,23 +34,7 @@
       const raw = localStorage.getItem(DAYOFF_KEY);
       if (raw) return JSON.parse(raw);
     } catch (err) { /* Storage read/write fallback */ }
-    const tomorrow = FOH.schedule ? FOH.schedule.addDays(FOH.time.todayISO(), 2) : '2026-11-06';
-    const seed = [
-      {
-        id: 'do_seed_1',
-        staffId: 'staff_sara',
-        staffName: 'Sara',
-        date: tomorrow,
-        kind: 'off',
-        preferredDow: 4,
-        reason: 'موعد عائلي / Family appointment',
-        status: 'pending',
-        syncedToSchedule: false,
-        reviewedBy: '',
-      },
-    ];
-    saveDayOffList(seed);
-    return seed;
+    return [];
   }
 
   function saveDayOffList(list) {
@@ -306,44 +290,12 @@
   }
 
   function buildDayOffSection(inDialog) {
-    const session = getSession();
-    const ar = isAr();
-    const legacySec = buildLegacyDayOffCard(inDialog, session, ar);
-    if (!FOH.scheduleEmployeeView || !FOH.scheduleEmployeeView.renderEmployeeScheduleSection) {
-      return legacySec;
+    if (FOH.scheduleSimpleView && FOH.scheduleSimpleView.renderScheduleView) {
+      return FOH.scheduleSimpleView.renderScheduleView(inDialog);
     }
-    const wrap = el('div', 'schedule-matrix-wrap');
-    const leadRole = FOH.roleIdentity && FOH.roleIdentity.getLeadershipRole ? FOH.roleIdentity.getLeadershipRole(session) : null;
-    const isMgrView = Boolean(leadRole && !(S && S.previewEmployee));
-    const minePanel = el('div', 'matrix-panel-group');
-    minePanel.append(FOH.scheduleEmployeeView.renderEmployeeScheduleSection(inDialog));
-    const det = el('details', 'legacy-dayoff-accordion');
-    det.append(el('summary', '', ar ? '📝 طلب إجازة استثنائية / سجل الإجازات التقليدي' : '📝 Manual Leave Request & Legacy Log'), legacySec);
-    minePanel.append(det);
-
-    if (isMgrView) {
-      const canVerifyLive = Boolean(FOH.roleIdentity && FOH.roleIdentity.hasLeadershipPerm && FOH.roleIdentity.hasLeadershipPerm('canManageLiveAttendance'));
-      const rosterPanel = FOH.scheduleManagerRosterView ? el('div', 'matrix-panel-group') : null;
-      const livePanel = canVerifyLive ? el('div', 'matrix-panel-group') : null;
-      const approvalsPanel = el('div', 'matrix-panel-group');
-      const refreshMgr = () => {
-        if (rosterPanel && FOH.scheduleManagerRosterView) {
-          if (rosterPanel.replaceChildren) rosterPanel.replaceChildren();
-          rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
-        }
-      };
-      if (rosterPanel && FOH.scheduleManagerRosterView) rosterPanel.append(FOH.scheduleManagerRosterView.renderManagerRosterSection(inDialog, refreshMgr));
-      if (livePanel && FOH.liveTodayAttendance) livePanel.append(FOH.liveTodayAttendance.renderLiveTodayAttendanceSection(inDialog, refreshMgr));
-      if (FOH.scheduleManagerMobile) approvalsPanel.append(FOH.scheduleManagerMobile.renderManagerScheduleSection(inDialog, refreshMgr));
-      if (FOH.scheduleManagerMobile && FOH.scheduleManagerMobile.buildManagerCockpitTabs) {
-        wrap.append(FOH.scheduleManagerMobile.buildManagerCockpitTabs({ rosterPanel, livePanel, approvalsPanel, minePanel, ar }));
-      }
-      wrap.append(...[rosterPanel, approvalsPanel, livePanel].filter(Boolean));
-    }
-    wrap.append(minePanel);
-    return wrap;
+    return buildLegacyDayOffCard(inDialog, getSession(), isAr());
   }
 
-  FOH.dayOff = { loadDayOffList, saveDayOffList, checkDateCoverage, isStaffOffToday, buildDayOffSection };
+  FOH.dayOff = { loadDayOffList, saveDayOffList, checkDateCoverage, isStaffOffToday, buildLegacyDayOffCard, buildDayOffSection };
   FOH.buildDayOffSection = buildDayOffSection;
 })(window.FOH = window.FOH || {});

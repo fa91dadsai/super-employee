@@ -182,12 +182,14 @@
     if (!$('brItem').value) { alert(t('itemRequired')); $('breakSheet').showModal(); togglePicker(true); return; }
     const reportId = FOH.store.uid();
     const found = FOH.invStore ? FOH.invStore.findVariant(S.inv, $('brItem').value) : null;
+    const itemLabel = found ? [pick(found.item.name, found.item.nameAr), FOH.invStore.variantLabel(found.item, found.variant)].filter(Boolean).join(' · ') : '';
     const defaultKey = (FOH.invStore && S.tpl && S.inv) ? FOH.invStore.countDate(S.inv, S.tpl, S.date) : '';
     const countKey = context ? context.key : defaultKey;
     const countCat = context ? context.catId : (found && found.cat ? found.cat.id : '');
     const report = {
       id: reportId,
       variantId: $('brItem').value,
+      itemLabel,
       cond: $('brCond').value === 'repair' ? 'repair' : 'writeoff',
       qty,
       note: $('brNote').value.trim().slice(0, 200),
@@ -203,10 +205,15 @@
     if (context) {
       context.entry.damageReportIds.push(reportId);
     } else if (countKey && countCat && S.inv.weeks && S.inv.weeks[countKey] && S.inv.weeks[countKey].counts[countCat]) {
-      const unsubmitted = S.inv.weeks[countKey].counts[countCat].find((c) => !c.submittedAt);
-      if (unsubmitted) {
+      const bucket = S.inv.weeks[countKey].counts[countCat];
+      const unsubmitted = Array.isArray(bucket)
+        ? bucket.find((c) => c && !c.submittedAt)
+        : (bucket && !bucket.submittedAt ? bucket : null);
+      if (unsubmitted && Array.isArray(unsubmitted.entries)) {
         const entry = unsubmitted.entries.find((e) => e.variantId === $('brItem').value);
-        if (entry && !entry.damageReportIds.includes(reportId)) entry.damageReportIds.push(reportId);
+        if (entry && Array.isArray(entry.damageReportIds) && !entry.damageReportIds.includes(reportId)) {
+          entry.damageReportIds.push(reportId);
+        }
       }
     }
     if (!FOH.invStore.save(S.inv)) {

@@ -11,20 +11,45 @@
   const { el } = FOH.view || { el: (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; } };
   const { t } = FOH.i18n || { t: (k) => k };
 
+  const OFF_KINDS = ['off', 'leave', 'comp_off'];
+
+  // Today's shift: the published cloud roster entry first, then the local staff record / session.
+  function resolveShiftText(staffRec, session) {
+    const entry = FOH.cloudSync && FOH.cloudSync.getMyScheduleEntry ? FOH.cloudSync.getMyScheduleEntry() : null;
+    if (entry) {
+      if (OFF_KINDS.includes(entry.preset_kind)) return entry.preset_name || String(entry.preset_kind).toUpperCase();
+      if (entry.start_time && entry.end_time) {
+        const range = String(entry.start_time).slice(0, 5) + '–' + String(entry.end_time).slice(0, 5);
+        return entry.preset_name ? range + ' · ' + entry.preset_name : range;
+      }
+      if (entry.preset_name) return entry.preset_name;
+    }
+    return staffRec.shift || session.shift || '—';
+  }
+
+  // Missing expiry never reads as valid; expired / renew / valid carry the day count.
+  function certStatusText(staffRec, hcMeta, ar) {
+    const certNo = staffRec.healthCertNo || staffRec.healthCertNumber;
+    const suffix = certNo ? ' · #' + certNo : '';
+    const days = hcMeta ? hcMeta.hcDays : null;
+    if (!staffRec.healthCertExpiry || days === null || days === undefined) return (ar ? 'غير مسجّلة' : 'Not Registered') + suffix;
+    let label = ar ? ('صالحة · باقي ' + days + ' يوم') : ('Valid · ' + days + 'd left');
+    if (days < 0) label = ar ? ('منتهية منذ ' + Math.abs(days) + ' يوم') : ('Expired ' + Math.abs(days) + 'd ago');
+    else if (days <= 30) label = ar ? ('⚠️ تجديد · باقي ' + days + ' يوم') : ('⚠️ Renew · ' + days + 'd left');
+    return staffRec.healthCertExpiry + ' (' + label + ')' + suffix;
+  }
+
   function renderShiftBentoCard(opts = {}) {
     const { session, staffRec, hcMeta, ar } = opts;
     const secSched = el('section', 'prof-section');
     secSched.append(el('h4', '', '🗓 ' + t('profScheduleHead')));
     const kv = el('div', 'prof-kv');
-    const hcStatusTxt = staffRec.healthCertExpiry
-      ? (staffRec.healthCertExpiry + ' (' + (hcMeta.hcDays !== null && hcMeta.hcDays <= 30 ? (ar ? '⚠️ تجديد' : '⚠️ Renew') : (ar ? 'صالحة ✓' : 'Valid ✓')) + ')')
-      : (session.healthCert || 'Valid ✓');
 
     [
-      [t('profShiftToday'), session.shift || '09:00 – 17:30'],
-      [t('profLocker'), session.locker || '#B-04'],
-      [t('profUniform'), session.uniform || 'M · Complete'],
-      [t('profHealthCert'), hcStatusTxt],
+      [t('profShiftToday'), resolveShiftText(staffRec, session)],
+      [t('profLocker'), staffRec.lockerNumber || staffRec.locker || session.locker || '—'],
+      [t('profUniform'), staffRec.uniform || session.uniform || '—'],
+      [t('profHealthCert'), certStatusText(staffRec, hcMeta, ar)],
     ].forEach(([k, v]) => {
       const cell = el('div', 'prof-kv-cell');
       cell.append(el('small', '', k), el('b', '', v));
@@ -102,10 +127,8 @@
   }
 
   function computeTipsMetrics(session) {
-    if (session && session.cloudConnected) {
-      const summary = FOH.tipsCloudStore && FOH.tipsCloudStore.getProfileWalletSummary
-        ? FOH.tipsCloudStore.getProfileWalletSummary(session)
-        : null;
+    if (session && session.cloudConnected && FOH.tipsCloudStore && FOH.tipsCloudStore.getProfileWalletSummary) {
+      const summary = FOH.tipsCloudStore.getProfileWalletSummary(session);
       if (summary && summary.ready) {
         return {
           multVal: summary.multVal,
@@ -115,24 +138,8 @@
           netPayout: summary.netPayout,
         };
       }
-      return { multVal: '—', pointsVal: 0, workedDaysCount: '—', withdrawnTotal: '—', netPayout: '—' };
     }
-    const tipsDB = FOH.tipsStore && FOH.tipsStore.loadTipsData ? FOH.tipsStore.loadTipsData() : null;
-    const myKey = (session && session.username ? session.username : '').toLowerCase();
-    const emp = tipsDB && tipsDB.staff && tipsDB.staff[myKey];
-    if (!emp || !FOH.tipsCalc || !FOH.tipsCalc.calculateStaffShares) {
-      return { multVal: '1.0x', pointsVal: 100, workedDaysCount: 0, withdrawnTotal: '0.000', netPayout: '0.000' };
-    }
-    const calc = FOH.tipsCalc.calculateStaffShares({ totalPoolJOD: tipsDB.totalPoolJOD || 0, staff: tipsDB.staff });
-    const share = (calc && calc.results && calc.results[myKey]) || {};
-    const pointsVal = Number(emp.points || 100);
-    return {
-      multVal: (pointsVal / 100).toFixed(1) + 'x',
-      pointsVal,
-      workedDaysCount: Array.isArray(emp.workedDays) ? emp.workedDays.length : 0,
-      withdrawnTotal: share.withdrawnJOD || FOH.tipsCalc.formatJod(share.withdrawnFils || 0),
-      netPayout: share.netJOD || FOH.tipsCalc.formatJod(share.netFils || 0),
-    };
+    return { multVal: '—', pointsVal: 0, workedDaysCount: '—', withdrawnTotal: '—', netPayout: '—' };
   }
 
   function renderTipsTab(container, opts = {}) {
@@ -176,6 +183,7 @@
   FOH.profileDialogTabs = {
     renderShiftTab,
     renderTipsTab,
+    renderShiftBentoCard,
     computeTipsMetrics,
   };
 })();
