@@ -191,12 +191,13 @@
       const secs = item.remainingSec % 60;
       const timeStr = mins > 0 ? (mins + (ar ? 'د و ' : 'm ') + secs + (ar ? 'ث' : 's')) : (secs + (ar ? ' ثانية' : 's'));
       const row = el('div', 'notif-item-row');
+      const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
       row.innerHTML =
         '<div style="flex:1;min-width:180px;">' +
-        '<b>' + (item.title || '🔔 تنبيه') + '</b>' +
-        '<small style="display:block;color:var(--ink2);margin-top:2px;">' + (item.body || '') + '</small>' +
+        '<b>' + esc(item.title || '🔔 تنبيه') + '</b>' +
+        '<small style="display:block;color:var(--ink2);margin-top:2px;">' + esc(item.body || '') + '</small>' +
         '</div>' +
-        '<span class="notif-countdown-pill">⏳ ' + (ar ? 'يظهر بعد ' : 'In ') + timeStr + ' (' + (item.wakeHM || '') + ')</span>';
+        '<span class="notif-countdown-pill">⏳ ' + (ar ? 'يظهر بعد ' : 'In ') + esc(timeStr) + ' (' + esc(item.wakeHM || '') + ')</span>';
 
       const wakeNowBtn = el('button', 'gov-btn primary', ar ? '🔔 إظهار الآن' : '🔔 Wake Now');
       wakeNowBtn.type = 'button';
@@ -232,8 +233,9 @@
 
     if (due) {
       const r = el('div', 'notif-item-row');
+      const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
       r.innerHTML =
-        '<div><b>⏰ ' + due.at + ' · ' + due.names.join('، ') + '</b>' +
+        '<div><b>⏰ ' + esc(due.at) + ' · ' + esc(due.names.join('، ')) + '</b>' +
         '<small style="display:block;color:var(--ink2);">' + (ar ? 'مهمة مستحقة في الشفت' : 'Shift task due') + '</small></div>';
       const snz1m = el('button', 'gov-btn', ar ? '💤 تأجيل ١د' : '💤 +1m');
       snz1m.type = 'button';

@@ -68,7 +68,7 @@
   function enhanceSidebarBrandAndLang(ar, ident) {
     const sbBrandStrong = document.querySelector('#appSidebar .sb-brand-txt strong');
     if (sbBrandStrong) {
-      sbBrandStrong.textContent = ar ? ident.titleAr : ident.titleEn;
+      sbBrandStrong.textContent = ar ? 'المدير التنفيذي' : ident.titleEn;
     }
     const themeBtn = $('sbThemeToggle');
     if (themeBtn) {
@@ -98,24 +98,8 @@
     }
   }
 
-  function injectSidebarDamageButton(nav, ar) {
-    if (!nav || nav.dataset.v10Scoped) return;
-    nav.dataset.v10Scoped = '1';
-    const dmgBtn = el('button', 'sb-nav-btn');
-    dmgBtn.type = 'button';
-    dmgBtn.append(
-      el('span', 'sb-nav-ico', '🔧'),
-      Object.assign(el('span', 'sb-nav-txt'), {
-        innerHTML:
-          '<b>' + (ar ? 'تسجيل كسر أو طلب صيانة' : 'Report Damage / Repair') + '</b>' +
-          '<small>' + (ar ? 'تبليغ فوري عن كسر أو عطل بالمعدات' : 'Log broken glassware or equipment repair') + '</small>',
-      })
-    );
-    dmgBtn.addEventListener('click', () => {
-      closeSidebar();
-      if (FOH.invBreak && FOH.invBreak.open) FOH.invBreak.open();
-    });
-    nav.append(dmgBtn);
+  function injectSidebarDamageButton() {
+    // Breakage/repair action is already rendered cleanly by sidebar-nav.js; avoid duplicate item.
   }
 
   function injectInventoryDamageCard() {

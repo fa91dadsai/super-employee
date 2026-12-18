@@ -198,9 +198,10 @@
     info.style.flex = '1';
     const secObj = S.tpl.sections.find((s) => s.id === sg.sectionId) || S.tpl.sections[0];
     const secTitle = secObj ? FOH.view.sectionName(secObj) : '';
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     info.innerHTML =
-      '<b>' + (sg.kind === 'add' ? '➕ ' : '✏️ ') + (ar ? sg.textAr || sg.text : sg.text || sg.textAr) + '</b>' +
-      '<small style="display:block;color:var(--ink2);margin-top:2px;">👤 ' + sg.by + ' · 📂 ' + secTitle + ' · 🕒 ' + sg.at + (sg.note ? ' · 💬 ' + sg.note : '') + '</small>';
+      '<b>' + (sg.kind === 'add' ? '➕ ' : '✏️ ') + esc(ar ? sg.textAr || sg.text : sg.text || sg.textAr) + '</b>' +
+      '<small style="display:block;color:var(--ink2);margin-top:2px;">👤 ' + esc(sg.by) + ' · 📂 ' + esc(secTitle) + ' · 🕒 ' + esc(sg.at) + (sg.note ? ' · 💬 ' + esc(sg.note) : '') + '</small>';
 
     const btns = el('div', 'gov-actions');
     const appBtn = el('button', 'gov-btn primary', ar ? '✓ موافقة وإضافة للقائمة' : '✓ Approve & Add');

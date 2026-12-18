@@ -70,17 +70,21 @@
   function renderIdentityForm(container, opts = {}) {
     const { session, staffRec, isMgr, ar } = opts;
     const secProf = el('section', 'prof-section');
-    secProf.append(el('h4', '', '👤 ' + (ar ? 'البيانات الشخصية وهوية الموظف في النظام (ERP Profile)' : 'Personal Identity & ERP Profile')));
+    secProf.append(el('h4', '', '👤 ' + (ar ? 'البيانات الشخصية وتغيير الاسم' : 'Personal Info & Display Name')));
 
     const rowContact = el('div', 'two');
-    const emailWrap = el('label', '', ar ? '📧 البريد الإلكتروني (Email)' : '📧 Email Address');
+    const emailWrap = el('label', '', ar ? '📧 البريد الإلكتروني' : '📧 Email Address');
     const emailIn = el('input', 'in');
+    emailIn.id = 'profEmailIn';
+    emailIn.name = 'email';
     emailIn.type = 'email';
     emailIn.value = session.email || staffRec.email || '';
     emailWrap.append(emailIn);
 
-    const phoneWrap = el('label', '', ar ? '📱 رقم الهاتف والواتساب (Phone / WhatsApp)' : '📱 Phone / WhatsApp');
+    const phoneWrap = el('label', '', ar ? '📱 رقم الهاتف والواتساب' : '📱 Phone / WhatsApp');
     const phoneIn = el('input', 'in');
+    phoneIn.id = 'profPhoneIn';
+    phoneIn.name = 'phone';
     phoneIn.type = 'tel';
     phoneIn.value = session.phone || staffRec.phone || '';
     phoneWrap.append(phoneIn);
@@ -88,8 +92,10 @@
 
     const nickWrap = el('label', '');
     nickWrap.style.cssText = 'display:block;margin-top:10px;';
-    nickWrap.innerHTML = '<b>🏷️ ' + (ar ? 'الاسم المستعار في الصالة (Floor Nickname):' : 'Floor Nickname:') + '</b>';
+    nickWrap.append(el('b', '', '🏷️ ' + (ar ? 'الاسم المستعار في الصالة:' : 'Floor Nickname:')));
     const nickIn = el('input', 'in');
+    nickIn.id = 'profNickIn';
+    nickIn.name = 'nickname';
     nickIn.value = session.nickname || staffRec.nickname || '';
     nickWrap.append(nickIn);
 
@@ -102,12 +108,16 @@
 
     const rowNames = el('div', 'two');
     rowNames.style.marginTop = '10px';
-    const fnWrap = el('label', '', ar ? 'الاسم الأول (Legal First Name)' : 'Legal First Name');
+    const fnWrap = el('label', '', ar ? 'الاسم الأول' : 'First Name');
     const fnIn = el('input', 'in');
+    fnIn.id = 'profFirstNameIn';
+    fnIn.name = 'firstName';
     fnIn.value = session.firstName || '';
     fnWrap.append(fnIn);
-    const lnWrap = el('label', '', ar ? 'اسم العائلة (Legal Last Name)' : 'Legal Last Name');
+    const lnWrap = el('label', '', ar ? 'اسم العائلة' : 'Last Name');
     const lnIn = el('input', 'in');
+    lnIn.id = 'profLastNameIn';
+    lnIn.name = 'lastName';
     lnIn.value = session.lastName || '';
     lnWrap.append(lnIn);
     rowNames.append(fnWrap, lnWrap);
@@ -137,44 +147,11 @@
   }
 
   function renderPasswordChangeBox(session) {
-    const passWrap = el('div', '');
-    passWrap.style.marginTop = '10px';
-    const passIn = el('input', 'in');
-    passIn.type = 'password';
-    passIn.placeholder = t('profNewPass');
-    const passBtn = el('button', 'btn', t('profUpdatePass'));
-    passBtn.type = 'button';
-    passBtn.style.cssText = 'margin-top:8px;width:100%;';
-    passBtn.addEventListener('click', async () => {
-      const np = passIn.value.trim();
-      if (np.length < 4) return;
-      if (!session || !session.accessToken) {
-        FOH.edit.toast(isAr() ? 'يتطلب تحديث كلمة المرور اتصالاً بحساب السحابة.' : 'Cloud session required to update password.');
-        return;
-      }
-      try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-          method: 'PUT',
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${session.accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ password: np }),
-        });
-        if (!res.ok) {
-          FOH.edit.toast(isAr() ? 'تعذر تحديث كلمة المرور. حاول لاحقاً.' : 'Failed to update password.');
-          return;
-        }
-        passIn.value = '';
-        FOH.edit.toast(t('profPassChanged'));
-      } catch (err) {
-        /* Network failure updating cloud password */
-        FOH.edit.toast(isAr() ? 'تعذر الاتصال بالخادم لتحديث كلمة المرور.' : 'Network error updating password.');
-      }
-    });
-    passWrap.append(passIn, passBtn);
-    return passWrap;
+    return FOH.accountSecurityUI ? FOH.accountSecurityUI.renderPasswordChangeBox(session) : el('div', '');
+  }
+
+  function renderPinSecurityCard(session) {
+    return FOH.accountSecurityUI ? FOH.accountSecurityUI.renderPinSecurityCard(session) : el('div', '');
   }
 
   // ---- Sub-Renderer 5B: System Preferences & Security ----
@@ -225,19 +202,22 @@
       FOH.pwa.renderInstallSection(secSet);
     }
 
-    secSet.append(renderPasswordChangeBox(session));
+    secSet.append(renderPasswordChangeBox(session), renderPinSecurityCard(session));
 
     const outBtn = el('button', 'btn danger', '🚪 ' + t('profLogout'));
     outBtn.type = 'button';
-    outBtn.style.cssText = 'width:100%;margin-top:8px;';
-    outBtn.addEventListener('click', async () => {
-      const cleared = FOH.sessionAuth && FOH.sessionAuth.clearSession
-        ? await FOH.sessionAuth.clearSession()
-        : true;
-      if (cleared === false) return;
-      $('profileSheet').close();
-      if (FOH.sessionAuth && FOH.sessionAuth.applyAuthUI) {
-        FOH.sessionAuth.applyAuthUI();
+    outBtn.style.cssText = 'width:100%;margin-top:10px;';
+    outBtn.addEventListener('click', () => {
+      const doLogout = async () => {
+        const cleared = FOH.sessionAuth && FOH.sessionAuth.clearSession ? await FOH.sessionAuth.clearSession() : true;
+        if (cleared === false) return;
+        if ($('profileSheet') && $('profileSheet').open) $('profileSheet').close();
+        if (FOH.sessionAuth && FOH.sessionAuth.applyAuthUI) FOH.sessionAuth.applyAuthUI();
+      };
+      if (FOH.accountSecurityUI && FOH.accountSecurityUI.openLogoutConfirmModal) {
+        FOH.accountSecurityUI.openLogoutConfirmModal({ session, onConfirm: doLogout });
+      } else {
+        void doLogout();
       }
     });
     secSet.append(outBtn);

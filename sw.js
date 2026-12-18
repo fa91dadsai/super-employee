@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'super-employee-v91-phase1c-manager';
+const CACHE = 'super-employee-v93-roster-whatsapp-share';
 // Rollback cache version: super-employee-v90-phase1b-employee
 const PRECACHE = [
   './',
@@ -8,162 +8,18 @@ const PRECACHE = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './css/base.css',
-  './css/themes.css',
-  './css/components.css',
-  './css/checklist.css',
-  './css/super-employee.css',
-  './css/orders-ceen.css',
-  './css/inventory-pro.css',
-  './css/inventory-items.css',
-  './css/tips-cloud.css',
-  './css/staff-directory.css',
-  './css/schedule-matrix-ux.css',
-  './css/phase1-ops.css',
-  './js/core/security.js',
-  './js/core/i18n.js',
-  './js/core/i18n-format.js',
-  './js/core/seed-data.js',
-  './js/core/state.js',
-  './js/domains/checklist/model.js',
-  './js/core/time.js',
-  './js/core/modal-picker.js',
-  './js/core/drag-sort.js',
-  './js/domains/inventory/store.js',
-  './js/domains/inventory/inventory-rotate.js',
-  './js/domains/inventory/inventory-photos.js',
-  './js/domains/checklist/edit-row.js',
-  './js/domains/checklist/view.js',
-  './js/domains/checklist/checklist-search.js',
-  './js/domains/tasks/task-roles-view.js',
-  './js/domains/tasks/tasks-view.js',
-  './js/domains/tasks/reminders.js',
-  './js/domains/checklist/app.js',
-  './js/domains/checklist/edit-sheet.js',
-  './js/domains/tasks/task-sheet.js',
-  './js/domains/tasks/task-actions.js',
-  './js/domains/auth/staff.js',
-  './js/domains/auth/staff-directory-ui.js',
-  './js/domains/inventory/breakage.js',
-  './js/domains/inventory/count.js',
-  './js/domains/inventory/item-sheet.js',
-  './js/domains/inventory/items.js',
-  './js/domains/inventory/results.js',
-  './js/domains/inventory/stock.js',
-  './js/domains/inventory/manage.js',
-  './js/domains/checklist/edit-actions.js',
-  './js/core/pwa-install.js',
-  './js/core/preview-demo.js',
-  './js/domains/auth/auth-i18n.js',
-  './js/domains/auth/pending-approvals.js',
-  './js/domains/auth/session-refresh.js',
-  './js/domains/auth/session-auth.js',
-  './js/domains/auth/profile-dialog-settings.js',
-  './js/domains/auth/profile-dialog-tabs.js',
-  './js/domains/auth/profile-personal-card.js',
-  './js/domains/auth/profile-dialog.js',
-  './js/domains/inventory/batch-tally.js',
-  './js/domains/shifts/sheet-state.js',
-  './js/domains/shifts/section-claims.js',
-  './js/domains/checklist/section-modal-fields.js',
-  './js/domains/checklist/section-assignment-modal.js',
-  './js/domains/checklist/section-assignment.js',
-  './js/domains/cloud/outbox-diagnostics.js',
-  './js/domains/cloud/cloud-outbox.js',
-  './js/domains/cloud/cloud-hydrate.js',
-  './js/domains/cloud/cloud-sync.js',
-  './js/domains/cloud/cloud-sync-listeners.js',
-  './js/domains/cloud/realtime-handlers.js',
-  './js/domains/cloud/realtime-broadcast.js',
-  './js/domains/tasks/schedule-helpers.js',
-  './js/domains/tasks/schedule-matrix-store.js',
-  './js/domains/tasks/schedule-proxy-wizard.js',
-  './js/domains/tasks/points-merit-engine.js',
-  './js/domains/tasks/employee-system-guide.js',
-  './js/domains/tasks/schedule-swap-modal.js',
-  './js/domains/tasks/schedule-employee-view.js',
-  './js/domains/tasks/duty-roster-client.js',
-  './js/domains/tasks/schedule-roster-builder-ui.js',
-  './js/domains/tasks/schedule-manager-roster-view.js',
-  './js/domains/tasks/schedule-manager-mobile.js',
-  './js/domains/tasks/live-today-attendance.js',
-  './js/domains/tasks/live-today-attendance-view.js',
-  './js/domains/tasks/day-off.js',
-  './js/domains/tasks/schedule-simple-view.js',
-  './js/domains/tasks/task-inbox-notif.js',
-  './js/domains/tasks/task-assignment-state.js',
-  './js/domains/tasks/task-recurrence-panels.js',
-  './js/domains/tasks/task-recurrence-card.js',
-  './js/domains/tasks/task-assign-inputs.js',
-  './js/domains/tasks/task-assign-modal.js',
-  './js/domains/tasks/task-assignment.js',
-  './js/domains/orders/orders-catalog-data.js',
-  './js/domains/orders/orders-quick-replenish-store.js',
-  './js/domains/orders/orders-store.js',
-  './js/domains/orders/orders-catalog-mutations.js',
-  './js/domains/orders/orders-lifecycle-store.js',
-  './js/domains/orders/orders-dispatch.js',
-  './js/domains/orders/orders-manager-log-view.js',
-  './js/domains/orders/orders-add-modals.js',
-  './js/domains/orders/orders-settings-modal.js',
-  './js/domains/orders/orders-view-home.js',
-  './js/domains/orders/orders-view-categories.js',
-  './js/domains/orders/orders-view-step.js',
-  './js/domains/orders/orders-view-quick.js',
-  './js/domains/orders/orders-view-review.js',
-  './js/domains/orders/orders-view.js',
-  './js/domains/governance/restaurant-gov.js',
-  './js/domains/governance/checklist-item-notes.js',
-  './js/domains/governance/suggestion-modal.js',
-  './js/domains/governance/suggestions.js',
-  './js/domains/shifts/role-identity.js',
-  './js/domains/operations/ops-config-store.js',
-  './js/domains/operations/ops-close-dialog.js',
-  './js/domains/operations/ops-lifecycle.js',
-  './js/domains/operations/ops-lifecycle-bar.js',
-  './js/domains/operations/delegation-settings.js',
-  './js/domains/operations/hours-settings.js',
-  './js/domains/tips/tips-calc.js',
-  './js/domains/tips/tips-advance-ui.js',
-  './js/domains/tips/tips-cloud-store.js',
-  './js/domains/tips/tips-cloud-modals.js',
-  './js/domains/tips/tips-settlement-wizard.js',
-  './js/domains/tips/tips-wallet-view.js',
-  './js/domains/tips/tips-floor-view.js',
-  './js/domains/tips/tips-cloud-view.js',
-  './js/domains/settings/settings-view.js',
-  './js/domains/academy/academy-catalog-data.js',
-  './js/domains/academy/academy-quiz.js',
-  './js/domains/academy/academy-add-modal.js',
-  './js/domains/academy/academy-view.js',
-  './js/domains/notifications/alert-banners.js',
-  './js/domains/notifications/snooze-engine.js',
-  './js/domains/notifications/notif-bell-ui.js',
-  './js/domains/notifications/notif-center.js',
-  './js/domains/navigation/sidebar-enhancers.js',
-  './js/domains/navigation/nav-capabilities.js',
-  './js/domains/navigation/sidebar-nav.js',
-  './js/domains/navigation/bottom-bar.js',
-  './js/domains/navigation/mode-dept-panels.js',
-  './js/domains/shifts/header-subbars.js',
-  './js/domains/shifts/three-shifts-nav.js',
-  './js/domains/shifts/shift-handover.js',
-  './js/domains/shifts/shift-sealing.js',
-  './js/domains/shifts/landing-hero.js',
-  './js/domains/shifts/signoff-gate.js',
-  './js/domains/shifts/floor-pulse-view.js',
-  './js/domains/shifts/super-employee-wire.js',
-  './js/domains/shifts/super-employee-init.js',
+  './js/core/boot-theme.js',
+  './bundle/app.bundle.css',
+  './bundle/app.bundle.js',
 ];
 
 const scheduledTimers = new Map();
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).catch(() => {
-      /* Precache network or storage quota fallback */
-    })
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -201,24 +57,32 @@ function handleFetch(event) {
     (url.origin !== self.location.origin && !url.pathname.match(/\.(png|jpg|jpeg|svg|css|woff2?)$/i))
   ) {
     event.respondWith(
-      fetch(req).catch(() =>
+      fetch(req).then((resp) => {
+        if (resp && resp.ok && url.origin === self.location.origin && (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/'))) {
+          const clone = resp.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, clone));
+        }
+        return resp;
+      }).catch(() =>
         caches.match(req, { ignoreSearch: true }).then((cached) => cached || new Response('{"offline":true}', { status: 503, headers: { 'Content-Type': 'application/json' } }))
       )
     );
     return;
   }
 
-  // Cache-first, network fallback for static assets (with ignoreSearch for ?v= cache busters)
+  // Cache-first for static assets; versioned ?v= bundles are immutable so skip redundant SWR re-fetches.
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       if (cached) {
-        fetch(req).then((resp) => {
-          if (resp && resp.ok) {
-            caches.open(CACHE).then((cache) => cache.put(req, resp));
-          }
-        }).catch(() => {
-          /* Background cache update network fallback */
-        });
+        if (!url.searchParams.has('v')) {
+          fetch(req).then((resp) => {
+            if (resp && resp.ok) {
+              caches.open(CACHE).then((cache) => cache.put(req, resp));
+            }
+          }).catch(() => {
+            /* Background cache update network fallback */
+          });
+        }
         return cached;
       }
       return fetch(req).then((resp) => {

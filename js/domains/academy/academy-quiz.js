@@ -106,12 +106,13 @@
   function renderQuizQuestionScreen(opts) {
     const { box, qData, onNext, onCancel, ar } = opts;
     const { cur, idx, total, onAnswerSelect } = qData;
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     box.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
       '<span class="dayoff-badge pending">🎯 ' + (ar ? 'سؤال ' + (idx + 1) + ' من ' + total : 'Question ' + (idx + 1) + ' of ' + total) + '</span>' +
-      '<small style="color:var(--ink2);font-weight:700;">' + cur.itemName + '</small>' +
+      '<small style="color:var(--ink2);font-weight:700;">' + esc(cur.itemName) + '</small>' +
       '</div>' +
-      '<h3 style="margin:6px 0 12px;font-size:1.02rem;line-height:1.45;">' + (ar ? cur.qAr : cur.qEn || cur.qAr) + '</h3>';
+      '<h3 style="margin:6px 0 12px;font-size:1.02rem;line-height:1.45;">' + esc(ar ? cur.qAr : cur.qEn || cur.qAr) + '</h3>';
 
     const optsWrap = el('div', '');
     const feedback = el('p', '');

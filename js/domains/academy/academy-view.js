@@ -213,9 +213,10 @@
       ? '<span class="dayoff-badge pending">🎯 ' + (ar ? 'بانتظار اجتياز الاختبار' : 'Ready for Quiz') + '</span>'
       : '<span class="dayoff-badge">' + (ar ? '📖 قيد التعلم' : '📖 To Study') + '</span>';
 
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     topRow.innerHTML =
-      '<div><small style="color:var(--accent);font-weight:800;">' + (ar ? item.catLabelAr : item.catLabelEn) + '</small>' +
-      '<h3 style="margin:2px 0;font-size:1.02rem;">' + (ar ? item.nameAr : item.nameEn) + '</h3></div>' +
+      '<div><small style="color:var(--accent);font-weight:800;">' + esc(ar ? item.catLabelAr : item.catLabelEn) + '</small>' +
+      '<h3 style="margin:2px 0;font-size:1.02rem;">' + esc(ar ? item.nameAr : item.nameEn) + '</h3></div>' +
       statusBadge;
 
     const desc = el('p', '');
@@ -226,9 +227,9 @@
 
     const meta = el('div', 'acad-meta-box');
     meta.innerHTML =
-      '<div><b>🧾 ' + (ar ? 'المكونات والتحضير:' : 'Ingredients & Prep:') + '</b> ' + item.ingredientsAr + '</div>' +
-      '<div style="margin-top:4px;"><b>' + item.allergensAr + '</b></div>' +
-      '<div style="margin-top:4px;color:var(--accent);"><b>' + item.pairingAr + '</b></div>';
+      '<div><b>🧾 ' + (ar ? 'المكونات والتحضير:' : 'Ingredients & Prep:') + '</b> ' + esc(item.ingredientsAr) + '</div>' +
+      '<div style="margin-top:4px;"><b>' + esc(item.allergensAr) + '</b></div>' +
+      '<div style="margin-top:4px;color:var(--accent);"><b>' + esc(item.pairingAr) + '</b></div>';
 
     const actRow = el('div', 'gov-actions');
     actRow.style.marginTop = 'auto';

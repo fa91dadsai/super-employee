@@ -214,8 +214,10 @@
       if (sess && !sess.isManager) S.view = 'mine';
       FOH.app.render();
       if (FOH.cloudRealtime && FOH.cloudRealtime.connect) FOH.cloudRealtime.connect();
-      if (FOH.cloudOutbox && FOH.cloudOutbox.flush) FOH.cloudOutbox.flush();
-      if (FOH.cloudSync && FOH.cloudSync.syncFromCloud) FOH.cloudSync.syncFromCloud();
+      const flushP = FOH.cloudOutbox && FOH.cloudOutbox.flush ? FOH.cloudOutbox.flush() : Promise.resolve();
+      Promise.resolve(flushP).finally(() => {
+        if (FOH.cloudSync && FOH.cloudSync.syncFromCloud) FOH.cloudSync.syncFromCloud();
+      });
     } catch (err) {
       $('loginError').textContent = (err && err.message) || t('loginInvalid');
       $('loginError').hidden = false;

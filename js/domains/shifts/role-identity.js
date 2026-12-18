@@ -122,24 +122,38 @@
   function getLeadershipRole(sessionOpt) {
     const sess = sessionOpt || getSession();
     if (!sess) return null;
-    const cfg = loadOpsConfig();
-    const uname = String(sess.username || '').toLowerCase().trim();
-    const localLead = uname && cfg.staffLeadershipRoles ? cfg.staffLeadershipRoles[uname] : '';
-    // Manager-tier roles need a verified session; the device-local map can only assign floor leadership.
-    if (!sess.isManager && localLead && LEADERSHIP_ROLES.includes(localLead) && !['manager', 'assistant_manager'].includes(localLead)) {
-      return localLead;
-    }
-    // Verified session facts only (membership role / server position); no username or local-role grants.
+    // Verified session facts only (membership role / server position / capabilities).
     if (sess.isManager) return 'manager';
     if (sess.isAssistantManager || sess.roleCode === 'assistant_manager') return 'assistant_manager';
     if (sess.isSupervisor || sess.roleCode === 'supervisor') return 'supervisor';
+    const caps = serverCapabilities(sess);
+    if (caps) {
+      if (caps.manage_roster || caps.manage_checklist) return 'manager';
+      if (caps.signoff_shift) return 'supervisor';
+      return isCaptainSession(sess) ? 'captain' : null;
+    }
+    const cfg = loadOpsConfig();
+    const uname = String(sess.username || '').toLowerCase().trim();
+    const localLead = uname && cfg.staffLeadershipRoles ? cfg.staffLeadershipRoles[uname] : '';
+    // Legacy offline fallback only (when server capabilities have not been hydrated).
+    if (localLead && LEADERSHIP_ROLES.includes(localLead) && !['manager', 'assistant_manager'].includes(localLead)) {
+      return localLead;
+    }
     if (isCaptainSession(sess)) return 'captain';
     return null;
   }
 
   function hasLeadershipPerm(permKey, sessionOpt) {
-    const role = getLeadershipRole(sessionOpt);
+    const sess = sessionOpt || getSession();
+    const role = getLeadershipRole(sess);
     if (!role) return false;
+    const caps = serverCapabilities(sess);
+    if (caps) {
+      if (permKey === 'canApproveInventory') return Boolean(caps.manage_inventory || sess.isManager);
+      if (permKey === 'canApproveSchedule') return Boolean(caps.manage_roster || caps.signoff_shift || sess.isManager);
+      if (permKey === 'canManageLiveAttendance' || permKey === 'canExecuteQuickSwitch') return Boolean(caps.signoff_shift || caps.manage_roster || sess.isManager);
+      if (permKey === 'canApproveChecklist') return Boolean(caps.signoff_shift || caps.manage_checklist || sess.isManager);
+    }
     const cfg = loadOpsConfig();
     const custom = cfg.leadershipPermissions && cfg.leadershipPermissions[role];
     if (custom && typeof custom[permKey] === 'boolean') return custom[permKey];

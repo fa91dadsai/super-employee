@@ -13,15 +13,16 @@ button, input, select, textarea, a, .btn, .chip, .shift-nav-tab, .sb-nav-btn {
 /* Base look and run mode. Mobile first; touch targets are at least 44px.
    Directional spacing uses logical properties so Arabic (RTL) mirrors itself. */
 :root {
+  color-scheme: light;
   --bg: #f5f4f0;
   --card: #ffffff;
   --ink: #1d2733;
   --ink2: #4b5563;
-  --muted: #8a8f98;
+  --muted: #5b6470;
   --line: #eceae4;
   --accent: #2f6b5e;
   --accent-soft: #e6f0ec;
-  --amber: #b7791f;
+  --amber: #92580c;
   --amber-soft: #fbf3e4;
   --danger: #b42318;
   --danger-soft: #fdecea;
@@ -33,6 +34,7 @@ button, input, select, textarea, a, .btn, .chip, .shift-nav-tab, .sb-nav-btn {
   -webkit-text-size-adjust: 100%;
   overflow-anchor: none; /* rows moved while dragging must stay under the finger */
 }
+.ring span, .meta-pill, .notif-countdown-pill, output, time { font-variant-numeric: tabular-nums; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; } /* hidden always wins over component display rules */
 body { margin: 0; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
@@ -73,8 +75,8 @@ h1 { margin: 0; font-size: 1.12rem; letter-spacing: -0.2px; line-height: 1.25; }
 .autosave { color: #e9d9ae; }
 .ib {
   flex: none;
-  min-width: 42px;
-  height: 42px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 12px;
@@ -293,14 +295,14 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .kids::before {
   content: '';
   position: absolute;
-  inset-inline-start: 26px;
+  inset-inline-start: 14px;
   top: 0;
   bottom: 12px;
   width: 2px;
   border-radius: 2px;
-  background: #e2eee9;
+  background: rgba(46, 158, 123, 0.35);
 }
-.kids .row { padding-block: 8px; padding-inline: 44px 14px; gap: 10px; }
+.kids .row { padding-block: 8px; padding-inline-start: 36px !important; padding-inline-end: 14px !important; gap: 10px; }
 .kids .ck { width: 22px; height: 22px; }
 .kids .ck:checked::after { font-size: 0.72rem; }
 .kids .tx { font-size: 0.9rem; }

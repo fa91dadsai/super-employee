@@ -106,12 +106,50 @@
     return out;
   }
 
-  // ---- Sub-Renderer 1: Hero Pass Card ----
+  // ---- Sub-Renderer 1: Hero Pass Card (Interactive Photo Upload + Badges) ----
   function renderProfileHero(container, opts = {}) {
     const { session, staffRec, hcMeta, ar } = opts;
-    const initials = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
+    const sec = FOH.accountSecurity;
     const hero = el('div', 'prof-hero');
-    const av = el('div', 'prof-avatar-lg', initials);
+    const avWrap = el('div', 'prof-avatar-wrap');
+    const av = el('button', 'prof-avatar-lg');
+    av.type = 'button';
+    av.setAttribute('aria-label', ar ? 'تغيير الصورة الشخصية' : 'Change profile photo');
+    if (sec && sec.applyAvatarToEl) sec.applyAvatarToEl(av, session);
+    else av.textContent = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
+    const cam = el('span', 'prof-avatar-cam', '📷');
+    const fileIn = el('input', 'sr-only');
+    fileIn.type = 'file';
+    fileIn.accept = 'image/*';
+    fileIn.id = 'profAvatarFile';
+    fileIn.name = 'avatarFile';
+    av.addEventListener('click', () => fileIn.click());
+    fileIn.addEventListener('change', async () => {
+      const file = fileIn.files && fileIn.files[0];
+      if (!file || !sec) return;
+      try {
+        const dataUrl = await sec.resizeAvatarFile(file);
+        sec.saveAvatar(session, dataUrl);
+        applyAuthUI();
+        renderProfileBody();
+        FOH.edit.toast(ar ? '✓ تم تحديث الصورة الشخصية' : '✓ Profile photo updated');
+      } catch (err) {
+        FOH.edit.toast((err && err.message) || (ar ? 'تعذر رفع الصورة' : 'Photo upload failed'));
+      }
+    });
+    avWrap.append(av, cam, fileIn);
+    if (sec && sec.getAvatar(session)) {
+      const rmBtn = el('button', 'prof-avatar-remove', ar ? 'إزالة الصورة' : 'Remove');
+      rmBtn.type = 'button';
+      rmBtn.addEventListener('click', () => {
+        sec.removeAvatar(session);
+        applyAuthUI();
+        renderProfileBody();
+        FOH.edit.toast(ar ? 'تمت إزالة الصورة' : 'Photo removed');
+      });
+      avWrap.append(rmBtn);
+    }
+
     const info = el('div', 'prof-hero-info');
     const curDisp = (session.firstName ? (session.firstName + ' ' + (session.lastName || '')).trim() : session.displayName) || 'Employee';
     const nickBadge = session.nickname || staffRec.nickname ? ' (' + (session.nickname || staffRec.nickname) + ')' : '';
@@ -127,7 +165,7 @@
       ...renderStatusBadges(staffRec, ar)
     );
     info.append(badges);
-    hero.append(av, info);
+    hero.append(avWrap, info);
     container.append(hero);
   }
 

@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://jncnbwwhjmouxptqfjaz.supabase.co wss://jncnbwwhjmouxptqfjaz.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <meta name="theme-color" content="#111822" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Super Employee" />
@@ -10,6 +12,29 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACWElEQVR4nO1Wy4oTQRQ9VV2ddDohk8ckkZmRIMQHKCLjahB1L/h/foA7wb0b94K4GoZRYR4icSSSl0mmX1UltzriDMRMmlay6bPoTrpu7jn31K2bZuV6VWON4OskzwRkDmQOZA6s7ABjDFrTfcEagIujlC8KSjuIvCCCsBjCSEGpmM7isahIaQgek9J16oWXxF0FsWyREhDB3t1t+GGEzYobk0qF0cTDeBZg99Y1HBz3UHLz8IIQe/d28OL1Bzx/fBMHxz9w1B0gJ6xLLq3kAGcMMz/E/U4Td9p1vDvo4tOXvtmGrc2S2ZaT7hCVUh6tWhHjqY+Pp300Ki6ePepg/6iH8cwH5/yv5EsFUPmR1GhsFDD1Q6hQ4vPXAc79yLgQSoUglPBDCc4Zpl6AfE7g5Zt91MoOnjy4jskswHx3kgvQSsN1bLw/PEPRsdFp13FjawP1csH0RH90jqe7bRQLNk7PxmhWi3h4u4XOThWv3h6iVStBWMurN3Uuex8gu6nx3LyNatlBbzhDteSYSqn3SUjeFtBaGxfIERJ98m0EIXjcQ1IvPD0rCSDQj6nzKZEtOPxAQipleoDWaDsIGtr0DT13chaUip9fdSrF8uWYgJLmbAY6gc2aG3f1fDCYOTD/rJTCcOIbwauOA7Fa2J9KaVOJkL7KiMrUsCxuAijGiEkAkSSYiur/9AyJVNo0JFX6fTAxg8kkJDH/SwCBph5j3By/7UbJONEfe/NhE7uQBCzNWzF1PilQSVnTOHARUsbECf9//p0AloL4N3j6FJmAdOBYM3gmAGvGL//Q9FNjQG6LAAAAAElFTkSuQmCC" />
     <title>Super Employee · CEEN Restaurant &amp; Lounge</title>
+    <script>
+// foh-opening/js/core/boot-theme.js
+// Synchronous pre-paint theme & RTL bootstrap (eliminates white LTR FOUC under strict CSP).
+(function () {
+  'use strict';
+  try {
+    var root = document.documentElement;
+    var theme = localStorage.getItem('foh-opening.theme');
+    var isDark = theme === 'dark';
+    root.classList.toggle('dark', isDark);
+    var lang = localStorage.getItem('foh-opening.lang');
+    if (lang === 'ar' || lang === 'en') {
+      root.lang = lang;
+      root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#111822' : '#1d2733');
+  } catch (err) {
+    /* Private browsing or restricted storage: fall back to default light/en theme */
+  }
+})();
+
+</script>
     <style>
 /* Bundled CSS from foh-opening/css/ */
 
@@ -29,15 +54,16 @@ button, input, select, textarea, a, .btn, .chip, .shift-nav-tab, .sb-nav-btn {
 /* Base look and run mode. Mobile first; touch targets are at least 44px.
    Directional spacing uses logical properties so Arabic (RTL) mirrors itself. */
 :root {
+  color-scheme: light;
   --bg: #f5f4f0;
   --card: #ffffff;
   --ink: #1d2733;
   --ink2: #4b5563;
-  --muted: #8a8f98;
+  --muted: #5b6470;
   --line: #eceae4;
   --accent: #2f6b5e;
   --accent-soft: #e6f0ec;
-  --amber: #b7791f;
+  --amber: #92580c;
   --amber-soft: #fbf3e4;
   --danger: #b42318;
   --danger-soft: #fdecea;
@@ -49,6 +75,7 @@ button, input, select, textarea, a, .btn, .chip, .shift-nav-tab, .sb-nav-btn {
   -webkit-text-size-adjust: 100%;
   overflow-anchor: none; /* rows moved while dragging must stay under the finger */
 }
+.ring span, .meta-pill, .notif-countdown-pill, output, time { font-variant-numeric: tabular-nums; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; } /* hidden always wins over component display rules */
 body { margin: 0; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
@@ -89,8 +116,8 @@ h1 { margin: 0; font-size: 1.12rem; letter-spacing: -0.2px; line-height: 1.25; }
 .autosave { color: #e9d9ae; }
 .ib {
   flex: none;
-  min-width: 42px;
-  height: 42px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 12px;
@@ -309,14 +336,14 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .kids::before {
   content: '';
   position: absolute;
-  inset-inline-start: 26px;
+  inset-inline-start: 14px;
   top: 0;
   bottom: 12px;
   width: 2px;
   border-radius: 2px;
-  background: #e2eee9;
+  background: rgba(46, 158, 123, 0.35);
 }
-.kids .row { padding-block: 8px; padding-inline: 44px 14px; gap: 10px; }
+.kids .row { padding-block: 8px; padding-inline-start: 36px !important; padding-inline-end: 14px !important; gap: 10px; }
 .kids .ck { width: 22px; height: 22px; }
 .kids .ck:checked::after { font-size: 0.72rem; }
 .kids .tx { font-size: 0.9rem; }
@@ -354,12 +381,13 @@ body.editing .install-card { display: none; }
 
 /* --- css/themes.css --- */
 /* ---- ERP PWA: Dark Theme (Obsidian Noir), Login Screen, Profile Sheet, Batch Tally & Sign-off ---- */
-body.dark {
+html.dark, body.dark {
+  color-scheme: dark;
   --bg: #0f141b;
   --card: #18202b;
   --ink: #f1f5f9;
-  --ink2: #94a3b8;
-  --muted: #64748b;
+  --ink2: #cbd5e1;
+  --muted: #94a3b8;
   --line: #263244;
   --accent: #38a88d;
   --accent-soft: #15352f;
@@ -448,11 +476,144 @@ body.login-open #appBottomBar,
 .login-pass-wrap { position: relative; display: flex; align-items: center; }
 .login-pass-wrap .in { width: 100%; padding-inline-end: 44px; }
 .login-eye {
-  position: absolute; inset-inline-end: 6px;
-  width: 34px; height: 34px; border: 0; border-radius: 8px;
+  position: absolute; inset-inline-end: 4px;
+  width: 44px; height: 44px; border: 0; border-radius: 10px;
   background: transparent; color: var(--ink2); font-size: 1rem;
 }
-.login-remember { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 16px; font-size: 0.84rem; color: var(--ink2); }
+.login-invite-divider[hidden],
+#loginWithCodeBtn[hidden],
+#inviteCodeBox[hidden] {
+  display: none !important;
+}
+
+.login-err.is-success {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #10b981;
+}
+.login-help-note {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+}
+.avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.prof-avatar-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.prof-avatar-lg {
+  position: relative;
+  border: 2px solid var(--accent, #2e9e7b);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+}
+.prof-avatar-cam {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent, #2e9e7b);
+  color: #fff;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.prof-avatar-remove {
+  background: none;
+  border: 0;
+  color: var(--danger, #ef4444);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.sec-subcard {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card-bg, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.22));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sec-subcard h5 { margin: 0; font-size: 13.5px; }
+.sec-subcard-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sec-pin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sec-pin-actions .btn { flex: 1 1 110px; }
+.pw-strength-wrap { display: flex; align-items: center; gap: 8px; }
+.pw-strength-bar { flex: 1; height: 5px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
+.pw-strength-fill { height: 100%; width: 0%; transition: width 0.2s ease; }
+.pw-strength-fill.weak { background: #ef4444; }
+.pw-strength-fill.fair { background: #f59e0b; }
+.pw-strength-fill.strong { background: #10b981; }
+.pw-strength-lbl { font-size: 11px; color: var(--muted, #94a3b8); white-space: nowrap; }
+.sec-modal {
+  width: min(360px, calc(100vw - 24px));
+  border-radius: 18px;
+  padding: 18px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  background: var(--surface, #16202c);
+  color: var(--ink, #f8fafc);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+.sec-modal::backdrop { background: rgba(7, 11, 18, 0.72); backdrop-filter: blur(4px); }
+.sec-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sec-modal-head h3 { margin: 0; font-size: 16px; }
+.pin-pad-sub { margin: 0 0 12px; text-align: center; font-size: 13px; color: var(--muted, #94a3b8); }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0 10px; }
+.pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent, #2e9e7b); transition: background 0.12s ease, transform 0.12s ease; }
+.pin-dot.filled { background: var(--accent, #2e9e7b); transform: scale(1.1); }
+.pin-dots.shake { animation: pinShake 0.28s ease; }
+@keyframes pinShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.pin-pad-err { margin: 0; min-height: 16px; text-align: center; font-size: 12px; color: var(--danger, #ef4444); font-weight: 600; }
+.pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.pin-key {
+  min-height: 52px; border-radius: 12px; border: 1px solid var(--line, rgba(148, 163, 184, 0.24));
+  background: var(--card-bg, rgba(148, 163, 184, 0.1)); color: inherit;
+  font-size: 20px; font-weight: 700; cursor: pointer;
+}
+.pin-key.fn { font-size: 15px; opacity: 0.85; }
+.pin-key:active { transform: scale(0.96); }
+.logout-account-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--card-bg, rgba(148, 163, 184, 0.09)); margin-bottom: 10px;
+}
+.logout-av {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--accent, #2e9e7b); color: #fff;
+  display: grid; place-items: center; font-weight: 800; overflow: hidden; flex-shrink: 0;
+}
+.logout-meta { display: flex; flex-direction: column; min-width: 0; }
+.logout-meta small { color: var(--muted, #94a3b8); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.logout-desc { margin: 0 0 14px; font-size: 13px; color: var(--muted, #94a3b8); line-height: 1.5; }
+.logout-actions { display: flex; gap: 8px; }
+.logout-actions .btn { flex: 1; }
+
+.login-remember { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 16px; font-size: 0.84rem; color: var(--ink2); min-height: 44px; }
+.login-remember label, .login-remember-lbl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .login-submit { width: 100%; min-height: 48px; font-size: 0.96rem; font-weight: 700; border-radius: 14px; }
 .login-err {
   margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
@@ -3303,12 +3464,12 @@ header.top #activeSectionBadge,
   margin-inline-start: auto !important;
 }
 header.top #sidebarToggleBtn {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
-  flex: 0 0 38px !important;
-  border-radius: 11px !important;
+  flex: 0 0 44px !important;
+  border-radius: 12px !important;
   display: inline-grid !important;
   place-items: center !important;
   box-sizing: border-box !important;
@@ -3318,12 +3479,12 @@ header.top #sidebarToggleBtn {
 }
 header.top .notif-bell-btn,
 header.top #profileBtn {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
-  flex: 0 0 38px !important;
-  border-radius: 11px !important;
+  flex: 0 0 44px !important;
+  border-radius: 12px !important;
   display: inline-grid !important;
   place-items: center !important;
   box-sizing: border-box !important;
@@ -3438,8 +3599,8 @@ main#appMain > .health-banner .snooze-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
-  padding: 3px 9px;
+  min-height: 40px;
+  padding: 4px 11px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--bg);
@@ -5429,11 +5590,49 @@ body.dark .tab-badge {
 }
 #ordersView .welcome .sub,
 .orders-view-root .welcome .sub {
-  color: var(--ink2, #4b5563);
+  color: var(--ink2, #94a3b8);
   font-size: 14px;
   margin: 0 0 18px;
   line-height: 1.5;
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
 }
+
+/* RTL & Mobile Polish: balanced 3-button executive grid & non-clipping shift status bar */
+.rlh-actions .rlh-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.ops-compact-summary,
+.ops-oneline-bar,
+.ops-compact-row,
+#opsLifecycleBar .ops-one-line,
+.ops-collapsed-strip {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.ops-compact-left,
+.ops-collapsed-strip > span,
+.ops-oneline-bar > span {
+  flex: 1 1 180px !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.4 !important;
+}
+.ops-compact-toggle,
+.ops-collapsed-strip > button,
+.ops-oneline-bar > button {
+  flex-shrink: 0 !important;
+}
+.sb-prof-av { overflow: hidden; }
+.sb-brand-txt strong { white-space: nowrap; }
+.mgr-mode-switch { display: flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+.mgr-mode-btn { flex: 1 1 auto !important; font-size: 11.5px !important; padding: 6px 8px !important; overflow: visible !important; text-overflow: clip !important; }
 
 /* --- Draft Card --- */
 .draft-card {
@@ -12780,6 +12979,114 @@ body.dark .mgr-emp-day-chip.is-off { color: #fcd34d; }
 }
 .mgr-reject-input { min-height: 38px; font-size: 0.8rem; width: 100%; }
 
+/* Mobile Roster Image Export & Direct WhatsApp Share Sheet */
+.mgr-export-trigger-btn {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #047857 !important;
+  font-weight: 800 !important;
+}
+body.dark .mgr-export-trigger-btn {
+  color: #6ee7b7 !important;
+}
+.roster-export-sheet {
+  width: min(100vw - 16px, 520px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 16px 16px calc(var(--tab-bar-height, 68px) + env(safe-area-inset-bottom, 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roster-export-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.roster-export-title-wrap { min-width: 0; }
+.roster-export-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.roster-export-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+.roster-export-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.roster-export-scope-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.roster-export-preview-wrap {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.roster-export-img {
+  width: 100%;
+  height: auto;
+  max-height: 44dvh;
+  object-fit: contain;
+  border-radius: 8px;
+  display: block;
+}
+.roster-export-status {
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 18px 8px;
+}
+.roster-export-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roster-export-sheet .btn.btn-whatsapp-primary {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+  color: #ffffff !important;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-whatsapp-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.roster-export-secondary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.roster-export-sec-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  width: 100%;
+}
+
+
 
 
 /* --- css/phase1-ops.css --- */
@@ -17579,7 +17886,10 @@ body.dark {
       : day.toLocaleDateString(FOH.i18n.locale, { weekday: 'short', day: 'numeric', month: 'short' });
     $('metaBtn').textContent = dateLabel + ' · ' + (names.length ? names.join(' · ') : t('addNames')) + ' ▾';
     renderBanner(all);
-    FOH.view.chips($('chips'));
+    const chipsEl = $('chips');
+    if (chipsEl && typeof getComputedStyle === 'function' && getComputedStyle(chipsEl).display !== 'none') {
+      FOH.view.chips(chipsEl);
+    }
     renderTabs(all);
   }
 
@@ -17651,11 +17961,20 @@ body.dark {
     if (show.inv) FOH.invManage.render($('inv'));
     if (show.sched) FOH.tasksView.schedule($('sched'));
     if (show.rolesView) FOH.tasksView.roles($('rolesView'));
-    if (FOH.headerSubbars && FOH.headerSubbars.renderCleanHeaderText) {
-      FOH.headerSubbars.renderCleanHeaderText();
-    }
-    const h = document.querySelector('.top').offsetHeight;
-    document.documentElement.style.setProperty('--top-h', h + 'px');
+    updateTopHeight();
+  }
+
+  let topHeightRaf = 0;
+  function updateTopHeight() {
+    const topEl = document.querySelector('.top');
+    if (topEl) document.documentElement.style.setProperty('--top-h', topEl.offsetHeight + 'px');
+  }
+  function onResize() {
+    if (topHeightRaf) return;
+    topHeightRaf = requestAnimationFrame(() => {
+      topHeightRaf = 0;
+      updateTopHeight();
+    });
   }
 
   const saveRun = () => FOH.store.saveRun(S.date, S.run);
@@ -17811,7 +18130,7 @@ body.dark {
     wireNavigationAndTabEvents();
     wireTopBarAndHeaderEvents();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', render);
+    window.addEventListener('resize', onResize, { passive: true });
     FOH.edit.init();
     FOH.taskSheet.init();
     FOH.staff.init();
@@ -17823,7 +18142,7 @@ body.dark {
     loadDate(time.todayISO());
     if ($('metaPanel')) $('metaPanel').hidden = true;
     setInterval(() => {
-      if (!S.editing && !document.querySelector('dialog[open]')) render();
+      if (!document.hidden && !S.editing && !document.querySelector('dialog[open]')) render();
     }, 60000);
   }
 
@@ -21209,7 +21528,7 @@ body.dark {
     if (S.editing) return allSecs;
 
     const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
-    const isMgr = !sess || !!(sess.isManager || sess.roleId === 'manager');
+    const isMgr = Boolean(sess && sess.isManager);
     if (isMgr && !S.previewEmployee) return allSecs;
 
     const roleKey = FOH.roleIdentity ? FOH.roleIdentity.getCurrentSuperRoleKey() : (S.me ? S.me.role : 'staff');
@@ -21218,6 +21537,8 @@ body.dark {
     return allSecs.filter((sec) => isSectionAllowedForRole(sec, roleKey, false, uname));
   }
   function choose(id) {
+    const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+    if (!sess || !sess.isManager) return;
     const person = staff().find((p) => p.id === id);
     if (!person) return;
     stopCountDemo(false);
@@ -21227,6 +21548,8 @@ body.dark {
     FOH.app.render();
   }
   function enter() {
+    const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+    if (!sess || !sess.isManager) return;
     const people = staff();
     if (!people.length) return alert(t('noPreviewStaff'));
     managerMe = { ...S.me }; managerView = S.view; managerEditing = S.editing; managerEditTab = S.editTab;
@@ -21414,18 +21737,18 @@ body.dark {
       rowSnoozeBtn: '💤 Snooze 30m',
     },
     ar: {
-      loginTitle: 'قائمة افتتاح الصالة · FOH',
-      loginSubtitle: 'سجّل الدخول باسم المستخدم وكلمة المرور الخاصة بك',
-      loginUserLbl: 'اسم المستخدم (Username)',
-      loginPassLbl: 'كلمة المرور (Password)',
-      loginRememberLbl: 'تذكرني على هذا الموبايل',
+      loginTitle: 'Super Employee',
+      loginSubtitle: 'سجّل الدخول بحسابك في منصة العمليات',
+      loginUserLbl: 'اسم المستخدم أو البريد الإلكتروني',
+      loginPassLbl: 'كلمة المرور',
+      loginRememberLbl: 'تذكرني على هذا الجهاز',
       loginSubmit: 'تسجيل الدخول',
       loginDemoTitle: 'دخول سريع للموظفين (فرع Oasis)',
-      loginInvalid: 'اسم المستخدم أو كلمة المرور غير صحيحة. جرّب الحسابات السريعة بالأسفل أو بيانات ERP.',
-      profTitle: 'ملف الموظف الشخصي (Profile)',
+      loginInvalid: 'اسم المستخدم أو كلمة المرور غير صحيحة. تأكد من بياناتك وحاول مجدداً.',
+      profTitle: 'حسابي وإعداداتي',
       profBranch: 'فرع Oasis',
-      profCloudConnected: 'متصل بقاعدة بيانات Supabase ERP',
-      profLocalSession: 'جلسة موظف · فرع Oasis',
+      profCloudConnected: 'متصل بالسحابة',
+      profLocalSession: 'جلسة محلية',
       profTasksDone: 'مهام أنجزتها اليوم',
       profAssignedCounts: 'مهام الجرد',
       profReportedBreak: 'بلاغات التالف',
@@ -21768,7 +22091,7 @@ body.dark {
   const LEGACY_SESSION_KEY = 'foh-opening.erpSession.v1';
   const LAST_BRANCH_KEY = 'foh-opening.lastBranchId';
   const THEME_KEY = 'foh-opening.theme';
-  const KEEP_PREFIXES = ['foh-opening.outbox.', 'foh-opening.pendingDispatch.'];
+  const KEEP_PREFIXES = ['foh-opening.outbox.', 'foh-opening.pendingDispatch.', 'foh-opening.avatar.', 'foh-opening.pin.'];
   const KEEP_KEYS = [THEME_KEY, 'foh-opening.lang', LAST_BRANCH_KEY];
   const MANAGER_ROLES = ['org_owner', 'company_admin', 'branch_manager', 'assistant_manager', 'manager'];
 
@@ -21813,12 +22136,15 @@ body.dark {
 
   function setTheme(mode) {
     const dark = mode === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
     document.body.classList.toggle('dark', dark);
     try {
       localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
     } catch (err) {
       /* Theme preference not persisted in private mode */
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#111822' : '#1d2733');
     if ($('loginThemeBtn')) $('loginThemeBtn').textContent = dark ? '☀️' : '🌙';
   }
 
@@ -21953,7 +22279,13 @@ body.dark {
     }
     bindSessionToStaff(session);
     const initials = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
-    if ($('headerAvatar')) $('headerAvatar').textContent = initials;
+    if ($('headerAvatar')) {
+      if (FOH.accountSecurity && FOH.accountSecurity.applyAvatarToEl) {
+        FOH.accountSecurity.applyAvatarToEl($('headerAvatar'), session);
+      } else {
+        $('headerAvatar').textContent = initials;
+      }
+    }
     if ($('headerUserName')) $('headerUserName').textContent = session.displayName || session.firstName;
   }
 
@@ -21978,10 +22310,13 @@ body.dark {
     setText('loginRememberLbl', t('loginRememberLbl'));
     setText('loginSubmitBtn', t('loginSubmit'));
     setText('loginLangBtn', FOH.i18n && FOH.i18n.lang === 'ar' ? 'EN' : 'ع');
-    // Phase 1A: demo grid and invite-code shortcuts are unhooked (markup removed in Phase 1B).
-    document.querySelectorAll('.login-demo-box, #inviteCodeBox').forEach((node) => {
+    const isAr = Boolean(FOH.i18n && FOH.i18n.lang === 'ar');
+    if ($('loginUser')) $('loginUser').placeholder = isAr ? 'مثال: fadi أو ali أو sara' : 'e.g. fadi, ali, sara';
+    // Phase 1A: demo grid and legacy local invite-code shortcuts are unhooked; hide all dead invite controls.
+    document.querySelectorAll('.login-demo-box, .login-invite-divider, #loginWithCodeBtn, #inviteCodeBox').forEach((node) => {
       node.hidden = true;
     });
+    if (FOH.accountSecurityUI && FOH.accountSecurityUI.syncLoginHelpers) FOH.accountSecurityUI.syncLoginHelpers(isAr);
     renderExpiredNotice();
   }
 
@@ -22088,6 +22423,570 @@ body.dark {
 </script>
 
 <script>
+// --- js/domains/auth/account-security.js ---
+// foh-opening/js/domains/auth/account-security.js
+// Pure account security engine: avatar resize/storage, password strength & verified change,
+// salted SHA-256 PIN hashing/verification with lockout, and logout notice state.
+(function (FOH) {
+  'use strict';
+
+  const AVATAR_PREFIX = 'foh-opening.avatar.';
+  const PIN_PREFIX = 'foh-opening.pin.';
+  const LOGOUT_NOTICE_KEY = 'foh-opening.loggedOutNotice';
+  const MAX_PIN_ATTEMPTS = 5;
+  const LOCKOUT_MS = 30000;
+
+  const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
+  const pick = (en, ar) => (isAr() ? ar : en);
+
+  function userKeyFor(session) {
+    if (!session) return 'guest';
+    return String(session.userId || session.username || session.email || 'guest').toLowerCase();
+  }
+
+  function safeGet(store, key) {
+    try { return store ? store.getItem(key) : null; } catch (err) { /* Restricted storage */ return null; }
+  }
+
+  function safeSet(store, key, val) {
+    try {
+      if (!store) return;
+      if (val === null || val === undefined) store.removeItem(key);
+      else store.setItem(key, val);
+    } catch (err) { /* Storage quota or private mode */ }
+  }
+
+  function getAvatar(session) {
+    if (!session) return '';
+    return session.avatarDataUrl || safeGet(typeof localStorage !== 'undefined' ? localStorage : null, AVATAR_PREFIX + userKeyFor(session)) || '';
+  }
+
+  function saveAvatar(session, dataUrl) {
+    if (!session) return;
+    safeSet(typeof localStorage !== 'undefined' ? localStorage : null, AVATAR_PREFIX + userKeyFor(session), dataUrl || null);
+    session.avatarDataUrl = dataUrl || '';
+    if (FOH.sessionAuth && FOH.sessionAuth.saveSession) {
+      FOH.sessionAuth.saveSession(session, { remember: session.remember !== false });
+    }
+  }
+
+  function removeAvatar(session) {
+    saveAvatar(session, '');
+  }
+
+  function initialsFor(session) {
+    const f = (session && (session.firstName || session.displayName || session.username)) || 'U';
+    const l = (session && session.lastName) || '';
+    return ((f[0] || 'U') + (l[0] || '')).toUpperCase();
+  }
+
+  function applyAvatarToEl(node, session) {
+    if (!node) return;
+    const url = getAvatar(session);
+    node.replaceChildren();
+    if (url) {
+      const img = document.createElement('img');
+      img.className = 'avatar-photo';
+      img.src = url;
+      img.alt = (session && (session.displayName || session.username)) || 'Avatar';
+      node.append(img);
+      node.classList.add('has-photo');
+    } else {
+      node.textContent = initialsFor(session);
+      node.classList.remove('has-photo');
+    }
+  }
+
+  function resizeAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !String(file.type || '').startsWith('image/')) {
+        return reject(new Error(pick('Please select a valid image file.', 'يرجى اختيار ملف صورة صالح.')));
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        return reject(new Error(pick('Image must be under 5 MB.', 'حجم الصورة يجب ألا يتجاوز 5 ميجابايت.')));
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error(pick('Could not read image.', 'تعذر قراءة الصورة.')));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error(pick('Invalid image data.', 'بيانات الصورة غير صالحة.')));
+        img.onload = () => {
+          const size = 192;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const side = Math.min(img.width, img.height);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function scorePassword(pw) {
+    const s = String(pw || '');
+    const checks = {
+      len8: s.length >= 8,
+      upperLower: /[a-z]/.test(s) && /[A-Z]/.test(s),
+      digit: /\d/.test(s),
+      special: /[^A-Za-z0-9]/.test(s),
+    };
+    let score = 0;
+    if (checks.len8) score++;
+    if (checks.upperLower) score++;
+    if (checks.digit) score++;
+    if (checks.special && s.length >= 10) score++;
+    const labels = [
+      { en: 'Very weak', ar: 'ضعيفة جداً', cls: 'weak' },
+      { en: 'Weak', ar: 'ضعيفة', cls: 'weak' },
+      { en: 'Fair', ar: 'متوسطة', cls: 'fair' },
+      { en: 'Strong', ar: 'قوية', cls: 'strong' },
+      { en: 'Very strong', ar: 'قوية جداً', cls: 'strong' },
+    ];
+    return Object.assign({ score, checks }, labels[score] || labels[0]);
+  }
+
+  async function changeCloudPassword({ session, currentPassword, newPassword }) {
+    const cfg = (FOH.sessionAuth && FOH.sessionAuth.CONFIG) || {
+      url: 'https://jncnbwwhjmouxptqfjaz.supabase.co',
+      anonKey: 'sb_publishable_82pr7lscQZiCiyxUT_TTEA_J9IhKuz1',
+    };
+    if (!session || !session.accessToken || !session.email) {
+      return { ok: false, message: pick('Cloud sign-in required.', 'يتطلب الاتصال بحساب السحابة.') };
+    }
+    try {
+      const verifyRes = await fetch(cfg.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: session.email, password: currentPassword }),
+      });
+      if (!verifyRes.ok) {
+        return { ok: false, message: pick('Current password is incorrect.', 'كلمة المرور الحالية غير صحيحة.') };
+      }
+      const verified = await verifyRes.json();
+      const freshToken = (verified && verified.access_token) || session.accessToken;
+      const updRes = await fetch(cfg.url + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + freshToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      if (!updRes.ok) {
+        return { ok: false, message: pick('Could not update password. Try again.', 'تعذر تحديث كلمة المرور. حاول لاحقاً.') };
+      }
+      return { ok: true };
+    } catch (err) {
+      /* Network failure during password update */
+      return { ok: false, message: pick('Network error. Check your connection.', 'خطأ في الاتصال بالخادم.') };
+    }
+  }
+
+  async function hashPin(pin, salt) {
+    const payload = String(salt) + ':' + String(pin);
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < payload.length; i++) {
+      h ^= payload.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fnv_' + (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function loadPinRecord(userKey) {
+    const raw = safeGet(typeof localStorage !== 'undefined' ? localStorage : null, PIN_PREFIX + userKey);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (err) { /* Corrupted PIN record */ return null; }
+  }
+
+  function hasPin(userKey) {
+    const rec = loadPinRecord(userKey);
+    return Boolean(rec && rec.hash && rec.salt);
+  }
+
+  async function setPin(userKey, pin) {
+    const clean = String(pin || '').trim();
+    if (!/^\d{4,6}$/.test(clean)) throw new Error('PIN must be 4-6 digits');
+    const salt = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    const hash = await hashPin(clean, salt);
+    safeSet(typeof localStorage !== 'undefined' ? localStorage : null, PIN_PREFIX + userKey, JSON.stringify({
+      salt, hash, attempts: 0, lockedUntil: 0, updatedAt: new Date().toISOString(),
+    }));
+    return true;
+  }
+
+  function removePin(userKey) {
+    safeSet(typeof localStorage !== 'undefined' ? localStorage : null, PIN_PREFIX + userKey, null);
+  }
+
+  async function verifyPin(userKey, pin) {
+    const rec = loadPinRecord(userKey);
+    if (!rec || !rec.hash) return { ok: false, reason: 'not_set' };
+    const now = Date.now();
+    if (rec.lockedUntil && now < rec.lockedUntil) {
+      return { ok: false, reason: 'locked', waitSec: Math.ceil((rec.lockedUntil - now) / 1000) };
+    }
+    const candidate = await hashPin(String(pin || '').trim(), rec.salt);
+    if (candidate === rec.hash) {
+      rec.attempts = 0;
+      rec.lockedUntil = 0;
+      safeSet(typeof localStorage !== 'undefined' ? localStorage : null, PIN_PREFIX + userKey, JSON.stringify(rec));
+      return { ok: true };
+    }
+    rec.attempts = (rec.attempts || 0) + 1;
+    if (rec.attempts >= MAX_PIN_ATTEMPTS) {
+      rec.lockedUntil = now + LOCKOUT_MS;
+      rec.attempts = 0;
+    }
+    safeSet(typeof localStorage !== 'undefined' ? localStorage : null, PIN_PREFIX + userKey, JSON.stringify(rec));
+    return {
+      ok: false,
+      reason: rec.lockedUntil > now ? 'locked' : 'mismatch',
+      waitSec: rec.lockedUntil > now ? Math.ceil((rec.lockedUntil - now) / 1000) : 0,
+      remaining: Math.max(0, MAX_PIN_ATTEMPTS - rec.attempts),
+    };
+  }
+
+  function markLogoutNotice() {
+    safeSet(typeof sessionStorage !== 'undefined' ? sessionStorage : null, LOGOUT_NOTICE_KEY, '1');
+  }
+
+  function consumeLogoutNotice() {
+    const store = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    const had = safeGet(store, LOGOUT_NOTICE_KEY) === '1';
+    if (had) safeSet(store, LOGOUT_NOTICE_KEY, null);
+    return had;
+  }
+
+  FOH.accountSecurity = {
+    AVATAR_PREFIX, PIN_PREFIX, userKeyFor,
+    getAvatar, saveAvatar, removeAvatar, applyAvatarToEl, resizeAvatarFile,
+    scorePassword, changeCloudPassword,
+    hashPin, hasPin, setPin, removePin, verifyPin,
+    markLogoutNotice, consumeLogoutNotice,
+  };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
+// --- js/domains/auth/account-security-ui.js ---
+// foh-opening/js/domains/auth/account-security-ui.js
+// UI dialogs and cards for PIN pad, password strength change, logout confirm, and login helpers.
+(function (FOH) {
+  'use strict';
+
+  const $ = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+  const isAr = () => (FOH.i18n ? FOH.i18n.lang === 'ar' : true);
+  const pick = (en, ar) => (isAr() ? ar : en);
+  const t = (k) => (FOH.i18n && FOH.i18n.t ? FOH.i18n.t(k) : k);
+  const sec = () => FOH.accountSecurity;
+  const el = (tag, cls, txt) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined && txt !== null) n.textContent = String(txt);
+    return n;
+  };
+
+  function openPinPadModal({ mode = 'setup', userKey, title, onSuccess, onCancel } = {}) {
+    const existing = $('pinPadDialog');
+    if (existing) existing.remove();
+    const dlg = el('dialog', 'sec-modal pin-pad-dialog');
+    dlg.id = 'pinPadDialog';
+    dlg.dir = isAr() ? 'rtl' : 'ltr';
+
+    let step = (mode === 'change' || mode === 'remove' || mode === 'unlock') ? 'verify' : 'enter';
+    let firstPin = '';
+    let value = '';
+
+    const head = el('div', 'sec-modal-head');
+    head.append(el('h3', '', title || pick('Security PIN', 'رمز الدخول السريع (PIN)')));
+    if (mode !== 'unlock') {
+      const closeBtn = el('button', 'ib-close', '✕');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', pick('Close', 'إغلاق'));
+      closeBtn.onclick = () => { dlg.close(); dlg.remove(); if (onCancel) onCancel(); };
+      head.append(closeBtn);
+    }
+
+    const subEl = el('p', 'pin-pad-sub', '');
+    const dotsWrap = el('div', 'pin-dots');
+    dotsWrap.dir = 'ltr';
+    const dots = [0, 1, 2, 3].map(() => el('span', 'pin-dot'));
+    dotsWrap.append(...dots);
+    const errEl = el('p', 'pin-pad-err', '');
+
+    function refreshPrompt() {
+      const prompts = {
+        verify: mode === 'unlock'
+          ? pick('Enter your 4-digit PIN to unlock', 'أدخل رمز PIN المكوّن من 4 أرقام لفتح التطبيق')
+          : pick('Enter your current 4-digit PIN', 'أدخل رمز PIN الحالي أولاً'),
+        enter: pick('Choose a new 4-digit PIN', 'اختر رمز PIN جديداً من 4 أرقام'),
+        confirm: pick('Confirm your new 4-digit PIN', 'أعد إدخال رمز PIN للتأكيد'),
+      };
+      subEl.textContent = prompts[step] || '';
+      dots.forEach((d, i) => d.classList.toggle('filled', i < value.length));
+    }
+
+    function flashError(msg) {
+      errEl.textContent = msg;
+      dotsWrap.classList.remove('shake');
+      void dotsWrap.offsetWidth;
+      dotsWrap.classList.add('shake');
+      value = '';
+      refreshPrompt();
+    }
+
+    async function submitCode() {
+      if (step === 'verify') {
+        const res = await sec().verifyPin(userKey, value);
+        if (!res.ok) {
+          return flashError(res.reason === 'locked'
+            ? pick(`Too many tries. Wait ${res.waitSec}s.`, `محاولات كثيرة. انتظر ${res.waitSec} ثانية.`)
+            : pick('Incorrect PIN. Try again.', 'رمز PIN غير صحيح. حاول مجدداً.'));
+        }
+        if (mode === 'remove') {
+          sec().removePin(userKey);
+          dlg.close(); dlg.remove();
+          if (onSuccess) onSuccess();
+          return;
+        }
+        if (mode === 'unlock') {
+          dlg.close(); dlg.remove();
+          if (onSuccess) onSuccess();
+          return;
+        }
+        step = 'enter'; value = ''; errEl.textContent = ''; refreshPrompt();
+      } else if (step === 'enter') {
+        firstPin = value; step = 'confirm'; value = ''; errEl.textContent = ''; refreshPrompt();
+      } else if (step === 'confirm') {
+        if (value !== firstPin) {
+          step = 'enter'; firstPin = '';
+          return flashError(pick('PINs did not match. Start again.', 'الرمزان غير متطابقين. أعد المحاولة.'));
+        }
+        await sec().setPin(userKey, value);
+        dlg.close(); dlg.remove();
+        if (onSuccess) onSuccess();
+      }
+    }
+
+    function pushDigit(d) {
+      if (value.length >= 4) return;
+      errEl.textContent = '';
+      value += d;
+      refreshPrompt();
+      if (value.length === 4) setTimeout(() => { void submitCode(); }, 120);
+    }
+
+    const pad = el('div', 'pin-keypad');
+    pad.dir = 'ltr';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].forEach((k) => {
+      const b = el('button', 'pin-key' + (k === 'C' || k === '⌫' ? ' fn' : ''), k);
+      b.type = 'button';
+      b.onclick = () => {
+        if (k === 'C') { value = ''; refreshPrompt(); }
+        else if (k === '⌫') { value = value.slice(0, -1); refreshPrompt(); }
+        else pushDigit(k);
+      };
+      pad.append(b);
+    });
+
+    dlg.addEventListener('keydown', (e) => {
+      if (/^\d$/.test(e.key)) { e.preventDefault(); pushDigit(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); value = value.slice(0, -1); refreshPrompt(); }
+    });
+
+    dlg.append(head, subEl, dotsWrap, errEl, pad);
+    document.body.append(dlg);
+    refreshPrompt();
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+  }
+
+  function openLogoutConfirmModal({ session, onConfirm } = {}) {
+    const existing = $('logoutConfirmDialog');
+    if (existing) existing.remove();
+    const dlg = el('dialog', 'sec-modal logout-confirm-dialog');
+    dlg.id = 'logoutConfirmDialog';
+    dlg.dir = isAr() ? 'rtl' : 'ltr';
+
+    const pending = FOH.cloudOutbox && FOH.cloudOutbox.getPendingCount ? FOH.cloudOutbox.getPendingCount() : 0;
+    const head = el('div', 'sec-modal-head');
+    head.append(el('h3', '', pick('Sign Out', 'تسجيل الخروج')));
+    const xBtn = el('button', 'ib-close', '✕');
+    xBtn.type = 'button';
+    xBtn.onclick = () => { dlg.close(); dlg.remove(); };
+    head.append(xBtn);
+
+    const card = el('div', 'logout-account-card');
+    const av = el('div', 'logout-av');
+    if (sec()) sec().applyAvatarToEl(av, session);
+    const meta = el('div', 'logout-meta');
+    meta.append(
+      el('strong', '', (session && (session.displayName || session.firstName || session.username)) || ''),
+      el('small', '', (session && session.email) || '')
+    );
+    card.append(av, meta);
+
+    const msg = el('p', 'logout-desc', pending > 0
+      ? pick(`You have ${pending} unsynced action(s). They will stay safely queued on this phone.`, `لديك ${pending} عملية بانتظار المزامنة. ستبقى محفوظة بأمان على هذا الجهاز.`)
+      : pick('Are you sure you want to sign out of this device?', 'هل أنت متأكد من تسجيل الخروج من هذا الجهاز؟'));
+
+    const actions = el('div', 'logout-actions');
+    const cancelBtn = el('button', 'btn', pick('Stay Signed In', 'البقاء في الحساب'));
+    cancelBtn.type = 'button';
+    cancelBtn.onclick = () => { dlg.close(); dlg.remove(); };
+
+    const confirmBtn = el('button', 'btn danger', pick('Sign Out', 'تأكيد تسجيل الخروج'));
+    confirmBtn.type = 'button';
+    confirmBtn.onclick = async () => {
+      confirmBtn.disabled = true;
+      if (sec()) sec().markLogoutNotice();
+      dlg.close(); dlg.remove();
+      if (onConfirm) await onConfirm();
+    };
+    actions.append(cancelBtn, confirmBtn);
+    dlg.append(head, card, msg, actions);
+    document.body.append(dlg);
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+  }
+
+  function makePwField(id, name, placeholder, autoComplete) {
+    const wrap = el('div', 'login-pass-wrap');
+    const input = el('input', 'in');
+    input.id = id;
+    input.name = name;
+    input.type = 'password';
+    input.autocomplete = autoComplete;
+    input.placeholder = placeholder;
+    const eye = el('button', 'login-eye', '👁');
+    eye.type = 'button';
+    eye.setAttribute('aria-label', pick('Toggle password', 'إظهار أو إخفاء كلمة المرور'));
+    eye.onclick = () => { input.type = input.type === 'password' ? 'text' : 'password'; };
+    wrap.append(input, eye);
+    return { wrap, input };
+  }
+
+  function renderPasswordChangeBox(session) {
+    const ar = isAr();
+    const card = el('div', 'sec-subcard');
+    card.append(el('h5', '', '🔐 ' + (ar ? 'تغيير كلمة المرور' : 'Change Password')));
+    const cur = makePwField('profCurPass', 'currentPassword', ar ? 'كلمة المرور الحالية' : 'Current password', 'current-password');
+    const np = makePwField('profNewPass', 'newPassword', ar ? 'كلمة المرور الجديدة (8 أحرف على الأقل)' : 'New password (min 8 chars)', 'new-password');
+    const conf = makePwField('profConfPass', 'confirmPassword', ar ? 'تأكيد كلمة المرور الجديدة' : 'Confirm new password', 'new-password');
+    const meter = el('div', 'pw-strength-wrap');
+    const bar = el('div', 'pw-strength-bar');
+    const fill = el('div', 'pw-strength-fill');
+    bar.append(fill);
+    const lbl = el('small', 'pw-strength-lbl', '');
+    meter.append(bar, lbl);
+    const errEl = el('p', 'pin-pad-err', '');
+
+    np.input.addEventListener('input', () => {
+      errEl.textContent = '';
+      if (!sec() || !np.input.value) { fill.style.width = '0%'; lbl.textContent = ''; return; }
+      const st = sec().scorePassword(np.input.value);
+      fill.style.width = Math.max(20, st.score * 25) + '%';
+      fill.className = 'pw-strength-fill ' + st.cls;
+      lbl.textContent = ar ? ('القوة: ' + st.ar) : ('Strength: ' + st.en);
+    });
+
+    const passBtn = el('button', 'btn primary', ar ? 'تحديث كلمة المرور' : 'Update Password');
+    passBtn.type = 'button';
+    passBtn.style.cssText = 'margin-top:4px;width:100%;';
+    passBtn.addEventListener('click', async () => {
+      errEl.textContent = '';
+      if (!cur.input.value) { errEl.textContent = ar ? 'أدخل كلمة المرور الحالية.' : 'Enter current password.'; return; }
+      if (np.input.value.length < 8) { errEl.textContent = ar ? 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.' : 'Min 8 characters required.'; return; }
+      if (np.input.value !== conf.input.value) { errEl.textContent = ar ? 'تأكيد كلمة المرور غير متطابق.' : 'Passwords do not match.'; return; }
+      passBtn.disabled = true;
+      const res = await sec().changeCloudPassword({ session, currentPassword: cur.input.value, newPassword: np.input.value });
+      passBtn.disabled = false;
+      if (!res.ok) { errEl.textContent = res.message || (ar ? 'تعذر التحديث.' : 'Update failed.'); return; }
+      cur.input.value = ''; np.input.value = ''; conf.input.value = '';
+      fill.style.width = '0%'; lbl.textContent = '';
+      FOH.edit.toast(t('profPassChanged'));
+    });
+    card.append(cur.wrap, np.wrap, meter, conf.wrap, errEl, passBtn);
+    return card;
+  }
+
+  function renderPinSecurityCard(session) {
+    const ar = isAr();
+    const card = el('div', 'sec-subcard');
+    if (!sec()) return card;
+    const uKey = sec().userKeyFor(session);
+    const active = sec().hasPin(uKey);
+    const head = el('div', 'sec-subcard-head');
+    head.append(
+      el('h5', '', '🔢 ' + (ar ? 'رمز الدخول السريع (PIN)' : 'Quick Access PIN')),
+      el('span', 'prof-badge ' + (active ? 'valid' : 'warning'), active ? (ar ? 'مفعّل ✓' : 'Active ✓') : (ar ? 'غير مفعّل' : 'Not Set'))
+    );
+    const row = el('div', 'sec-pin-actions');
+    const setBtn = el('button', 'btn', active ? (ar ? 'تغيير رمز PIN' : 'Change PIN') : (ar ? 'تعيين رمز PIN' : 'Set 4-Digit PIN'));
+    setBtn.type = 'button';
+    setBtn.onclick = () => openPinPadModal({
+      mode: active ? 'change' : 'setup',
+      userKey: uKey,
+      onSuccess: () => {
+        FOH.edit.toast(ar ? '✓ تم حفظ رمز PIN بأمان' : '✓ PIN saved securely');
+        if (FOH.profileDialog && FOH.profileDialog.renderProfileBody) FOH.profileDialog.renderProfileBody();
+      },
+    });
+    row.append(setBtn);
+    if (active) {
+      const lockBtn = el('button', 'btn', ar ? '🔒 قفل الشاشة' : '🔒 Lock Screen');
+      lockBtn.type = 'button';
+      lockBtn.onclick = () => openPinPadModal({ mode: 'unlock', userKey: uKey, title: ar ? 'الشاشة مقفلة' : 'Screen Locked' });
+      const rmBtn = el('button', 'btn danger', ar ? 'إزالة الرمز' : 'Remove PIN');
+      rmBtn.type = 'button';
+      rmBtn.onclick = () => openPinPadModal({
+        mode: 'remove',
+        userKey: uKey,
+        onSuccess: () => {
+          FOH.edit.toast(ar ? 'تمت إزالة رمز PIN' : 'PIN removed');
+          if (FOH.profileDialog && FOH.profileDialog.renderProfileBody) FOH.profileDialog.renderProfileBody();
+        },
+      });
+      row.append(lockBtn, rmBtn);
+    }
+    card.append(head, row);
+    return card;
+  }
+
+  function syncLoginHelpers(ar) {
+    const form = $('loginForm');
+    if (form && !$('loginHelpNote')) {
+      const note = el('p', 'login-help-note');
+      note.id = 'loginHelpNote';
+      form.append(note);
+    }
+    if ($('loginHelpNote')) {
+      $('loginHelpNote').textContent = ar
+        ? 'نسيت كلمة المرور؟ تواصل مع المدير لإعادة التعيين.'
+        : 'Forgot your password? Contact your manager to reset it.';
+    }
+    const errBox = $('loginError');
+    if (sec() && sec().consumeLogoutNotice && sec().consumeLogoutNotice() && errBox) {
+      errBox.textContent = ar ? '✓ تم تسجيل الخروج من هذا الجهاز بأمان' : '✓ Signed out of this device safely';
+      errBox.classList.add('is-success');
+      errBox.hidden = false;
+    } else if (errBox) {
+      errBox.classList.remove('is-success');
+    }
+  }
+
+  FOH.accountSecurityUI = {
+    openPinPadModal, openLogoutConfirmModal, renderPasswordChangeBox, renderPinSecurityCard, syncLoginHelpers,
+  };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
 // --- js/domains/auth/profile-dialog-settings.js ---
 // foh-opening/js/domains/auth/profile-dialog-settings.js
 // Profile Dialog Settings & Identity Tab Component
@@ -22161,17 +23060,21 @@ body.dark {
   function renderIdentityForm(container, opts = {}) {
     const { session, staffRec, isMgr, ar } = opts;
     const secProf = el('section', 'prof-section');
-    secProf.append(el('h4', '', '👤 ' + (ar ? 'البيانات الشخصية وهوية الموظف في النظام (ERP Profile)' : 'Personal Identity & ERP Profile')));
+    secProf.append(el('h4', '', '👤 ' + (ar ? 'البيانات الشخصية وتغيير الاسم' : 'Personal Info & Display Name')));
 
     const rowContact = el('div', 'two');
-    const emailWrap = el('label', '', ar ? '📧 البريد الإلكتروني (Email)' : '📧 Email Address');
+    const emailWrap = el('label', '', ar ? '📧 البريد الإلكتروني' : '📧 Email Address');
     const emailIn = el('input', 'in');
+    emailIn.id = 'profEmailIn';
+    emailIn.name = 'email';
     emailIn.type = 'email';
     emailIn.value = session.email || staffRec.email || '';
     emailWrap.append(emailIn);
 
-    const phoneWrap = el('label', '', ar ? '📱 رقم الهاتف والواتساب (Phone / WhatsApp)' : '📱 Phone / WhatsApp');
+    const phoneWrap = el('label', '', ar ? '📱 رقم الهاتف والواتساب' : '📱 Phone / WhatsApp');
     const phoneIn = el('input', 'in');
+    phoneIn.id = 'profPhoneIn';
+    phoneIn.name = 'phone';
     phoneIn.type = 'tel';
     phoneIn.value = session.phone || staffRec.phone || '';
     phoneWrap.append(phoneIn);
@@ -22179,8 +23082,10 @@ body.dark {
 
     const nickWrap = el('label', '');
     nickWrap.style.cssText = 'display:block;margin-top:10px;';
-    nickWrap.innerHTML = '<b>🏷️ ' + (ar ? 'الاسم المستعار في الصالة (Floor Nickname):' : 'Floor Nickname:') + '</b>';
+    nickWrap.append(el('b', '', '🏷️ ' + (ar ? 'الاسم المستعار في الصالة:' : 'Floor Nickname:')));
     const nickIn = el('input', 'in');
+    nickIn.id = 'profNickIn';
+    nickIn.name = 'nickname';
     nickIn.value = session.nickname || staffRec.nickname || '';
     nickWrap.append(nickIn);
 
@@ -22193,12 +23098,16 @@ body.dark {
 
     const rowNames = el('div', 'two');
     rowNames.style.marginTop = '10px';
-    const fnWrap = el('label', '', ar ? 'الاسم الأول (Legal First Name)' : 'Legal First Name');
+    const fnWrap = el('label', '', ar ? 'الاسم الأول' : 'First Name');
     const fnIn = el('input', 'in');
+    fnIn.id = 'profFirstNameIn';
+    fnIn.name = 'firstName';
     fnIn.value = session.firstName || '';
     fnWrap.append(fnIn);
-    const lnWrap = el('label', '', ar ? 'اسم العائلة (Legal Last Name)' : 'Legal Last Name');
+    const lnWrap = el('label', '', ar ? 'اسم العائلة' : 'Last Name');
     const lnIn = el('input', 'in');
+    lnIn.id = 'profLastNameIn';
+    lnIn.name = 'lastName';
     lnIn.value = session.lastName || '';
     lnWrap.append(lnIn);
     rowNames.append(fnWrap, lnWrap);
@@ -22228,44 +23137,11 @@ body.dark {
   }
 
   function renderPasswordChangeBox(session) {
-    const passWrap = el('div', '');
-    passWrap.style.marginTop = '10px';
-    const passIn = el('input', 'in');
-    passIn.type = 'password';
-    passIn.placeholder = t('profNewPass');
-    const passBtn = el('button', 'btn', t('profUpdatePass'));
-    passBtn.type = 'button';
-    passBtn.style.cssText = 'margin-top:8px;width:100%;';
-    passBtn.addEventListener('click', async () => {
-      const np = passIn.value.trim();
-      if (np.length < 4) return;
-      if (!session || !session.accessToken) {
-        FOH.edit.toast(isAr() ? 'يتطلب تحديث كلمة المرور اتصالاً بحساب السحابة.' : 'Cloud session required to update password.');
-        return;
-      }
-      try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-          method: 'PUT',
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${session.accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ password: np }),
-        });
-        if (!res.ok) {
-          FOH.edit.toast(isAr() ? 'تعذر تحديث كلمة المرور. حاول لاحقاً.' : 'Failed to update password.');
-          return;
-        }
-        passIn.value = '';
-        FOH.edit.toast(t('profPassChanged'));
-      } catch (err) {
-        /* Network failure updating cloud password */
-        FOH.edit.toast(isAr() ? 'تعذر الاتصال بالخادم لتحديث كلمة المرور.' : 'Network error updating password.');
-      }
-    });
-    passWrap.append(passIn, passBtn);
-    return passWrap;
+    return FOH.accountSecurityUI ? FOH.accountSecurityUI.renderPasswordChangeBox(session) : el('div', '');
+  }
+
+  function renderPinSecurityCard(session) {
+    return FOH.accountSecurityUI ? FOH.accountSecurityUI.renderPinSecurityCard(session) : el('div', '');
   }
 
   // ---- Sub-Renderer 5B: System Preferences & Security ----
@@ -22316,19 +23192,22 @@ body.dark {
       FOH.pwa.renderInstallSection(secSet);
     }
 
-    secSet.append(renderPasswordChangeBox(session));
+    secSet.append(renderPasswordChangeBox(session), renderPinSecurityCard(session));
 
     const outBtn = el('button', 'btn danger', '🚪 ' + t('profLogout'));
     outBtn.type = 'button';
-    outBtn.style.cssText = 'width:100%;margin-top:8px;';
-    outBtn.addEventListener('click', async () => {
-      const cleared = FOH.sessionAuth && FOH.sessionAuth.clearSession
-        ? await FOH.sessionAuth.clearSession()
-        : true;
-      if (cleared === false) return;
-      $('profileSheet').close();
-      if (FOH.sessionAuth && FOH.sessionAuth.applyAuthUI) {
-        FOH.sessionAuth.applyAuthUI();
+    outBtn.style.cssText = 'width:100%;margin-top:10px;';
+    outBtn.addEventListener('click', () => {
+      const doLogout = async () => {
+        const cleared = FOH.sessionAuth && FOH.sessionAuth.clearSession ? await FOH.sessionAuth.clearSession() : true;
+        if (cleared === false) return;
+        if ($('profileSheet') && $('profileSheet').open) $('profileSheet').close();
+        if (FOH.sessionAuth && FOH.sessionAuth.applyAuthUI) FOH.sessionAuth.applyAuthUI();
+      };
+      if (FOH.accountSecurityUI && FOH.accountSecurityUI.openLogoutConfirmModal) {
+        FOH.accountSecurityUI.openLogoutConfirmModal({ session, onConfirm: doLogout });
+      } else {
+        void doLogout();
       }
     });
     secSet.append(outBtn);
@@ -22839,12 +23718,50 @@ body.dark {
     return out;
   }
 
-  // ---- Sub-Renderer 1: Hero Pass Card ----
+  // ---- Sub-Renderer 1: Hero Pass Card (Interactive Photo Upload + Badges) ----
   function renderProfileHero(container, opts = {}) {
     const { session, staffRec, hcMeta, ar } = opts;
-    const initials = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
+    const sec = FOH.accountSecurity;
     const hero = el('div', 'prof-hero');
-    const av = el('div', 'prof-avatar-lg', initials);
+    const avWrap = el('div', 'prof-avatar-wrap');
+    const av = el('button', 'prof-avatar-lg');
+    av.type = 'button';
+    av.setAttribute('aria-label', ar ? 'تغيير الصورة الشخصية' : 'Change profile photo');
+    if (sec && sec.applyAvatarToEl) sec.applyAvatarToEl(av, session);
+    else av.textContent = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
+    const cam = el('span', 'prof-avatar-cam', '📷');
+    const fileIn = el('input', 'sr-only');
+    fileIn.type = 'file';
+    fileIn.accept = 'image/*';
+    fileIn.id = 'profAvatarFile';
+    fileIn.name = 'avatarFile';
+    av.addEventListener('click', () => fileIn.click());
+    fileIn.addEventListener('change', async () => {
+      const file = fileIn.files && fileIn.files[0];
+      if (!file || !sec) return;
+      try {
+        const dataUrl = await sec.resizeAvatarFile(file);
+        sec.saveAvatar(session, dataUrl);
+        applyAuthUI();
+        renderProfileBody();
+        FOH.edit.toast(ar ? '✓ تم تحديث الصورة الشخصية' : '✓ Profile photo updated');
+      } catch (err) {
+        FOH.edit.toast((err && err.message) || (ar ? 'تعذر رفع الصورة' : 'Photo upload failed'));
+      }
+    });
+    avWrap.append(av, cam, fileIn);
+    if (sec && sec.getAvatar(session)) {
+      const rmBtn = el('button', 'prof-avatar-remove', ar ? 'إزالة الصورة' : 'Remove');
+      rmBtn.type = 'button';
+      rmBtn.addEventListener('click', () => {
+        sec.removeAvatar(session);
+        applyAuthUI();
+        renderProfileBody();
+        FOH.edit.toast(ar ? 'تمت إزالة الصورة' : 'Photo removed');
+      });
+      avWrap.append(rmBtn);
+    }
+
     const info = el('div', 'prof-hero-info');
     const curDisp = (session.firstName ? (session.firstName + ' ' + (session.lastName || '')).trim() : session.displayName) || 'Employee';
     const nickBadge = session.nickname || staffRec.nickname ? ' (' + (session.nickname || staffRec.nickname) + ')' : '';
@@ -22860,7 +23777,7 @@ body.dark {
       ...renderStatusBadges(staffRec, ar)
     );
     info.append(badges);
-    hero.append(av, info);
+    hero.append(avWrap, info);
     container.append(hero);
   }
 
@@ -24617,6 +25534,10 @@ body.dark {
   const STALE_MS = 7 * 86400000;
   const PERMANENT = [400, 403, 404, 409, 422];
   let flushing = null;
+  let inFlightOpId = null;
+  let retryTimer = null;
+  const syncChannel = typeof window !== 'undefined' && typeof document !== 'undefined' && typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('foh-outbox-sync') : null;
 
   const session = () => (FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null);
 
@@ -24637,11 +25558,13 @@ body.dark {
   }
 
   function writeList(key, list) {
-    if (!key) return;
+    if (!key) return false;
     try {
       localStorage.setItem(key, JSON.stringify(list));
+      return true;
     } catch (err) {
-      /* Quota exceeded: photos live in IndexedDB, so only metadata is at risk */
+      /* Quota exceeded: photos live in IndexedDB, signal caller that persistence failed */
+      return false;
     }
   }
 
@@ -24651,8 +25574,9 @@ body.dark {
   const loadQueue = () => readList(queueKey());
 
   function saveQueue(list) {
-    writeList(queueKey(), list);
+    const ok = writeList(queueKey(), list);
     updateOutboxBadge();
+    return ok;
   }
 
   function newOpId() {
@@ -24681,18 +25605,19 @@ body.dark {
       nextAttemptAt: 0,
     };
     queue.push(item);
-    saveQueue(queue);
-    return item;
+    return saveQueue(queue) ? item : null;
   }
 
-  // In-place coalescing (e.g. WhatsApp confirm upgrades a queued dispatch): returns true when an item changed.
+  // In-place coalescing only for unsent, non-in-flight ops; returns true when an item changed.
   function coalesceOp(predicate, updater) {
     const queue = loadQueue();
     for (let i = queue.length - 1; i >= 0; i--) {
       if (!predicate(queue[i])) continue;
-      queue[i] = Object.assign({}, queue[i], updater(queue[i]) || {}, { opId: queue[i].opId });
-      saveQueue(queue);
-      return true;
+      if (queue[i].opId === inFlightOpId || Number(queue[i].attempts || 0) > 0) return false;
+      const patch = updater(queue[i]) || {};
+      const nextOpId = patch.body && queue[i].attempts > 0 ? newOpId() : queue[i].opId;
+      queue[i] = Object.assign({}, queue[i], patch, { opId: nextOpId });
+      return saveQueue(queue);
     }
     return false;
   }
@@ -24733,7 +25658,20 @@ body.dark {
   }
 
   function backoffMs(attempts) {
-    return Math.min(300000, 2000 * Math.pow(2, Math.max(0, attempts - 1)));
+    const base = Math.min(300000, 2000 * Math.pow(2, Math.max(0, attempts - 1)));
+    return Math.round(base + Math.random() * Math.min(1000, base * 0.25));
+  }
+
+  function scheduleNextRetry(list) {
+    if (typeof clearTimeout === 'function') clearTimeout(retryTimer);
+    const soonest = list.reduce((min, it) => {
+      const at = Number(it.nextAttemptAt || 0);
+      return at > 0 && at < min ? at : min;
+    }, Infinity);
+    if (soonest < Infinity && typeof setTimeout === 'function') {
+      retryTimer = setTimeout(() => { flushOutbox(); }, Math.max(500, soonest - Date.now()));
+      if (retryTimer && typeof retryTimer.unref === 'function') retryTimer.unref();
+    }
   }
 
   function isPermanent(status) {
@@ -24770,11 +25708,14 @@ body.dark {
         continue;
       }
       let outcome = 'retry';
+      inFlightOpId = item.opId;
       try {
         outcome = await sendItem(item);
       } catch (err) {
         /* Unexpected send failure: keep the item and retry later */
         outcome = 'retry';
+      } finally {
+        inFlightOpId = null;
       }
       if (outcome === 'retry') {
         item.attempts = Number(item.attempts || 0) + 1;
@@ -24786,14 +25727,26 @@ body.dark {
     if (partition() !== startPartition) return;
     // Items enqueued while this pass was sending are kept after the unprocessed ones.
     const late = loadQueue().filter((q) => !startIds.has(q.opId));
-    saveQueue(remaining.concat(late));
+    const merged = remaining.concat(late);
+    saveQueue(merged);
+    scheduleNextRetry(merged);
+    if (syncChannel) {
+      try { syncChannel.postMessage({ type: 'outbox-updated', pending: merged.length }); } catch { /* Channel closed */ }
+    }
+  }
+
+  function withOutboxLock(fn) {
+    if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+      return navigator.locks.request('foh-outbox-flush', { mode: 'exclusive' }, fn);
+    }
+    return fn();
   }
 
   function flushOutbox() {
     if (flushing) return flushing;
     if (!loadQueue().length || !FOH.cloudSync || typeof FOH.cloudSync.apiRequest !== 'function') return Promise.resolve();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve();
-    flushing = runFlush().finally(() => {
+    flushing = withOutboxLock(runFlush).finally(() => {
       flushing = null;
       updateOutboxBadge();
     });
@@ -25394,15 +26347,23 @@ body.dark {
 
   async function apiCall(method, path, body, enqueueIfOffline = true) {
     const res = await apiRequest(method, path, body, { enqueueIfOffline });
+    if (!res.ok && !res.queued && res.status >= 400 && res.status < 500 && res.status !== 401 && FOH.edit && FOH.edit.toast) {
+      FOH.edit.toast((res.error && res.error.message) || `Sync error (${res.status})`);
+    }
     return res.ok ? res.data : null;
   }
 
   async function runBootstrap() {
+    const bootDate = S.date;
     const sheetType = getSheetType();
-    const query = '?date=' + encodeURIComponent(S.date) + '&sheet_type=' + encodeURIComponent(sheetType);
-    const res = await apiRequest('GET', '/v1/foh-opening/bootstrap' + query);
+    const query = '?date=' + encodeURIComponent(bootDate) + '&sheet_type=' + encodeURIComponent(sheetType);
+    const [res] = await Promise.all([
+      apiRequest('GET', '/v1/foh-opening/bootstrap' + query),
+      syncCloudStaffDirectory(null).catch(() => { /* Directory sync runs best-effort in parallel */ }),
+    ]);
     if (!res.ok || !res.data) return res;
-    await syncCloudStaffDirectory(res.data.today_roster);
+    if (S.date !== bootDate || getSheetType() !== sheetType) return res;
+    if (res.data.today_roster) await syncCloudStaffDirectory(res.data.today_roster);
     if (FOH.cloudHydrate && FOH.cloudHydrate.applyBootstrap) FOH.cloudHydrate.applyBootstrap(res.data, sheetType);
     else if (res.data.today_roster) applyTodayRosterToRun(res.data.today_roster);
     if (FOH.app && FOH.app.render) FOH.app.render();
@@ -25663,8 +26624,10 @@ body.dark {
       if (sess && !sess.isManager) S.view = 'mine';
       FOH.app.render();
       if (FOH.cloudRealtime && FOH.cloudRealtime.connect) FOH.cloudRealtime.connect();
-      if (FOH.cloudOutbox && FOH.cloudOutbox.flush) FOH.cloudOutbox.flush();
-      if (FOH.cloudSync && FOH.cloudSync.syncFromCloud) FOH.cloudSync.syncFromCloud();
+      const flushP = FOH.cloudOutbox && FOH.cloudOutbox.flush ? FOH.cloudOutbox.flush() : Promise.resolve();
+      Promise.resolve(flushP).finally(() => {
+        if (FOH.cloudSync && FOH.cloudSync.syncFromCloud) FOH.cloudSync.syncFromCloud();
+      });
     } catch (err) {
       $('loginError').textContent = (err && err.message) || t('loginInvalid');
       $('loginError').hidden = false;
@@ -26565,7 +27528,7 @@ body.dark {
     const rolePicks = (state.weekly_picks || []).filter((p) => p.week_start === weekStart && normalizeRoleCode(p.position_code) === positionCode);
     const swaps = (state.swap_requests || []).filter((r) => r.week_start === weekStart && normalizeRoleCode(r.position_code) === positionCode);
     const usedMonthlySwaps = (state.swap_requests || []).filter(
-      (r) => r.requester_employee_id === ctx.employeeId && String(r.created_at || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
+      (r) => r.requester_employee_id === ctx.employeeId && String(r.week_start || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
     ).length;
     const weekDates = datesInIsoWeek(weekStart).map((d) => d.date);
     const todayRoster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
@@ -26624,7 +27587,7 @@ body.dark {
       FOH.dayOff.saveDayOffList(legacy);
     }
     notifyCloud('POST', '/v1/foh-opening/schedule/weekly-picks', {
-      week_start: pick.week_start, position_code: pick.position_code, off_date: pick.off_date, shift_picks: pick.shift_picks,
+      week_start: pick.week_start, off_date: pick.off_date, shift_picks: pick.shift_picks,
     });
     return { ok: true, pick };
   }
@@ -26655,7 +27618,7 @@ body.dark {
     state.swap_requests = (state.swap_requests || []).concat([req]);
     saveMatrixState(state);
     notifyCloud('POST', '/v1/foh-opening/schedule/swaps', {
-      week_start: req.week_start, position_code: req.position_code, swap_mode: req.swap_mode,
+      week_start: req.week_start, swap_mode: req.swap_mode,
       requester_current_date: req.requester_current_date, target_requested_date: req.target_requested_date,
       target_employee_id: req.target_employee_id || undefined, target_employee_name: req.target_employee_name || undefined, reason: req.reason || undefined,
     });
@@ -28215,6 +29178,581 @@ body.dark {
 </script>
 
 <script>
+// --- js/domains/tasks/schedule-roster-export.js ---
+// foh-opening/js/domains/tasks/schedule-roster-export.js
+// Pure mobile schedule image renderer (Canvas JPG/PNG), WhatsApp text formatter, and Native Web Share helper.
+(function (FOH) {
+  'use strict';
+
+  const ROLE_ORDER = ['MANAGEMENT', 'CAPTAIN', 'BARTENDER', 'WAITER', 'HOSTESS', 'RUNNER', 'HOUSEKEEPING', 'KITCHEN'];
+  const ROLE_COLORS = {
+    MANAGEMENT: '#7c3aed', CAPTAIN: '#0284c7', BARTENDER: '#db2777', WAITER: '#059669',
+    HOSTESS: '#0d9488', RUNNER: '#d97706', HOUSEKEEPING: '#475569', KITCHEN: '#ea580c',
+  };
+  const ROLE_AR = {
+    MANAGEMENT: 'الإدارة', CAPTAIN: 'كابتن', BARTENDER: 'بارتندر', WAITER: 'نادل',
+    HOSTESS: 'استقبال', RUNNER: 'رانر', HOUSEKEEPING: 'نظافة', KITCHEN: 'المطبخ',
+  };
+  const DOW_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const DOW_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const FONT = '"Segoe UI", Tahoma, Arial, sans-serif';
+
+  const addDaysISO = (iso, delta) => {
+    const [y, m, d] = String(iso || '').split('-').map(Number);
+    return (!y || !m || !d) ? '' : new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
+  };
+
+  function formatHourCompact(hm) {
+    if (!hm) return '';
+    const [hStr, mStr] = String(hm).slice(0, 5).split(':');
+    const h = Number.parseInt(hStr, 10);
+    const m = Number.parseInt(mStr || '0', 10);
+    if (Number.isNaN(h)) return String(hm);
+    const period = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return m ? `${h12}:${String(m).padStart(2, '0')} ${period}` : `${h12} ${period}`;
+  }
+
+  function formatCompactLtrRange(start, end, fallbackName) {
+    if (start && end) {
+      const s = formatHourCompact(start);
+      const e = formatHourCompact(end);
+      return s.slice(-2) === e.slice(-2) ? `${s.slice(0, -3)} – ${e}` : `${s} – ${e}`;
+    }
+    return String(fallbackName || '—').replace(/\s*[-–—]\s*/g, ' – ').trim();
+  }
+
+  function classifyShiftCell({ kind, name, start, end, s1, e1, s2, e2 }) {
+    const lower = String(name || '').toLowerCase();
+    if (kind === 'vacation' || kind === 'leave' || /vacat|إجازة سنوية/.test(lower)) {
+      return { kind: 'vacation', label: 'Vacation', color: '#be123c', bg: '#ffe4e6' };
+    }
+    if (kind === 'comp_off' || /comp[\s-]?off/.test(lower)) {
+      return { kind: 'off', label: 'Comp-Off', color: '#b45309', bg: '#fef3c7' };
+    }
+    if (kind === 'off' || lower === 'off') {
+      return { kind: 'off', label: 'OFF', color: '#475569', bg: '#f1f5f9' };
+    }
+    if (kind === 'unassigned' || (!name && !start)) {
+      return { kind: 'empty', label: '—', color: '#94a3b8', bg: '#f8fafc' };
+    }
+    if (s1 && e1 && s2 && e2) {
+      return { kind: 'split', label: `${String(s1).slice(0, 5)}–${String(e1).slice(0, 5)} & ${String(s2).slice(0, 5)}–${String(e2).slice(0, 5)}`, color: '#6d28d9', bg: '#ede9fe' };
+    }
+    if (/split|مجز/.test(lower)) {
+      return { kind: 'split', label: '12:30–4:30 & 7:30–11:30', color: '#6d28d9', bg: '#ede9fe' };
+    }
+    const label = formatCompactLtrRange(start, end, name);
+    const hr = start ? Number.parseInt(String(start).slice(0, 2), 10) : 14;
+    if (hr >= 17) return { kind: 'work', label, color: '#047857', bg: '#d1fae5' };
+    if (hr >= 15) return { kind: 'work', label, color: '#b45309', bg: '#fef3c7' };
+    return { kind: 'work', label, color: '#0369a1', bg: '#e0f2fe' };
+  }
+
+  function rowsFromCloudWeek(cloudWeek, weekDates) {
+    const presetById = new Map((cloudWeek.presets || []).map((p) => [p.id, p]));
+    const posById = new Map((cloudWeek.positions || []).map((p) => [p.id, p]));
+    const cellMap = new Map((cloudWeek.assignments || []).map((a) => [`${a.employee_id}|${a.business_date}`, a]));
+    return (cloudWeek.employees || []).map((emp) => {
+      const posObj = emp.position_id ? posById.get(emp.position_id) : null;
+      const roleCode = String((posObj && (posObj.code || posObj.name)) || emp.position_code || 'WAITER').toUpperCase();
+      const cells = {};
+      weekDates.forEach((dt) => {
+        const a = cellMap.get(`${emp.id}|${dt}`);
+        if (!a) { cells[dt] = classifyShiftCell({ kind: 'unassigned' }); return; }
+        const p = a.preset_id ? presetById.get(a.preset_id) : null;
+        cells[dt] = classifyShiftCell({
+          kind: (p && p.kind) || 'work',
+          name: (p && p.name) || '',
+          start: (p && p.start_time) || a.custom_start,
+          end: (p && p.end_time) || a.custom_end,
+          s1: (p && p.split_first_start) || (a.custom_start_2 ? a.custom_start : null),
+          e1: (p && p.split_first_end) || (a.custom_start_2 ? a.custom_end : null),
+          s2: (p && p.split_second_start) || a.custom_start_2 || null,
+          e2: (p && p.split_second_end) || a.custom_end_2 || null,
+        });
+      });
+      return { id: emp.id, name: emp.display_name || emp.name || emp.id, roleCode, cells };
+    });
+  }
+
+  function rowsFromLocalRoster(rosterData, weekDates) {
+    return (rosterData && Array.isArray(rosterData.staffRows) ? rosterData.staffRows : []).map((emp) => {
+      const cells = {};
+      weekDates.forEach((dt) => {
+        const c = (emp.days && emp.days[dt]) || { kind: 'unassigned' };
+        cells[dt] = classifyShiftCell({
+          kind: c.kind === 'shift' ? 'work' : c.kind,
+          name: c.label || c.shortLabel || '',
+          start: c.start || null,
+          end: c.end || null,
+        });
+      });
+      return { id: emp.employee_id || emp.id, name: emp.staff_name || emp.name || emp.employee_id, roleCode: String(emp.position_code || 'WAITER').toUpperCase(), cells };
+    });
+  }
+
+  function normalizeRosterForExport({ rosterData, cloudWeek, activeRole = 'ALL', branchName, ar = true }) {
+    const isCloud = Boolean(cloudWeek && cloudWeek.week_start && Array.isArray(cloudWeek.employees));
+    const weekStart = isCloud ? cloudWeek.week_start : ((rosterData && rosterData.weekStart) || new Date().toISOString().slice(0, 10));
+    const weekDates = (!isCloud && rosterData && Array.isArray(rosterData.weekDates) && rosterData.weekDates.length === 7)
+      ? rosterData.weekDates
+      : Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i));
+
+    const rawRows = isCloud ? rowsFromCloudWeek(cloudWeek, weekDates) : rowsFromLocalRoster(rosterData, weekDates);
+    const rows = (activeRole && activeRole !== 'ALL')
+      ? rawRows.filter((r) => r.roleCode === String(activeRole).toUpperCase())
+      : rawRows;
+
+    rows.sort((a, b) => {
+      const ai = ROLE_ORDER.indexOf(a.roleCode);
+      const bi = ROLE_ORDER.indexOf(b.roleCode);
+      return ai !== bi ? (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) : String(a.name).localeCompare(String(b.name));
+    });
+
+    const dailyStats = {};
+    weekDates.forEach((dt) => {
+      let onDuty = 0;
+      let off = 0;
+      rows.forEach((r) => {
+        const k = r.cells[dt] && r.cells[dt].kind;
+        if (k === 'work' || k === 'split') onDuty += 1;
+        else if (k === 'off') off += 1;
+      });
+      dailyStats[dt] = { onDuty, off };
+    });
+
+    return { source: isCloud ? 'cloud' : 'local', branchName: branchName || 'OpsFlow · CEEN', weekStart, weekEnd: weekDates[6] || weekStart, weekDates, activeRole: activeRole || 'ALL', ar: Boolean(ar), rows, dailyStats };
+  }
+
+  function computeRosterExportLayout(model) {
+    const pad = 32;
+    const headerH = 92;
+    const colHeadH = 54;
+    const rowH = 50;
+    const footerH = 52;
+    const width = 1600;
+    const roleW = 148;
+    const nameW = 240;
+    const dayW = Math.floor((width - pad * 2 - roleW - nameW) / 7);
+    const tableW = roleW + nameW + dayW * 7;
+    const height = Math.max(540, pad * 2 + headerH + colHeadH + Math.max(1, model.rows.length) * rowH + footerH);
+    return { width, height, pad, headerH, colHeadH, rowH, footerH, roleW, nameW, dayW, tableW };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+    ctx.closePath();
+  }
+
+  function drawHeaderAndColumns(ctx, model, L) {
+    roundRect(ctx, L.pad, L.pad, L.tableW, L.headerH - 12, 14);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(model.ar ? `${model.branchName} — جدول دوام الفريق` : `${model.branchName} — Weekly Duty Roster`, L.pad + 24, L.pad + 30);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 17px ${FONT}`;
+    ctx.fillText(`${model.weekStart}  →  ${model.weekEnd}   ·   ${model.rows.length} ${model.ar ? 'موظف' : 'Staff'}`, L.pad + 24, L.pad + 60);
+
+    const headY = L.pad + L.headerH;
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(L.pad, headY, L.tableW, L.colHeadH);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(L.pad, headY, L.tableW, L.colHeadH);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `700 15px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(model.ar ? 'المنصب' : 'ROLE', L.pad + L.roleW / 2, headY + L.colHeadH / 2);
+    ctx.fillText(model.ar ? 'الموظف' : 'EMPLOYEE', L.pad + L.roleW + L.nameW / 2, headY + L.colHeadH / 2);
+
+    model.weekDates.forEach((dt, idx) => {
+      const cx = L.pad + L.roleW + L.nameW + idx * L.dayW;
+      const [y, m, d] = dt.split('-').map(Number);
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      ctx.strokeRect(cx, headY, L.dayW, L.colHeadH);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 15px ${FONT}`;
+      ctx.fillText(model.ar ? DOW_AR[dow] : DOW_EN[dow], cx + L.dayW / 2, headY + 19);
+      ctx.fillStyle = '#475569';
+      ctx.font = `600 13px ${FONT}`;
+      ctx.fillText(`${d}/${m}`, cx + L.dayW / 2, headY + 39);
+    });
+  }
+
+  function renderRosterCanvas(model) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const L = computeRosterExportLayout(model);
+    const canvas = document.createElement('canvas');
+    canvas.width = L.width;
+    canvas.height = L.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, L.width, L.height);
+    drawHeaderAndColumns(ctx, model, L);
+
+    const bodyY = L.pad + L.headerH + L.colHeadH;
+    model.rows.forEach((row, rIdx) => {
+      const ry = bodyY + rIdx * L.rowH;
+      ctx.fillStyle = rIdx % 2 === 0 ? '#ffffff' : '#f8fafc';
+      ctx.fillRect(L.pad, ry, L.tableW, L.rowH);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.strokeRect(L.pad, ry, L.tableW, L.rowH);
+
+      ctx.fillStyle = ROLE_COLORS[row.roleCode] || '#0284c7';
+      ctx.fillRect(L.pad, ry, 6, L.rowH);
+      ctx.font = `700 13px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(model.ar ? (ROLE_AR[row.roleCode] || row.roleCode) : row.roleCode, L.pad + L.roleW / 2 + 2, ry + L.rowH / 2);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 16px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(String(row.name || '').slice(0, 22), L.pad + L.roleW + 14, ry + L.rowH / 2);
+
+      model.weekDates.forEach((dt, idx) => {
+        const cx = L.pad + L.roleW + L.nameW + idx * L.dayW;
+        const cell = row.cells[dt] || { kind: 'empty', label: '—', color: '#94a3b8', bg: '#f8fafc' };
+        roundRect(ctx, cx + 5, ry + 6, L.dayW - 10, L.rowH - 12, 8);
+        ctx.fillStyle = cell.bg;
+        ctx.fill();
+        ctx.strokeStyle = cell.kind === 'empty' ? '#e2e8f0' : `${cell.color}55`;
+        ctx.stroke();
+        ctx.fillStyle = cell.color;
+        ctx.font = cell.kind === 'split' ? `700 12px ${FONT}` : `700 14px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(cell.label, cx + L.dayW / 2, ry + L.rowH / 2);
+      });
+    });
+
+    const footY = bodyY + Math.max(1, model.rows.length) * L.rowH;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(L.pad, footY, L.tableW, L.footerH);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = `700 15px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(model.ar ? '👥 المناوبون يومياً' : '👥 ON-DUTY HEADCOUNT', L.pad + 18, footY + L.footerH / 2);
+    model.weekDates.forEach((dt, idx) => {
+      const cx = L.pad + L.roleW + L.nameW + idx * L.dayW;
+      const st = model.dailyStats[dt] || { onDuty: 0, off: 0 };
+      ctx.fillStyle = '#34d399';
+      ctx.textAlign = 'center';
+      ctx.fillText(model.ar ? `مناوب ${st.onDuty} · إجازة ${st.off}` : `${st.onDuty} On · ${st.off} Off`, cx + L.dayW / 2, footY + L.footerH / 2);
+    });
+    return canvas;
+  }
+
+  function renderRosterBlob(model, mimeType = 'image/jpeg', quality = 0.94) {
+    return new Promise((resolve, reject) => {
+      const canvas = renderRosterCanvas(model);
+      if (!canvas || typeof canvas.toBlob !== 'function') { reject(new Error('Canvas unavailable')); return; }
+      const fileName = `OpsFlow-Roster-${model.weekStart}.${mimeType === 'image/png' ? 'png' : 'jpg'}`;
+      canvas.toBlob((blob) => {
+        if (!blob) { reject(new Error('Image encode failed')); return; }
+        const file = typeof File === 'function' ? new File([blob], fileName, { type: mimeType }) : blob;
+        resolve({ blob, file, fileName });
+      }, mimeType, quality);
+    });
+  }
+
+  function buildWhatsAppRosterText(model, ar = true) {
+    const lines = [
+      ar ? `📅 *جدول دوام الفريق (${model.weekStart} — ${model.weekEnd})*\n👥 العدد: ${model.rows.length} موظف`
+        : `📅 *Weekly Duty Roster (${model.weekStart} — ${model.weekEnd})*\n👥 Staff: ${model.rows.length}`,
+      '',
+    ];
+    let lastRole = '';
+    model.rows.forEach((row) => {
+      if (row.roleCode !== lastRole) {
+        lastRole = row.roleCode;
+        lines.push(`*— ${ar ? (ROLE_AR[row.roleCode] || row.roleCode) : row.roleCode} —*`);
+      }
+      const days = model.weekDates.map((dt) => {
+        const [y, m, d] = dt.split('-').map(Number);
+        const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        return `${ar ? DOW_AR[dow] : DOW_EN[dow]}: ${(row.cells[dt] && row.cells[dt].label) || '—'}`;
+      }).join(' | ');
+      lines.push(`• *${row.name}*: ${days}`);
+    });
+    return lines.join('\n');
+  }
+
+  const buildWhatsAppShareUrl = (text) => `https://wa.me/?text=${encodeURIComponent(String(text || ''))}`;
+
+  function downloadRosterFile(file, fileName) {
+    if (typeof document === 'undefined' || typeof URL === 'undefined') return false;
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || (file && file.name) || 'OpsFlow-Roster.jpg';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  }
+
+  async function shareRosterImage({ file, pngBlob, title, text, ar = true, nav = typeof navigator !== 'undefined' ? navigator : null }) {
+    if (nav && typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], title: title || 'OpsFlow Roster', text: text || '' });
+        return { ok: true, mode: 'native-share', message: ar ? 'تم إرسال الصورة إلى شاشة المشاركة (واتساب) ✓' : 'Image sent to share sheet ✓' };
+      } catch (err) {
+        if (err && err.name === 'AbortError') return { ok: false, mode: 'cancelled', message: ar ? 'تم إلغاء المشاركة.' : 'Sharing cancelled.' };
+      }
+    }
+    if (pngBlob && nav && nav.clipboard && typeof nav.clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+      try {
+        await nav.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+        return { ok: true, mode: 'clipboard', message: ar ? 'تم نسخ صورة الجدول — الصقها مباشرة في واتساب ✓' : 'Roster image copied — paste directly in WhatsApp ✓' };
+      } catch {
+        /* Fallback to file download if clipboard image write is blocked */
+      }
+    }
+    downloadRosterFile(file, file && file.name);
+    return { ok: true, mode: 'download', message: ar ? 'تم حفظ صورة الجدول JPG — أرفقها مباشرة في واتساب ✓' : 'Saved JPG image — attach it in WhatsApp ✓' };
+  }
+
+  FOH.scheduleRosterExport = {
+    normalizeRosterForExport, computeRosterExportLayout, renderRosterCanvas, renderRosterBlob,
+    buildWhatsAppRosterText, buildWhatsAppShareUrl, shareRosterImage, downloadRosterFile,
+  };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
+// --- js/domains/tasks/schedule-roster-export-ui.js ---
+// foh-opening/js/domains/tasks/schedule-roster-export-ui.js
+// Mobile Bottom-Sheet Schedule Image Preview & Direct WhatsApp Share UI (iOS Safari + Android Chrome PWA).
+(function (FOH) {
+  'use strict';
+
+  const { el } = FOH.view;
+  const exp = () => FOH.scheduleRosterExport;
+  const toast = (m) => { if (FOH.edit && FOH.edit.toast) FOH.edit.toast(m); };
+
+  let activeObjectUrl = null;
+
+  function revokePreviewUrl() {
+    if (activeObjectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(activeObjectUrl);
+    }
+    activeObjectUrl = null;
+  }
+
+  function ensureExportDialog() {
+    if (typeof document === 'undefined' || !document.body) return null;
+    let dlg = document.getElementById('rosterExportSheet');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'rosterExportSheet';
+      dlg.className = 'sheet roster-export-sheet';
+      dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.close) dlg.close(); });
+      dlg.addEventListener('close', revokePreviewUrl);
+      document.body.append(dlg);
+    }
+    return dlg;
+  }
+
+  function resolveBranchName() {
+    const sess = FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null;
+    return (sess && (sess.branchName || sess.tenantName)) || 'OpsFlow · CEEN';
+  }
+
+  async function tryFetchLiveCloudWeek(weekStart) {
+    if (!FOH.dutyRosterClient || typeof FOH.dutyRosterClient.fetchWeek !== 'function') return null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+    try {
+      const res = await FOH.dutyRosterClient.fetchWeek(weekStart);
+      if (res && res.ok && res.data && Array.isArray(res.data.employees) && res.data.employees.length) {
+        return res.data;
+      }
+    } catch {
+      /* Offline or demo mode — fall back cleanly to local rosterData */
+    }
+    return null;
+  }
+
+  function buildScopeBar({ activeRole, useAllTeam, ar, onToggle }) {
+    if (!activeRole || activeRole === 'ALL') return null;
+    const bar = el('div', 'roster-export-scope-bar');
+    const allBtn = el('button', 'date-chip' + (useAllTeam ? ' on' : ''), ar ? '👥 كل الفريق' : '👥 All Team');
+    allBtn.type = 'button';
+    allBtn.addEventListener('click', () => onToggle(true));
+    const roleBtn = el('button', 'date-chip' + (!useAllTeam ? ' on' : ''), ar ? `🎯 قسم ${activeRole} فقط` : `🎯 ${activeRole} Only`);
+    roleBtn.type = 'button';
+    roleBtn.addEventListener('click', () => onToggle(false));
+    bar.append(allBtn, roleBtn);
+    return bar;
+  }
+
+  function openExportSheet({ rosterData, cloudWeek = null, activeRole = 'ALL', ar = true }) {
+    const dlg = ensureExportDialog();
+    if (!dlg || !exp()) return null;
+
+    const sheetState = {
+      cloudWeek,
+      useAllTeam: true,
+      jpgFile: null,
+      pngBlob: null,
+      model: null,
+      busy: false,
+    };
+
+    const weekStart = (cloudWeek && cloudWeek.week_start) || (rosterData && rosterData.weekStart) || new Date().toISOString().slice(0, 10);
+
+    async function renderBody(statusText) {
+      revokePreviewUrl();
+      const roleFilter = sheetState.useAllTeam ? 'ALL' : activeRole;
+      const model = exp().normalizeRosterForExport({
+        rosterData,
+        cloudWeek: sheetState.cloudWeek,
+        activeRole: roleFilter,
+        branchName: resolveBranchName(),
+        ar,
+      });
+      sheetState.model = model;
+
+      dlg.replaceChildren();
+      dlg.dir = ar ? 'rtl' : 'ltr';
+
+      const head = el('div', 'roster-export-head');
+      const titleWrap = el('div', 'roster-export-title-wrap');
+      titleWrap.append(
+        el('h3', 'roster-export-heading', ar ? '📤 تصدير ومشاركة الجدول للواتساب' : '📤 Export & Share Roster'),
+        el('div', 'roster-export-sub', `${model.weekStart} — ${model.weekEnd} · ${model.rows.length} ${ar ? 'موظف' : 'staff'}`),
+      );
+      const closeBtn = el('button', 'btn tiny ghost', '✕');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', ar ? 'إغلاق' : 'Close');
+      closeBtn.addEventListener('click', () => dlg.close && dlg.close());
+      head.append(titleWrap, closeBtn);
+
+      const metaRow = el('div', 'roster-export-meta-row');
+      const srcBadge = el('span', 'dayoff-badge ' + (model.source === 'cloud' ? 'approved' : ''),
+        model.source === 'cloud'
+          ? (ar ? '☁️ نسخة السحابة الحية' : '☁️ Live Cloud Roster')
+          : (ar ? '📱 جدول الفريق المحلي' : '📱 Local Team Roster'));
+      const syncBtn = el('button', 'btn tiny ghost', ar ? '🔄 سحب آخر نسخة من السحابة' : '🔄 Pull Latest from Cloud');
+      syncBtn.type = 'button';
+      syncBtn.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        const fresh = await tryFetchLiveCloudWeek(weekStart);
+        if (fresh) {
+          sheetState.cloudWeek = fresh;
+          toast(ar ? 'تم تحديث الجدول من السحابة ✓' : 'Pulled latest cloud roster ✓');
+          await renderBody();
+        } else {
+          syncBtn.disabled = false;
+          toast(ar ? 'لا يوجد اتصال سحابي حالياً — يتم عرض النسخة المحلية' : 'Cloud unavailable — showing local roster');
+        }
+      });
+      metaRow.append(srcBadge, syncBtn);
+
+      const scopeBar = buildScopeBar({
+        activeRole,
+        useAllTeam: sheetState.useAllTeam,
+        ar,
+        onToggle: (all) => { sheetState.useAllTeam = all; void renderBody(); },
+      });
+
+      const previewWrap = el('div', 'roster-export-preview-wrap');
+      const statusEl = el('div', 'roster-export-status', statusText || (ar ? '⏳ جاري تجهيز صورة الجدول...' : '⏳ Rendering schedule image...'));
+      previewWrap.append(statusEl);
+
+      const actionsCol = el('div', 'roster-export-actions-col');
+      const shareBtn = el('button', 'btn btn-whatsapp-primary', ar ? '📤 شير الصورة مباشرة على واتساب' : '📤 Share Image to WhatsApp');
+      shareBtn.type = 'button';
+      shareBtn.disabled = true;
+
+      const secondaryRow = el('div', 'roster-export-secondary-row');
+      const saveBtn = el('button', 'btn roster-export-sec-btn', ar ? '💾 حفظ الصورة (JPG)' : '💾 Save Image (JPG)');
+      saveBtn.type = 'button';
+      saveBtn.disabled = true;
+
+      const textBtn = el('button', 'btn roster-export-sec-btn', ar ? '💬 إرسال ملخص نصي' : '💬 WhatsApp Text');
+      textBtn.type = 'button';
+      textBtn.addEventListener('click', async () => {
+        const txt = exp().buildWhatsAppRosterText(model, ar);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(txt); } catch { /* Ignore clipboard permission block */ }
+        }
+        window.open(exp().buildWhatsAppShareUrl(txt), '_blank', 'noopener,noreferrer');
+        toast(ar ? 'تم فتح واتساب مع ملخص الجدول ✓' : 'Opened WhatsApp with schedule summary ✓');
+      });
+
+      secondaryRow.append(saveBtn, textBtn);
+      actionsCol.append(shareBtn, secondaryRow);
+
+      dlg.append(head, metaRow);
+      if (scopeBar) dlg.append(scopeBar);
+      dlg.append(previewWrap, actionsCol);
+
+      try {
+        const jpgRes = await exp().renderRosterBlob(model, 'image/jpeg', 0.94);
+        const pngRes = await exp().renderRosterBlob(model, 'image/png', 1.0);
+        sheetState.jpgFile = jpgRes.file;
+        sheetState.pngBlob = pngRes.blob;
+        activeObjectUrl = URL.createObjectURL(jpgRes.blob);
+
+        const img = document.createElement('img');
+        img.className = 'roster-export-img';
+        img.src = activeObjectUrl;
+        img.alt = ar ? 'معاينة صورة جدول الدوام' : 'Weekly roster preview image';
+        previewWrap.replaceChildren(img);
+
+        shareBtn.disabled = false;
+        saveBtn.disabled = false;
+        shareBtn.addEventListener('click', async () => {
+          if (sheetState.busy) return;
+          sheetState.busy = true;
+          shareBtn.disabled = true;
+          const res = await exp().shareRosterImage({
+            file: sheetState.jpgFile,
+            pngBlob: sheetState.pngBlob,
+            title: ar ? `جدول دوام الفريق (${model.weekStart})` : `Weekly Roster (${model.weekStart})`,
+            text: ar ? `جدول دوام الأسبوع ${model.weekStart} — ${model.weekEnd}` : `Weekly schedule ${model.weekStart} — ${model.weekEnd}`,
+            ar,
+          });
+          sheetState.busy = false;
+          shareBtn.disabled = false;
+          toast(res.message);
+        });
+        saveBtn.addEventListener('click', () => {
+          exp().downloadRosterFile(sheetState.jpgFile, jpgRes.fileName);
+          toast(ar ? 'تم حفظ صورة الجدول JPG ✓' : 'Saved JPG roster image ✓');
+        });
+      } catch {
+        statusEl.textContent = ar ? 'تعذر إنشاء الصورة على هذا الجهاز — يمكنك استخدام الملخص النصي.' : 'Could not render image — use WhatsApp Text summary.';
+      }
+    }
+
+    if (dlg.showModal) dlg.showModal();
+    void renderBody().then(async () => {
+      if (!sheetState.cloudWeek) {
+        const fresh = await tryFetchLiveCloudWeek(weekStart);
+        if (fresh && dlg.open) {
+          sheetState.cloudWeek = fresh;
+          await renderBody();
+        }
+      }
+    });
+    return dlg;
+  }
+
+  FOH.scheduleRosterExportUi = { openExportSheet };
+})(window.FOH = window.FOH || {});
+
+</script>
+
+<script>
 // --- js/domains/tasks/schedule-roster-builder-ui.js ---
 // foh-opening/js/domains/tasks/schedule-roster-builder-ui.js
 // Desktop-independent Mobile Cloud Roster Builder (Copy Last Week, Tap-Cell Picker, 409 Recovery & Publish Preview).
@@ -28449,6 +29987,12 @@ body.dark {
     pubBtn.type = 'button';
     pubBtn.addEventListener('click', () => openPublishPreviewModal({ weekStart: state.weekStart, onPublished: () => loadAndRender(root) }));
     bar.append(prev, el('strong', '', state.weekStart), next, copyBtn, pubBtn);
+    if (state.weekData && FOH.scheduleRosterExportUi && typeof FOH.scheduleRosterExportUi.openExportSheet === 'function') {
+      const waBtn = el('button', 'btn tiny mgr-export-trigger-btn', pick('📤 WhatsApp', '📤 صورة واتساب'));
+      waBtn.type = 'button';
+      waBtn.addEventListener('click', () => FOH.scheduleRosterExportUi.openExportSheet({ cloudWeek: state.weekData, activeRole: 'ALL', ar: isAr() }));
+      bar.append(waBtn);
+    }
     root.append(bar, renderRecoveryBanner(root));
 
     if (state.loading) { root.append(el('div', 'muted', pick('⏳ Loading cloud roster...', '⏳ جاري تحميل الجدول السحابي...'))); return; }
@@ -28497,6 +30041,10 @@ body.dark {
   const store = () => FOH.scheduleMatrixStore;
   const helper = () => FOH.scheduleHelpers;
   const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
+  const CLUSTER_AR = {
+    ALL: 'الكل', CAPTAIN: 'كابتن', WAITER: 'نادل',
+    BARTENDER: 'بارتندر', HOSTESS: 'مضيفة', MANAGEMENT: 'الإدارة',
+  };
 
   let activeWeek = null;
   let activeDate = null;
@@ -28542,25 +30090,37 @@ body.dark {
       btn.addEventListener('click', (e) => { e.stopPropagation(); viewMode = m; onRerender(); });
       modeSwitch.append(btn);
     });
+    if (FOH.scheduleRosterExportUi && typeof FOH.scheduleRosterExportUi.openExportSheet === 'function') {
+      const waBtn = el('button', 'mgr-mode-btn mgr-export-trigger-btn', ar ? '📤 واتساب' : '📤 Share');
+      waBtn.type = 'button';
+      waBtn.title = ar ? 'تصدير ومشاركة صورة الجدول على واتساب' : 'Export & Share Roster Image to WhatsApp';
+      waBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        FOH.scheduleRosterExportUi.openExportSheet({ rosterData, activeRole, ar });
+      });
+      modeSwitch.append(waBtn);
+    }
     titleRow.append(el('h4', 'emp-week-title', ar ? '📋 جدول دوام الفريق' : '📋 Team Duty Roster'), modeSwitch);
 
     const nav = el('div', 'emp-week-nav');
-    const prevBtn = el('button', 'emp-week-nav-btn', '‹');
+    const prevBtn = el('button', 'emp-week-nav-btn', ar ? '›' : '‹');
     prevBtn.type = 'button';
     prevBtn.dataset.dir = 'prev';
+    if (prevBtn.setAttribute) prevBtn.setAttribute('aria-label', ar ? 'الأسبوع السابق' : 'Previous week');
     prevBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, -7); activeDate = null; onRerender(); });
     const endDate = rosterData.weekDates[rosterData.weekDates.length - 1] || rosterData.weekStart;
     const rangeSpan = el('span', 'emp-week-range', `${rosterData.weekStart} — ${endDate}`);
     rangeSpan.dir = 'ltr';
-    const nextBtn = el('button', 'emp-week-nav-btn', '›');
+    const nextBtn = el('button', 'emp-week-nav-btn', ar ? '‹' : '›');
     nextBtn.type = 'button';
     nextBtn.dataset.dir = 'next';
+    if (nextBtn.setAttribute) nextBtn.setAttribute('aria-label', ar ? 'الأسبوع التالي' : 'Next week');
     nextBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, 7); activeDate = null; onRerender(); });
     nav.append(prevBtn, rangeSpan, nextBtn);
 
     const roleBar = el('div', 'dow-quick-pills');
     CLUSTERS.forEach((r) => {
-      const b = el('button', 'date-chip' + (activeRole === r ? ' on' : ''), r === 'ALL' ? (ar ? 'الكل' : 'All') : r);
+      const b = el('button', 'date-chip' + (activeRole === r ? ' on' : ''), ar ? (CLUSTER_AR[r] || r) : (r === 'ALL' ? 'All' : r));
       b.type = 'button';
       b.addEventListener('click', (e) => { e.stopPropagation(); activeRole = r; onRerender(); });
       roleBar.append(b);
@@ -32661,7 +34221,7 @@ body.dark {
     if (!payload) return;
     if (FOH.cloudOutbox && FOH.cloudOutbox.enqueue) {
       FOH.cloudOutbox.enqueue({ opId: opId || payload.dispatch_id, method: 'POST', path: '/v1/foh-opening/orders/dispatches', body: payload });
-      if (FOH.cloudOutbox.flushOutbox) FOH.cloudOutbox.flushOutbox();
+      if (FOH.cloudOutbox.flush) FOH.cloudOutbox.flush();
     } else if (FOH.cloudSync && FOH.cloudSync.apiCall) {
       FOH.cloudSync.apiCall('POST', '/v1/foh-opening/orders/dispatches', payload);
     }
@@ -32718,8 +34278,8 @@ body.dark {
         (op) => ({ body: Object.assign({}, op.body, { status }) })
       );
     }
-    if (coalesced && FOH.cloudOutbox.flushOutbox) {
-      FOH.cloudOutbox.flushOutbox();
+    if (coalesced && FOH.cloudOutbox.flush) {
+      FOH.cloudOutbox.flush();
     } else if (!coalesced && pending.payload) {
       queueDispatchRecord(Object.assign({}, pending.payload, { status }), `${pending.dispatchId}:${status}`);
     }
@@ -35521,9 +37081,10 @@ body.dark {
     info.style.flex = '1';
     const secObj = S.tpl.sections.find((s) => s.id === sg.sectionId) || S.tpl.sections[0];
     const secTitle = secObj ? FOH.view.sectionName(secObj) : '';
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     info.innerHTML =
-      '<b>' + (sg.kind === 'add' ? '➕ ' : '✏️ ') + (ar ? sg.textAr || sg.text : sg.text || sg.textAr) + '</b>' +
-      '<small style="display:block;color:var(--ink2);margin-top:2px;">👤 ' + sg.by + ' · 📂 ' + secTitle + ' · 🕒 ' + sg.at + (sg.note ? ' · 💬 ' + sg.note : '') + '</small>';
+      '<b>' + (sg.kind === 'add' ? '➕ ' : '✏️ ') + esc(ar ? sg.textAr || sg.text : sg.text || sg.textAr) + '</b>' +
+      '<small style="display:block;color:var(--ink2);margin-top:2px;">👤 ' + esc(sg.by) + ' · 📂 ' + esc(secTitle) + ' · 🕒 ' + esc(sg.at) + (sg.note ? ' · 💬 ' + esc(sg.note) : '') + '</small>';
 
     const btns = el('div', 'gov-actions');
     const appBtn = el('button', 'gov-btn primary', ar ? '✓ موافقة وإضافة للقائمة' : '✓ Approve & Add');
@@ -35762,24 +37323,38 @@ body.dark {
   function getLeadershipRole(sessionOpt) {
     const sess = sessionOpt || getSession();
     if (!sess) return null;
-    const cfg = loadOpsConfig();
-    const uname = String(sess.username || '').toLowerCase().trim();
-    const localLead = uname && cfg.staffLeadershipRoles ? cfg.staffLeadershipRoles[uname] : '';
-    // Manager-tier roles need a verified session; the device-local map can only assign floor leadership.
-    if (!sess.isManager && localLead && LEADERSHIP_ROLES.includes(localLead) && !['manager', 'assistant_manager'].includes(localLead)) {
-      return localLead;
-    }
-    // Verified session facts only (membership role / server position); no username or local-role grants.
+    // Verified session facts only (membership role / server position / capabilities).
     if (sess.isManager) return 'manager';
     if (sess.isAssistantManager || sess.roleCode === 'assistant_manager') return 'assistant_manager';
     if (sess.isSupervisor || sess.roleCode === 'supervisor') return 'supervisor';
+    const caps = serverCapabilities(sess);
+    if (caps) {
+      if (caps.manage_roster || caps.manage_checklist) return 'manager';
+      if (caps.signoff_shift) return 'supervisor';
+      return isCaptainSession(sess) ? 'captain' : null;
+    }
+    const cfg = loadOpsConfig();
+    const uname = String(sess.username || '').toLowerCase().trim();
+    const localLead = uname && cfg.staffLeadershipRoles ? cfg.staffLeadershipRoles[uname] : '';
+    // Legacy offline fallback only (when server capabilities have not been hydrated).
+    if (localLead && LEADERSHIP_ROLES.includes(localLead) && !['manager', 'assistant_manager'].includes(localLead)) {
+      return localLead;
+    }
     if (isCaptainSession(sess)) return 'captain';
     return null;
   }
 
   function hasLeadershipPerm(permKey, sessionOpt) {
-    const role = getLeadershipRole(sessionOpt);
+    const sess = sessionOpt || getSession();
+    const role = getLeadershipRole(sess);
     if (!role) return false;
+    const caps = serverCapabilities(sess);
+    if (caps) {
+      if (permKey === 'canApproveInventory') return Boolean(caps.manage_inventory || sess.isManager);
+      if (permKey === 'canApproveSchedule') return Boolean(caps.manage_roster || caps.signoff_shift || sess.isManager);
+      if (permKey === 'canManageLiveAttendance' || permKey === 'canExecuteQuickSwitch') return Boolean(caps.signoff_shift || caps.manage_roster || sess.isManager);
+      if (permKey === 'canApproveChecklist') return Boolean(caps.signoff_shift || caps.manage_checklist || sess.isManager);
+    }
     const cfg = loadOpsConfig();
     const custom = cfg.leadershipPermissions && cfg.leadershipPermissions[role];
     if (custom && typeof custom[permKey] === 'boolean') return custom[permKey];
@@ -39832,12 +41407,13 @@ body.dark {
   function renderQuizQuestionScreen(opts) {
     const { box, qData, onNext, onCancel, ar } = opts;
     const { cur, idx, total, onAnswerSelect } = qData;
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     box.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
       '<span class="dayoff-badge pending">🎯 ' + (ar ? 'سؤال ' + (idx + 1) + ' من ' + total : 'Question ' + (idx + 1) + ' of ' + total) + '</span>' +
-      '<small style="color:var(--ink2);font-weight:700;">' + cur.itemName + '</small>' +
+      '<small style="color:var(--ink2);font-weight:700;">' + esc(cur.itemName) + '</small>' +
       '</div>' +
-      '<h3 style="margin:6px 0 12px;font-size:1.02rem;line-height:1.45;">' + (ar ? cur.qAr : cur.qEn || cur.qAr) + '</h3>';
+      '<h3 style="margin:6px 0 12px;font-size:1.02rem;line-height:1.45;">' + esc(ar ? cur.qAr : cur.qEn || cur.qAr) + '</h3>';
 
     const optsWrap = el('div', '');
     const feedback = el('p', '');
@@ -40295,9 +41871,10 @@ body.dark {
       ? '<span class="dayoff-badge pending">🎯 ' + (ar ? 'بانتظار اجتياز الاختبار' : 'Ready for Quiz') + '</span>'
       : '<span class="dayoff-badge">' + (ar ? '📖 قيد التعلم' : '📖 To Study') + '</span>';
 
+    const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
     topRow.innerHTML =
-      '<div><small style="color:var(--accent);font-weight:800;">' + (ar ? item.catLabelAr : item.catLabelEn) + '</small>' +
-      '<h3 style="margin:2px 0;font-size:1.02rem;">' + (ar ? item.nameAr : item.nameEn) + '</h3></div>' +
+      '<div><small style="color:var(--accent);font-weight:800;">' + esc(ar ? item.catLabelAr : item.catLabelEn) + '</small>' +
+      '<h3 style="margin:2px 0;font-size:1.02rem;">' + esc(ar ? item.nameAr : item.nameEn) + '</h3></div>' +
       statusBadge;
 
     const desc = el('p', '');
@@ -40308,9 +41885,9 @@ body.dark {
 
     const meta = el('div', 'acad-meta-box');
     meta.innerHTML =
-      '<div><b>🧾 ' + (ar ? 'المكونات والتحضير:' : 'Ingredients & Prep:') + '</b> ' + item.ingredientsAr + '</div>' +
-      '<div style="margin-top:4px;"><b>' + item.allergensAr + '</b></div>' +
-      '<div style="margin-top:4px;color:var(--accent);"><b>' + item.pairingAr + '</b></div>';
+      '<div><b>🧾 ' + (ar ? 'المكونات والتحضير:' : 'Ingredients & Prep:') + '</b> ' + esc(item.ingredientsAr) + '</div>' +
+      '<div style="margin-top:4px;"><b>' + esc(item.allergensAr) + '</b></div>' +
+      '<div style="margin-top:4px;color:var(--accent);"><b>' + esc(item.pairingAr) + '</b></div>';
 
     const actRow = el('div', 'gov-actions');
     actRow.style.marginTop = 'auto';
@@ -41212,12 +42789,13 @@ body.dark {
       const secs = item.remainingSec % 60;
       const timeStr = mins > 0 ? (mins + (ar ? 'د و ' : 'm ') + secs + (ar ? 'ث' : 's')) : (secs + (ar ? ' ثانية' : 's'));
       const row = el('div', 'notif-item-row');
+      const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
       row.innerHTML =
         '<div style="flex:1;min-width:180px;">' +
-        '<b>' + (item.title || '🔔 تنبيه') + '</b>' +
-        '<small style="display:block;color:var(--ink2);margin-top:2px;">' + (item.body || '') + '</small>' +
+        '<b>' + esc(item.title || '🔔 تنبيه') + '</b>' +
+        '<small style="display:block;color:var(--ink2);margin-top:2px;">' + esc(item.body || '') + '</small>' +
         '</div>' +
-        '<span class="notif-countdown-pill">⏳ ' + (ar ? 'يظهر بعد ' : 'In ') + timeStr + ' (' + (item.wakeHM || '') + ')</span>';
+        '<span class="notif-countdown-pill">⏳ ' + (ar ? 'يظهر بعد ' : 'In ') + esc(timeStr) + ' (' + esc(item.wakeHM || '') + ')</span>';
 
       const wakeNowBtn = el('button', 'gov-btn primary', ar ? '🔔 إظهار الآن' : '🔔 Wake Now');
       wakeNowBtn.type = 'button';
@@ -41253,8 +42831,9 @@ body.dark {
 
     if (due) {
       const r = el('div', 'notif-item-row');
+      const esc = (v) => (FOH.escapeHtml ? FOH.escapeHtml(v) : String(v || ''));
       r.innerHTML =
-        '<div><b>⏰ ' + due.at + ' · ' + due.names.join('، ') + '</b>' +
+        '<div><b>⏰ ' + esc(due.at) + ' · ' + esc(due.names.join('، ')) + '</b>' +
         '<small style="display:block;color:var(--ink2);">' + (ar ? 'مهمة مستحقة في الشفت' : 'Shift task due') + '</small></div>';
       const snz1m = el('button', 'gov-btn', ar ? '💤 تأجيل ١د' : '💤 +1m');
       snz1m.type = 'button';
@@ -41427,7 +43006,7 @@ body.dark {
   function enhanceSidebarBrandAndLang(ar, ident) {
     const sbBrandStrong = document.querySelector('#appSidebar .sb-brand-txt strong');
     if (sbBrandStrong) {
-      sbBrandStrong.textContent = ar ? ident.titleAr : ident.titleEn;
+      sbBrandStrong.textContent = ar ? 'المدير التنفيذي' : ident.titleEn;
     }
     const themeBtn = $('sbThemeToggle');
     if (themeBtn) {
@@ -41457,24 +43036,8 @@ body.dark {
     }
   }
 
-  function injectSidebarDamageButton(nav, ar) {
-    if (!nav || nav.dataset.v10Scoped) return;
-    nav.dataset.v10Scoped = '1';
-    const dmgBtn = el('button', 'sb-nav-btn');
-    dmgBtn.type = 'button';
-    dmgBtn.append(
-      el('span', 'sb-nav-ico', '🔧'),
-      Object.assign(el('span', 'sb-nav-txt'), {
-        innerHTML:
-          '<b>' + (ar ? 'تسجيل كسر أو طلب صيانة' : 'Report Damage / Repair') + '</b>' +
-          '<small>' + (ar ? 'تبليغ فوري عن كسر أو عطل بالمعدات' : 'Log broken glassware or equipment repair') + '</small>',
-      })
-    );
-    dmgBtn.addEventListener('click', () => {
-      closeSidebar();
-      if (FOH.invBreak && FOH.invBreak.open) FOH.invBreak.open();
-    });
-    nav.append(dmgBtn);
+  function injectSidebarDamageButton() {
+    // Breakage/repair action is already rendered cleanly by sidebar-nav.js; avoid duplicate item.
   }
 
   function injectInventoryDamageCard() {
@@ -41748,7 +43311,7 @@ body.dark {
   function getSectionMeta(view) {
     const ar = isAr();
     const map = {
-      opening: { ico: '📋', title: ar ? 'شيتات الشفت (Opening · Mid · Closing)' : 'Shift Sheets (Opening · Mid · Closing)', sub: ar ? 'افتتاح (12–3) · منتصف الشفت (3–11) · إغلاق (11+)' : 'Opening · Mid-Shift · Closing' },
+      opening: { ico: '📋', title: ar ? 'شيتات الشفت' : 'Shift Sheets', sub: ar ? 'الافتتاح · المنتصف · الإغلاق' : 'Opening · Mid-Shift · Closing' },
       floor: { ico: '🏛️', title: ar ? 'مركز الصالة والاعتماد' : 'Floor Command Hub', sub: ar ? 'التحضير، القرارات المعلقة وإغلاق الشفت' : 'Readiness, approvals & shift sign-off' },
       mine: { ico: '📋', title: ar ? 'مهامي اليومية' : 'My Tasks', sub: ar ? 'مهامك وجردك الشخصي اليوم' : 'Assigned shift tasks & recounts' },
       schedule: { ico: '📅', title: ar ? 'جدول الدوام والإجازات' : 'Schedule & Leave', sub: ar ? 'الجدول الأسبوعي وطلب العطلة' : 'Weekly shifts & day-off requests' },
@@ -41796,9 +43359,11 @@ body.dark {
           : (ar ? '🏥 ✓ صالحة' : '🏥 ✓ Valid');
 
     const top = el('div', 'sb-prof-top');
+    const avNode = el('div', 'sb-prof-av', initials);
+    if (FOH.accountSecurity && FOH.accountSecurity.applyAvatarToEl) FOH.accountSecurity.applyAvatarToEl(avNode, sess);
     const metaBox = el('div', 'sb-prof-meta');
     metaBox.append(el('b', '', dispName), el('small', '', '🪪 ' + roleLbl + ' · ' + hcTxt));
-    top.append(el('div', 'sb-prof-av', initials), metaBox);
+    top.append(avNode, metaBox);
     profBox.append(top);
     profBox.onclick = () => switchView('profile');
   }
@@ -44260,9 +45825,6 @@ body.dark {
         const sec = buildDayOffSection(false);
         if (sec) $('dayoffView').append(sec);
       }
-      if (!S.editing && S.view === 'orders' && $('ordersView')) {
-        renderOrdersView($('ordersView'));
-      }
     };
   }
 
@@ -44764,9 +46326,6 @@ body.dark {
 
   function syncSuperEmployeeUI() {
     ensureStaffHealthAndPerms();
-    if (FOH.sectionAssignment && FOH.sectionAssignment.init) FOH.sectionAssignment.init();
-    if (FOH.bottomBar && FOH.bottomBar.init) FOH.bottomBar.init();
-    if (FOH.modeDeptPanels && FOH.modeDeptPanels.init) FOH.modeDeptPanels.init();
 
     const ar = isAr();
     const gov = loadGov();
@@ -44786,36 +46345,36 @@ body.dark {
       $('sbAlertDot').hidden = !(alerts.length > 0 || (isMgr && pendingSugs.length > 0));
     }
 
-    if (FOH.opsLifecycle) FOH.opsLifecycle.ensureUpgradedClosingSections();
-    if (FOH.notifCenter) FOH.notifCenter.ensureNotifBellInHeader();
     if (FOH.gov) FOH.gov.renderHealthBanner();
     if (FOH.snoozeEngine) FOH.snoozeEngine.renderSmartAlertBanners();
-    if (FOH.opsLifecycle) FOH.opsLifecycle.renderOpsLifecycleBar();
-    if (FOH.suggestions) FOH.suggestions.renderChecklistGovBar();
-    if (FOH.navigation) FOH.navigation.enhanceChecklistContextAndRoleScope();
-    if (FOH.opsLifecycle) FOH.opsLifecycle.renderClosingDeptFilterBar();
-    if (FOH.suggestions) FOH.suggestions.injectChecklistItemNotes();
+    if (FOH.headerSubbars) FOH.headerSubbars.renderCleanHeaderText();
     if (FOH.navigation) FOH.navigation.enhanceSidebarAndInventory();
-    if (FOH.taskInbox) FOH.taskInbox.wireAutomaticTaskCreationNotifications();
-    if (FOH.threeShifts) FOH.threeShifts.enforceTimeBasedSheetSchedule();
-    if (FOH.headerSubbars) {
-      FOH.headerSubbars.relocateHeaderSubbarsToMain();
-      FOH.headerSubbars.renderCleanHeaderText();
-      FOH.headerSubbars.collapseOpsLifecycleBarToOneLine();
-      FOH.headerSubbars.renderUnifiedSingleRowChecklistBar();
-      FOH.headerSubbars.injectRoleSwitcherInSidebar();
+
+    if (!S.editing && S.view === 'opening') {
+      if (FOH.opsLifecycle) FOH.opsLifecycle.renderOpsLifecycleBar();
+      if (FOH.suggestions) FOH.suggestions.renderChecklistGovBar();
+      if (FOH.navigation) FOH.navigation.enhanceChecklistContextAndRoleScope();
+      if (FOH.opsLifecycle) FOH.opsLifecycle.renderClosingDeptFilterBar();
+      if (FOH.suggestions) FOH.suggestions.injectChecklistItemNotes();
+      if (FOH.threeShifts) FOH.threeShifts.enforceTimeBasedSheetSchedule();
+      if (FOH.headerSubbars) {
+        FOH.headerSubbars.collapseOpsLifecycleBarToOneLine();
+        FOH.headerSubbars.renderUnifiedSingleRowChecklistBar();
+      }
+      if (FOH.threeShifts) FOH.threeShifts.renderUnifiedThreeSheetNav();
+      if (FOH.landingHero) FOH.landingHero.renderRoleSpecificLandingHero();
+      if (FOH.sectionAssignment && FOH.sectionAssignment.injectSectionControls) {
+        FOH.sectionAssignment.injectSectionControls();
+      }
+      if (FOH.modeDeptPanels && FOH.modeDeptPanels.syncPanels) FOH.modeDeptPanels.syncPanels();
     }
-    if (FOH.threeShifts) FOH.threeShifts.renderUnifiedThreeSheetNav();
-    if (FOH.landingHero) FOH.landingHero.renderRoleSpecificLandingHero();
-    if (FOH.taskAssignment) {
-      FOH.taskAssignment.renderAssignedTaskBadgesAndFilter();
-      FOH.taskAssignment.injectAssignTaskBtnIntoToolbarAndMine();
-    }
-    if (FOH.sectionAssignment && FOH.sectionAssignment.injectSectionControls) {
-      FOH.sectionAssignment.injectSectionControls();
+    if (!S.editing && (S.view === 'opening' || S.view === 'mine')) {
+      if (FOH.taskAssignment) {
+        FOH.taskAssignment.renderAssignedTaskBadgesAndFilter();
+        FOH.taskAssignment.injectAssignTaskBtnIntoToolbarAndMine();
+      }
     }
     if (FOH.bottomBar && FOH.bottomBar.syncBottomBar) FOH.bottomBar.syncBottomBar();
-    if (FOH.modeDeptPanels && FOH.modeDeptPanels.syncPanels) FOH.modeDeptPanels.syncPanels();
 
     if (FOH.superEmployeeWire) {
       FOH.superEmployeeWire.renderActiveNonOpeningViews();
@@ -44827,11 +46386,26 @@ body.dark {
     if (FOH.sectionAssignment && FOH.sectionAssignment.init) FOH.sectionAssignment.init();
     if (FOH.bottomBar && FOH.bottomBar.init) FOH.bottomBar.init();
     if (FOH.modeDeptPanels && FOH.modeDeptPanels.init) FOH.modeDeptPanels.init();
+    if (FOH.opsLifecycle) FOH.opsLifecycle.ensureUpgradedClosingSections();
+    if (FOH.notifCenter) FOH.notifCenter.ensureNotifBellInHeader();
+    if (FOH.taskInbox) FOH.taskInbox.wireAutomaticTaskCreationNotifications();
+    if (FOH.headerSubbars) {
+      FOH.headerSubbars.relocateHeaderSubbarsToMain();
+      FOH.headerSubbars.injectRoleSwitcherInSidebar();
+    }
 
     const prevRender = FOH.app.render;
-    FOH.app.render = function () {
+    let renderRaf = 0;
+    const renderNow = function () {
+      renderRaf = 0;
       prevRender();
       syncSuperEmployeeUI();
+    };
+    FOH.app.renderNow = renderNow;
+    FOH.app.render = function () {
+      if (typeof requestAnimationFrame !== 'function') { renderNow(); return; }
+      if (renderRaf) return;
+      renderRaf = requestAnimationFrame(renderNow);
     };
 
     if (FOH.superEmployeeWire) {
@@ -44839,7 +46413,12 @@ body.dark {
       FOH.superEmployeeWire.wireChecklistLockGuards();
     }
 
-    setInterval(checkExpiredSnoozeTimers, 2000);
+    setInterval(() => {
+      if (!document.hidden) checkExpiredSnoozeTimers();
+    }, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkExpiredSnoozeTimers();
+    });
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (ev) => {
         if (ev.data && ev.data.type === 'SNOOZE_WOKE_UP') {
@@ -44849,7 +46428,7 @@ body.dark {
       });
     }
     if ($('metaPanel')) $('metaPanel').hidden = true;
-    syncSuperEmployeeUI();
+    renderNow();
   }
 
   FOH.superEmployee = {

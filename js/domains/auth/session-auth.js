@@ -11,7 +11,7 @@
   const LEGACY_SESSION_KEY = 'foh-opening.erpSession.v1';
   const LAST_BRANCH_KEY = 'foh-opening.lastBranchId';
   const THEME_KEY = 'foh-opening.theme';
-  const KEEP_PREFIXES = ['foh-opening.outbox.', 'foh-opening.pendingDispatch.'];
+  const KEEP_PREFIXES = ['foh-opening.outbox.', 'foh-opening.pendingDispatch.', 'foh-opening.avatar.', 'foh-opening.pin.'];
   const KEEP_KEYS = [THEME_KEY, 'foh-opening.lang', LAST_BRANCH_KEY];
   const MANAGER_ROLES = ['org_owner', 'company_admin', 'branch_manager', 'assistant_manager', 'manager'];
 
@@ -56,12 +56,15 @@
 
   function setTheme(mode) {
     const dark = mode === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
     document.body.classList.toggle('dark', dark);
     try {
       localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
     } catch (err) {
       /* Theme preference not persisted in private mode */
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#111822' : '#1d2733');
     if ($('loginThemeBtn')) $('loginThemeBtn').textContent = dark ? '☀️' : '🌙';
   }
 
@@ -196,7 +199,13 @@
     }
     bindSessionToStaff(session);
     const initials = ((session.firstName || session.displayName || 'U')[0] + ((session.lastName || '')[0] || '')).toUpperCase();
-    if ($('headerAvatar')) $('headerAvatar').textContent = initials;
+    if ($('headerAvatar')) {
+      if (FOH.accountSecurity && FOH.accountSecurity.applyAvatarToEl) {
+        FOH.accountSecurity.applyAvatarToEl($('headerAvatar'), session);
+      } else {
+        $('headerAvatar').textContent = initials;
+      }
+    }
     if ($('headerUserName')) $('headerUserName').textContent = session.displayName || session.firstName;
   }
 
@@ -221,10 +230,13 @@
     setText('loginRememberLbl', t('loginRememberLbl'));
     setText('loginSubmitBtn', t('loginSubmit'));
     setText('loginLangBtn', FOH.i18n && FOH.i18n.lang === 'ar' ? 'EN' : 'ع');
-    // Phase 1A: demo grid and invite-code shortcuts are unhooked (markup removed in Phase 1B).
-    document.querySelectorAll('.login-demo-box, #inviteCodeBox').forEach((node) => {
+    const isAr = Boolean(FOH.i18n && FOH.i18n.lang === 'ar');
+    if ($('loginUser')) $('loginUser').placeholder = isAr ? 'مثال: fadi أو ali أو sara' : 'e.g. fadi, ali, sara';
+    // Phase 1A: demo grid and legacy local invite-code shortcuts are unhooked; hide all dead invite controls.
+    document.querySelectorAll('.login-demo-box, .login-invite-divider, #loginWithCodeBtn, #inviteCodeBox').forEach((node) => {
       node.hidden = true;
     });
+    if (FOH.accountSecurityUI && FOH.accountSecurityUI.syncLoginHelpers) FOH.accountSecurityUI.syncLoginHelpers(isAr);
     renderExpiredNotice();
   }
 

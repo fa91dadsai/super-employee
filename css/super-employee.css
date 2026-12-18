@@ -87,12 +87,12 @@ header.top #activeSectionBadge,
   margin-inline-start: auto !important;
 }
 header.top #sidebarToggleBtn {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
-  flex: 0 0 38px !important;
-  border-radius: 11px !important;
+  flex: 0 0 44px !important;
+  border-radius: 12px !important;
   display: inline-grid !important;
   place-items: center !important;
   box-sizing: border-box !important;
@@ -102,12 +102,12 @@ header.top #sidebarToggleBtn {
 }
 header.top .notif-bell-btn,
 header.top #profileBtn {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   padding: 0 !important;
-  flex: 0 0 38px !important;
-  border-radius: 11px !important;
+  flex: 0 0 44px !important;
+  border-radius: 12px !important;
   display: inline-grid !important;
   place-items: center !important;
   box-sizing: border-box !important;
@@ -222,8 +222,8 @@ main#appMain > .health-banner .snooze-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
-  padding: 3px 9px;
+  min-height: 40px;
+  padding: 4px 11px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--bg);
@@ -2213,11 +2213,49 @@ body.dark .tab-badge {
 }
 #ordersView .welcome .sub,
 .orders-view-root .welcome .sub {
-  color: var(--ink2, #4b5563);
+  color: var(--ink2, #94a3b8);
   font-size: 14px;
   margin: 0 0 18px;
   line-height: 1.5;
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
 }
+
+/* RTL & Mobile Polish: balanced 3-button executive grid & non-clipping shift status bar */
+.rlh-actions .rlh-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.ops-compact-summary,
+.ops-oneline-bar,
+.ops-compact-row,
+#opsLifecycleBar .ops-one-line,
+.ops-collapsed-strip {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.ops-compact-left,
+.ops-collapsed-strip > span,
+.ops-oneline-bar > span {
+  flex: 1 1 180px !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.4 !important;
+}
+.ops-compact-toggle,
+.ops-collapsed-strip > button,
+.ops-oneline-bar > button {
+  flex-shrink: 0 !important;
+}
+.sb-prof-av { overflow: hidden; }
+.sb-brand-txt strong { white-space: nowrap; }
+.mgr-mode-switch { display: flex !important; flex-wrap: wrap !important; gap: 4px !important; }
+.mgr-mode-btn { flex: 1 1 auto !important; font-size: 11.5px !important; padding: 6px 8px !important; overflow: visible !important; text-overflow: clip !important; }
 
 /* --- Draft Card --- */
 .draft-card {

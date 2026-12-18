@@ -78,7 +78,10 @@
       : day.toLocaleDateString(FOH.i18n.locale, { weekday: 'short', day: 'numeric', month: 'short' });
     $('metaBtn').textContent = dateLabel + ' · ' + (names.length ? names.join(' · ') : t('addNames')) + ' ▾';
     renderBanner(all);
-    FOH.view.chips($('chips'));
+    const chipsEl = $('chips');
+    if (chipsEl && typeof getComputedStyle === 'function' && getComputedStyle(chipsEl).display !== 'none') {
+      FOH.view.chips(chipsEl);
+    }
     renderTabs(all);
   }
 
@@ -150,11 +153,20 @@
     if (show.inv) FOH.invManage.render($('inv'));
     if (show.sched) FOH.tasksView.schedule($('sched'));
     if (show.rolesView) FOH.tasksView.roles($('rolesView'));
-    if (FOH.headerSubbars && FOH.headerSubbars.renderCleanHeaderText) {
-      FOH.headerSubbars.renderCleanHeaderText();
-    }
-    const h = document.querySelector('.top').offsetHeight;
-    document.documentElement.style.setProperty('--top-h', h + 'px');
+    updateTopHeight();
+  }
+
+  let topHeightRaf = 0;
+  function updateTopHeight() {
+    const topEl = document.querySelector('.top');
+    if (topEl) document.documentElement.style.setProperty('--top-h', topEl.offsetHeight + 'px');
+  }
+  function onResize() {
+    if (topHeightRaf) return;
+    topHeightRaf = requestAnimationFrame(() => {
+      topHeightRaf = 0;
+      updateTopHeight();
+    });
   }
 
   const saveRun = () => FOH.store.saveRun(S.date, S.run);
@@ -310,7 +322,7 @@
     wireNavigationAndTabEvents();
     wireTopBarAndHeaderEvents();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', render);
+    window.addEventListener('resize', onResize, { passive: true });
     FOH.edit.init();
     FOH.taskSheet.init();
     FOH.staff.init();
@@ -322,7 +334,7 @@
     loadDate(time.todayISO());
     if ($('metaPanel')) $('metaPanel').hidden = true;
     setInterval(() => {
-      if (!S.editing && !document.querySelector('dialog[open]')) render();
+      if (!document.hidden && !S.editing && !document.querySelector('dialog[open]')) render();
     }, 60000);
   }
 

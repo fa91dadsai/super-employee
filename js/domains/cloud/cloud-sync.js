@@ -241,15 +241,23 @@
 
   async function apiCall(method, path, body, enqueueIfOffline = true) {
     const res = await apiRequest(method, path, body, { enqueueIfOffline });
+    if (!res.ok && !res.queued && res.status >= 400 && res.status < 500 && res.status !== 401 && FOH.edit && FOH.edit.toast) {
+      FOH.edit.toast((res.error && res.error.message) || `Sync error (${res.status})`);
+    }
     return res.ok ? res.data : null;
   }
 
   async function runBootstrap() {
+    const bootDate = S.date;
     const sheetType = getSheetType();
-    const query = '?date=' + encodeURIComponent(S.date) + '&sheet_type=' + encodeURIComponent(sheetType);
-    const res = await apiRequest('GET', '/v1/foh-opening/bootstrap' + query);
+    const query = '?date=' + encodeURIComponent(bootDate) + '&sheet_type=' + encodeURIComponent(sheetType);
+    const [res] = await Promise.all([
+      apiRequest('GET', '/v1/foh-opening/bootstrap' + query),
+      syncCloudStaffDirectory(null).catch(() => { /* Directory sync runs best-effort in parallel */ }),
+    ]);
     if (!res.ok || !res.data) return res;
-    await syncCloudStaffDirectory(res.data.today_roster);
+    if (S.date !== bootDate || getSheetType() !== sheetType) return res;
+    if (res.data.today_roster) await syncCloudStaffDirectory(res.data.today_roster);
     if (FOH.cloudHydrate && FOH.cloudHydrate.applyBootstrap) FOH.cloudHydrate.applyBootstrap(res.data, sheetType);
     else if (res.data.today_roster) applyTodayRosterToRun(res.data.today_roster);
     if (FOH.app && FOH.app.render) FOH.app.render();

@@ -8,6 +8,10 @@
   const store = () => FOH.scheduleMatrixStore;
   const helper = () => FOH.scheduleHelpers;
   const CLUSTERS = ['ALL', 'CAPTAIN', 'WAITER', 'BARTENDER', 'HOSTESS', 'MANAGEMENT'];
+  const CLUSTER_AR = {
+    ALL: 'الكل', CAPTAIN: 'كابتن', WAITER: 'نادل',
+    BARTENDER: 'بارتندر', HOSTESS: 'مضيفة', MANAGEMENT: 'الإدارة',
+  };
 
   let activeWeek = null;
   let activeDate = null;
@@ -53,25 +57,37 @@
       btn.addEventListener('click', (e) => { e.stopPropagation(); viewMode = m; onRerender(); });
       modeSwitch.append(btn);
     });
+    if (FOH.scheduleRosterExportUi && typeof FOH.scheduleRosterExportUi.openExportSheet === 'function') {
+      const waBtn = el('button', 'mgr-mode-btn mgr-export-trigger-btn', ar ? '📤 واتساب' : '📤 Share');
+      waBtn.type = 'button';
+      waBtn.title = ar ? 'تصدير ومشاركة صورة الجدول على واتساب' : 'Export & Share Roster Image to WhatsApp';
+      waBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        FOH.scheduleRosterExportUi.openExportSheet({ rosterData, activeRole, ar });
+      });
+      modeSwitch.append(waBtn);
+    }
     titleRow.append(el('h4', 'emp-week-title', ar ? '📋 جدول دوام الفريق' : '📋 Team Duty Roster'), modeSwitch);
 
     const nav = el('div', 'emp-week-nav');
-    const prevBtn = el('button', 'emp-week-nav-btn', '‹');
+    const prevBtn = el('button', 'emp-week-nav-btn', ar ? '›' : '‹');
     prevBtn.type = 'button';
     prevBtn.dataset.dir = 'prev';
+    if (prevBtn.setAttribute) prevBtn.setAttribute('aria-label', ar ? 'الأسبوع السابق' : 'Previous week');
     prevBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, -7); activeDate = null; onRerender(); });
     const endDate = rosterData.weekDates[rosterData.weekDates.length - 1] || rosterData.weekStart;
     const rangeSpan = el('span', 'emp-week-range', `${rosterData.weekStart} — ${endDate}`);
     rangeSpan.dir = 'ltr';
-    const nextBtn = el('button', 'emp-week-nav-btn', '›');
+    const nextBtn = el('button', 'emp-week-nav-btn', ar ? '‹' : '›');
     nextBtn.type = 'button';
     nextBtn.dataset.dir = 'next';
+    if (nextBtn.setAttribute) nextBtn.setAttribute('aria-label', ar ? 'الأسبوع التالي' : 'Next week');
     nextBtn.addEventListener('click', (e) => { e.stopPropagation(); activeWeek = shiftWeek(rosterData.weekStart, 7); activeDate = null; onRerender(); });
     nav.append(prevBtn, rangeSpan, nextBtn);
 
     const roleBar = el('div', 'dow-quick-pills');
     CLUSTERS.forEach((r) => {
-      const b = el('button', 'date-chip' + (activeRole === r ? ' on' : ''), r === 'ALL' ? (ar ? 'الكل' : 'All') : r);
+      const b = el('button', 'date-chip' + (activeRole === r ? ' on' : ''), ar ? (CLUSTER_AR[r] || r) : (r === 'ALL' ? 'All' : r));
       b.type = 'button';
       b.addEventListener('click', (e) => { e.stopPropagation(); activeRole = r; onRerender(); });
       roleBar.append(b);

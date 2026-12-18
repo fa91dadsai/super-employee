@@ -52,7 +52,7 @@
     if (S.editing) return allSecs;
 
     const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
-    const isMgr = !sess || !!(sess.isManager || sess.roleId === 'manager');
+    const isMgr = Boolean(sess && sess.isManager);
     if (isMgr && !S.previewEmployee) return allSecs;
 
     const roleKey = FOH.roleIdentity ? FOH.roleIdentity.getCurrentSuperRoleKey() : (S.me ? S.me.role : 'staff');
@@ -61,6 +61,8 @@
     return allSecs.filter((sec) => isSectionAllowedForRole(sec, roleKey, false, uname));
   }
   function choose(id) {
+    const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+    if (!sess || !sess.isManager) return;
     const person = staff().find((p) => p.id === id);
     if (!person) return;
     stopCountDemo(false);
@@ -70,6 +72,8 @@
     FOH.app.render();
   }
   function enter() {
+    const sess = FOH.sessionAuth ? FOH.sessionAuth.getSession() : null;
+    if (!sess || !sess.isManager) return;
     const people = staff();
     if (!people.length) return alert(t('noPreviewStaff'));
     managerMe = { ...S.me }; managerView = S.view; managerEditing = S.editing; managerEditTab = S.editTab;

@@ -13,6 +13,10 @@
   const STALE_MS = 7 * 86400000;
   const PERMANENT = [400, 403, 404, 409, 422];
   let flushing = null;
+  let inFlightOpId = null;
+  let retryTimer = null;
+  const syncChannel = typeof window !== 'undefined' && typeof document !== 'undefined' && typeof BroadcastChannel === 'function'
+    ? new BroadcastChannel('foh-outbox-sync') : null;
 
   const session = () => (FOH.sessionAuth && FOH.sessionAuth.getSession ? FOH.sessionAuth.getSession() : null);
 
@@ -33,11 +37,13 @@
   }
 
   function writeList(key, list) {
-    if (!key) return;
+    if (!key) return false;
     try {
       localStorage.setItem(key, JSON.stringify(list));
+      return true;
     } catch (err) {
-      /* Quota exceeded: photos live in IndexedDB, so only metadata is at risk */
+      /* Quota exceeded: photos live in IndexedDB, signal caller that persistence failed */
+      return false;
     }
   }
 
@@ -47,8 +53,9 @@
   const loadQueue = () => readList(queueKey());
 
   function saveQueue(list) {
-    writeList(queueKey(), list);
+    const ok = writeList(queueKey(), list);
     updateOutboxBadge();
+    return ok;
   }
 
   function newOpId() {
@@ -77,18 +84,19 @@
       nextAttemptAt: 0,
     };
     queue.push(item);
-    saveQueue(queue);
-    return item;
+    return saveQueue(queue) ? item : null;
   }
 
-  // In-place coalescing (e.g. WhatsApp confirm upgrades a queued dispatch): returns true when an item changed.
+  // In-place coalescing only for unsent, non-in-flight ops; returns true when an item changed.
   function coalesceOp(predicate, updater) {
     const queue = loadQueue();
     for (let i = queue.length - 1; i >= 0; i--) {
       if (!predicate(queue[i])) continue;
-      queue[i] = Object.assign({}, queue[i], updater(queue[i]) || {}, { opId: queue[i].opId });
-      saveQueue(queue);
-      return true;
+      if (queue[i].opId === inFlightOpId || Number(queue[i].attempts || 0) > 0) return false;
+      const patch = updater(queue[i]) || {};
+      const nextOpId = patch.body && queue[i].attempts > 0 ? newOpId() : queue[i].opId;
+      queue[i] = Object.assign({}, queue[i], patch, { opId: nextOpId });
+      return saveQueue(queue);
     }
     return false;
   }
@@ -129,7 +137,20 @@
   }
 
   function backoffMs(attempts) {
-    return Math.min(300000, 2000 * Math.pow(2, Math.max(0, attempts - 1)));
+    const base = Math.min(300000, 2000 * Math.pow(2, Math.max(0, attempts - 1)));
+    return Math.round(base + Math.random() * Math.min(1000, base * 0.25));
+  }
+
+  function scheduleNextRetry(list) {
+    if (typeof clearTimeout === 'function') clearTimeout(retryTimer);
+    const soonest = list.reduce((min, it) => {
+      const at = Number(it.nextAttemptAt || 0);
+      return at > 0 && at < min ? at : min;
+    }, Infinity);
+    if (soonest < Infinity && typeof setTimeout === 'function') {
+      retryTimer = setTimeout(() => { flushOutbox(); }, Math.max(500, soonest - Date.now()));
+      if (retryTimer && typeof retryTimer.unref === 'function') retryTimer.unref();
+    }
   }
 
   function isPermanent(status) {
@@ -166,11 +187,14 @@
         continue;
       }
       let outcome = 'retry';
+      inFlightOpId = item.opId;
       try {
         outcome = await sendItem(item);
       } catch (err) {
         /* Unexpected send failure: keep the item and retry later */
         outcome = 'retry';
+      } finally {
+        inFlightOpId = null;
       }
       if (outcome === 'retry') {
         item.attempts = Number(item.attempts || 0) + 1;
@@ -182,14 +206,26 @@
     if (partition() !== startPartition) return;
     // Items enqueued while this pass was sending are kept after the unprocessed ones.
     const late = loadQueue().filter((q) => !startIds.has(q.opId));
-    saveQueue(remaining.concat(late));
+    const merged = remaining.concat(late);
+    saveQueue(merged);
+    scheduleNextRetry(merged);
+    if (syncChannel) {
+      try { syncChannel.postMessage({ type: 'outbox-updated', pending: merged.length }); } catch { /* Channel closed */ }
+    }
+  }
+
+  function withOutboxLock(fn) {
+    if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+      return navigator.locks.request('foh-outbox-flush', { mode: 'exclusive' }, fn);
+    }
+    return fn();
   }
 
   function flushOutbox() {
     if (flushing) return flushing;
     if (!loadQueue().length || !FOH.cloudSync || typeof FOH.cloudSync.apiRequest !== 'function') return Promise.resolve();
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve();
-    flushing = runFlush().finally(() => {
+    flushing = withOutboxLock(runFlush).finally(() => {
       flushing = null;
       updateOutboxBadge();
     });

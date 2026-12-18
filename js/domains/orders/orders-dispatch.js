@@ -182,7 +182,7 @@
     if (!payload) return;
     if (FOH.cloudOutbox && FOH.cloudOutbox.enqueue) {
       FOH.cloudOutbox.enqueue({ opId: opId || payload.dispatch_id, method: 'POST', path: '/v1/foh-opening/orders/dispatches', body: payload });
-      if (FOH.cloudOutbox.flushOutbox) FOH.cloudOutbox.flushOutbox();
+      if (FOH.cloudOutbox.flush) FOH.cloudOutbox.flush();
     } else if (FOH.cloudSync && FOH.cloudSync.apiCall) {
       FOH.cloudSync.apiCall('POST', '/v1/foh-opening/orders/dispatches', payload);
     }
@@ -239,8 +239,8 @@
         (op) => ({ body: Object.assign({}, op.body, { status }) })
       );
     }
-    if (coalesced && FOH.cloudOutbox.flushOutbox) {
-      FOH.cloudOutbox.flushOutbox();
+    if (coalesced && FOH.cloudOutbox.flush) {
+      FOH.cloudOutbox.flush();
     } else if (!coalesced && pending.payload) {
       queueDispatchRecord(Object.assign({}, pending.payload, { status }), `${pending.dispatchId}:${status}`);
     }

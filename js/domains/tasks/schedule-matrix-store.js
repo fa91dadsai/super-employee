@@ -216,7 +216,7 @@
     const rolePicks = (state.weekly_picks || []).filter((p) => p.week_start === weekStart && normalizeRoleCode(p.position_code) === positionCode);
     const swaps = (state.swap_requests || []).filter((r) => r.week_start === weekStart && normalizeRoleCode(r.position_code) === positionCode);
     const usedMonthlySwaps = (state.swap_requests || []).filter(
-      (r) => r.requester_employee_id === ctx.employeeId && String(r.created_at || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
+      (r) => r.requester_employee_id === ctx.employeeId && String(r.week_start || '').startsWith(weekStart.slice(0, 7)) && r.manager_status !== 'rejected' && r.peer_status !== 'peer_declined',
     ).length;
     const weekDates = datesInIsoWeek(weekStart).map((d) => d.date);
     const todayRoster = FOH.cloudSync && FOH.cloudSync.getTodayRoster ? FOH.cloudSync.getTodayRoster() : null;
@@ -275,7 +275,7 @@
       FOH.dayOff.saveDayOffList(legacy);
     }
     notifyCloud('POST', '/v1/foh-opening/schedule/weekly-picks', {
-      week_start: pick.week_start, position_code: pick.position_code, off_date: pick.off_date, shift_picks: pick.shift_picks,
+      week_start: pick.week_start, off_date: pick.off_date, shift_picks: pick.shift_picks,
     });
     return { ok: true, pick };
   }
@@ -306,7 +306,7 @@
     state.swap_requests = (state.swap_requests || []).concat([req]);
     saveMatrixState(state);
     notifyCloud('POST', '/v1/foh-opening/schedule/swaps', {
-      week_start: req.week_start, position_code: req.position_code, swap_mode: req.swap_mode,
+      week_start: req.week_start, swap_mode: req.swap_mode,
       requester_current_date: req.requester_current_date, target_requested_date: req.target_requested_date,
       target_employee_id: req.target_employee_id || undefined, target_employee_name: req.target_employee_name || undefined, reason: req.reason || undefined,
     });

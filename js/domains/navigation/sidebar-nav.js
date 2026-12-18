@@ -163,7 +163,7 @@
   function getSectionMeta(view) {
     const ar = isAr();
     const map = {
-      opening: { ico: '📋', title: ar ? 'شيتات الشفت (Opening · Mid · Closing)' : 'Shift Sheets (Opening · Mid · Closing)', sub: ar ? 'افتتاح (12–3) · منتصف الشفت (3–11) · إغلاق (11+)' : 'Opening · Mid-Shift · Closing' },
+      opening: { ico: '📋', title: ar ? 'شيتات الشفت' : 'Shift Sheets', sub: ar ? 'الافتتاح · المنتصف · الإغلاق' : 'Opening · Mid-Shift · Closing' },
       floor: { ico: '🏛️', title: ar ? 'مركز الصالة والاعتماد' : 'Floor Command Hub', sub: ar ? 'التحضير، القرارات المعلقة وإغلاق الشفت' : 'Readiness, approvals & shift sign-off' },
       mine: { ico: '📋', title: ar ? 'مهامي اليومية' : 'My Tasks', sub: ar ? 'مهامك وجردك الشخصي اليوم' : 'Assigned shift tasks & recounts' },
       schedule: { ico: '📅', title: ar ? 'جدول الدوام والإجازات' : 'Schedule & Leave', sub: ar ? 'الجدول الأسبوعي وطلب العطلة' : 'Weekly shifts & day-off requests' },
@@ -211,9 +211,11 @@
           : (ar ? '🏥 ✓ صالحة' : '🏥 ✓ Valid');
 
     const top = el('div', 'sb-prof-top');
+    const avNode = el('div', 'sb-prof-av', initials);
+    if (FOH.accountSecurity && FOH.accountSecurity.applyAvatarToEl) FOH.accountSecurity.applyAvatarToEl(avNode, sess);
     const metaBox = el('div', 'sb-prof-meta');
     metaBox.append(el('b', '', dispName), el('small', '', '🪪 ' + roleLbl + ' · ' + hcTxt));
-    top.append(el('div', 'sb-prof-av', initials), metaBox);
+    top.append(avNode, metaBox);
     profBox.append(top);
     profBox.onclick = () => switchView('profile');
   }

@@ -235,9 +235,6 @@
         const sec = buildDayOffSection(false);
         if (sec) $('dayoffView').append(sec);
       }
-      if (!S.editing && S.view === 'orders' && $('ordersView')) {
-        renderOrdersView($('ordersView'));
-      }
     };
   }
 

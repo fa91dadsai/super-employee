@@ -231,6 +231,12 @@
     pubBtn.type = 'button';
     pubBtn.addEventListener('click', () => openPublishPreviewModal({ weekStart: state.weekStart, onPublished: () => loadAndRender(root) }));
     bar.append(prev, el('strong', '', state.weekStart), next, copyBtn, pubBtn);
+    if (state.weekData && FOH.scheduleRosterExportUi && typeof FOH.scheduleRosterExportUi.openExportSheet === 'function') {
+      const waBtn = el('button', 'btn tiny mgr-export-trigger-btn', pick('📤 WhatsApp', '📤 صورة واتساب'));
+      waBtn.type = 'button';
+      waBtn.addEventListener('click', () => FOH.scheduleRosterExportUi.openExportSheet({ cloudWeek: state.weekData, activeRole: 'ALL', ar: isAr() }));
+      bar.append(waBtn);
+    }
     root.append(bar, renderRecoveryBanner(root));
 
     if (state.loading) { root.append(el('div', 'muted', pick('⏳ Loading cloud roster...', '⏳ جاري تحميل الجدول السحابي...'))); return; }
